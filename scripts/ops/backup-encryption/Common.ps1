@@ -469,10 +469,22 @@ function Assert-PolicyRoles($Policy, [string[]]$SignerLines) {
     $keys = @{}
     $seen = @{}
     foreach ($line in @($SignerLines | Where-Object { $_.Trim() -and -not $_.StartsWith('#') })) {
-        Assert-Condition ($line -cmatch '^([a-z0-9-]+) namespaces="([a-z0-9-]+)"(?: valid-after="[0-9Z]+")?(?: valid-before="[0-9Z]+")? ssh-ed25519 ([A-Za-z0-9+/=]+)(?: .*)?$') 'linea no admitida en allowed_signers'
+        # Formato OpenSSH: opciones entre comillas, separadas por comas y sin espacios. La vigencia la aplica ssh-keygen.
+        $option = '(?i:namespaces|valid-after|valid-before)="[^"]*"'
+        Assert-Condition ($line -cmatch "^([a-z0-9-]+) ($option(?:,$option)*) ssh-ed25519 ([A-Za-z0-9+/=]+)(?: .*)?`$") 'linea no admitida en allowed_signers'
         $principal = $Matches[1]
-        $namespace = $Matches[2]
+        $list = $Matches[2]
         $key = $Matches[3]
+        $options = @{}
+        foreach ($item in [regex]::Matches($list, '([A-Za-z-]+)="([^"]*)"')) {
+            $name = $item.Groups[1].Value.ToLowerInvariant()
+            $value = $item.Groups[2].Value
+            Assert-Condition (-not $options.ContainsKey($name)) "opcion repetida en allowed_signers: $name"
+            if ($name -cne 'namespaces') { Assert-Condition ($value -cmatch '^\d{8}(\d{4}(\d{2})?)?Z?$') "fecha de vigencia mal formada: $name" }
+            $options[$name] = $value
+        }
+        Assert-Condition ($options.ContainsKey('namespaces') -and $options['namespaces'] -cmatch '^[a-z0-9-]+$') 'cada firmante exige un unico namespace'
+        $namespace = $options['namespaces']
         Assert-Condition ($expected.ContainsKey($principal) -and $expected[$principal] -ceq $namespace) "principal o namespace no declarado: $principal"
         Assert-Condition (-not $seen.ContainsKey($principal)) "principal con mas de una clave: $principal"
         Assert-Condition (-not $keys.ContainsKey($key)) 'la misma clave de firma figura en dos roles'

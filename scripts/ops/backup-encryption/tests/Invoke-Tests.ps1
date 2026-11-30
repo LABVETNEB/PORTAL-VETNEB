@@ -86,6 +86,42 @@ Invoke-Case 'T06' 'Politica: solo X25519 nativo, dos destinatarios y roles indep
     Assert-Rejected { Assert-PolicyRoles (New-SyntheticPolicy) $shared } 'misma clave'
     $namespace = @(New-SyntheticSignerLines) -replace 'vetneb-evidence', 'vetneb-backup'
     Assert-Rejected { Assert-PolicyRoles (New-SyntheticPolicy) $namespace } 'namespace'
+    # Opciones de vigencia en el formato de OpenSSH, sobre el firmante de conjuntos.
+    $anchor = 'namespaces="vetneb-backup"'
+    $accepted = @(
+        "$anchor,valid-after=`"20200101`""
+        "$anchor,valid-before=`"20991231235959Z`""
+        "$anchor,valid-after=`"202001010000Z`",valid-before=`"20991231`""
+        "valid-before=`"20991231`",valid-after=`"20200101`",$anchor"
+        "$anchor,VALID-AFTER=`"20200101`""
+    )
+    foreach ($options in $accepted) {
+        Assert-PolicyRoles (New-SyntheticPolicy) (@(New-SyntheticSignerLines) -replace $anchor, $options)
+    }
+    $rejected = [ordered]@{
+        "$anchor valid-after=`"20200101`""                              = 'linea no admitida'
+        "$anchor, valid-after=`"20200101`""                             = 'linea no admitida'
+        "$anchor,,valid-after=`"20200101`""                             = 'linea no admitida'
+        "$anchor,"                                                      = 'linea no admitida'
+        "$anchor,valid-after=20200101"                                  = 'linea no admitida'
+        "cert-authority,$anchor"                                        = 'linea no admitida'
+        "$anchor,otra=`"1`""                                            = 'linea no admitida'
+        "$anchor,valid-after=`"20200101`",valid-after=`"20210101`""     = 'opcion repetida'
+        "$anchor,$anchor"                                               = 'opcion repetida'
+        "$anchor,valid-after=`"2020010`""                               = 'fecha de vigencia'
+        "$anchor,valid-before=`"`""                                     = 'fecha de vigencia'
+        "$anchor,valid-before=`"manana`""                               = 'fecha de vigencia'
+        'valid-after="20200101"'                                        = 'unico namespace'
+        'namespaces="vetneb-backup,vetneb-evidence"'                    = 'unico namespace'
+        'namespaces="vetneb-evidence",valid-after="20200101"'           = 'namespace no declarado'
+    }
+    foreach ($options in $rejected.Keys) {
+        $lines = @(New-SyntheticSignerLines) -replace $anchor, $options
+        Assert-Rejected { Assert-PolicyRoles (New-SyntheticPolicy) $lines } $rejected[$options]
+    }
+    # Los nombres de opcion no distinguen mayusculas: tampoco para detectar una repeticion.
+    $lines = @(New-SyntheticSignerLines) -replace $anchor, "$anchor,valid-after=`"20200101`",Valid-After=`"20210101`""
+    Assert-Rejected { Assert-PolicyRoles (New-SyntheticPolicy) $lines } 'opcion repetida'
 }
 
 Invoke-Case 'T09a' 'Todo codigo de salida y toda tuberia rota se propagan' {
@@ -321,6 +357,35 @@ Invoke-Case 'T01b' $labCases.T01b {
         Assert-ChildRejected (Invoke-Child $gateArguments) 'no coincide con su pin'
     }
     finally { [IO.File]::WriteAllBytes($policyPath, $saved) }
+
+    # Vigencia con ssh-keygen real, y carga completa de la confianza por un script instalado.
+    $windows = [ordered]@{
+        vigente = @{ options = ',valid-after="20200101",valid-before="20991231235959Z"'; valid = $true }
+        vencida = @{ options = ',valid-before="20200101"'; valid = $false }
+        futura  = @{ options = ',valid-after="20990101"'; valid = $false }
+    }
+    foreach ($name in $windows.Keys) {
+        $timed = New-Lab $LabRoot
+        $installed = Install-LabTrust $timed ($policy | ConvertTo-Json -Depth 8 | ConvertFrom-Json) $trusted @() @{ 'vetneb-backup' = $windows[$name].options }
+        Assert-PolicyRoles $installed.Policy ([IO.File]::ReadAllLines($installed.AllowedSigners))
+        $verified = Test-DetachedSignature $installed $content "$sums.sig" 'vetneb-backup' 'vetneb-backup'
+        Assert-Condition ($verified -eq $windows[$name].valid) "ssh-keygen con firmante ${name}: $verified"
+        Close-HeldHandles
+        # 05 rechaza el conjunto ya publicado solo despues de haber aceptado la politica y sus firmantes.
+        $child = Invoke-Child @('-File', (Join-Path $timed.scripts '05-Sign-BackupSet.ps1'), '-SetDir', $setDir,
+            '-ExpectedPlainSha256', $originalHash, '-SigningKey', $keys['vetneb-backup'], '-StagingDir', $timed.staging)
+        Assert-ChildRejected $child 'solo un \.dump\.age'
+        if ($name -ceq 'vigente') {
+            $withRevocation = [pscustomobject]@{ AllowedSigners = $installed.AllowedSigners; RevokedKeys = $revoked }
+            Assert-Condition (-not (Test-DetachedSignature $withRevocation $content "$sums.sig" 'vetneb-backup' 'vetneb-backup')) 'la revocacion no prevalece sobre la vigencia'
+            Close-HeldHandles
+        }
+    }
+    $spaced = New-Lab $LabRoot
+    $null = Install-LabTrust $spaced ($policy | ConvertTo-Json -Depth 8 | ConvertFrom-Json) $trusted @() @{ 'vetneb-backup' = ' valid-after="20200101"' }
+    $child = Invoke-Child @('-File', (Join-Path $spaced.scripts '05-Sign-BackupSet.ps1'), '-SetDir', $setDir,
+        '-ExpectedPlainSha256', $originalHash, '-SigningKey', $keys['vetneb-backup'], '-StagingDir', $spaced.staging)
+    Assert-ChildRejected $child 'linea no admitida'
 }
 
 Invoke-Case 'T03b' $labCases.T03b {

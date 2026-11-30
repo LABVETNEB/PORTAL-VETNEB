@@ -70,7 +70,12 @@ Los pasos 1 a 4 los hace un administrador. Ejecutar los scripts desde el reposit
 
 `allowed_signers`: una línea por principal, sin comodines, con un único namespace:
 `<principal> namespaces="vetneb-backup" ssh-ed25519 <clave>` para el firmante de conjuntos y `vetneb-evidence` para
-los tres firmantes de evidencia. Se admiten `valid-after` y `valid-before`. Una clave no puede repetirse entre roles.
+los tres firmantes de evidencia. Se admiten además `valid-after` y `valid-before`, en el formato de OpenSSH: valores
+entre comillas, separados por comas y sin espacios, con fecha `AAAAMMDD[HHMM[SS]][Z]` (sin `Z` es hora local):
+
+`<principal> namespaces="vetneb-backup",valid-after="20260101Z",valid-before="20270101Z" ssh-ed25519 <clave>`
+
+La vigencia la aplica `ssh-keygen` en el momento de verificar. Una clave no puede repetirse entre roles.
 
 Cada `.exe` y `.dll` dentro de las carpetas de `scan` debe figurar en la política, y no puede faltar ninguno.
 

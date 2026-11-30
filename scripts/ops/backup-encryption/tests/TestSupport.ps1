@@ -429,11 +429,12 @@ function Add-LabSignature([string]$File, [string]$Key, [string]$Namespace) {
 }
 
 # Escribe allowed_signers, revoked_keys y la politica, y fija el pin en la copia instalada.
-function Install-LabTrust($Lab, $Policy, [hashtable]$Keys, [string[]]$RevokedKeys = @()) {
+function Install-LabTrust($Lab, $Policy, [hashtable]$Keys, [string[]]$RevokedKeys = @(), [hashtable]$SignerOptions = @{}) {
     $lines = foreach ($principal in $Keys.Keys) {
         $namespace = 'vetneb-evidence'
         if ($principal -ceq 'vetneb-backup') { $namespace = 'vetneb-backup' }
-        "$principal namespaces=`"$namespace`" $(Get-LabPublicKey $Keys[$principal])"
+        # Texto literal que se anexa tras el namespace, incluido su separador.
+        "$principal namespaces=`"$namespace`"$($SignerOptions[$principal]) $(Get-LabPublicKey $Keys[$principal])"
     }
     $signers = Join-Path $Lab.trust 'allowed_signers'
     $revoked = Join-Path $Lab.trust 'revoked_keys'
