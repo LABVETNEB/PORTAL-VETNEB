@@ -84,3 +84,15 @@ export function resolveReportAccessTokenExpiry(
 
   return { ok: true, expiresAt: new Date(requestedMs) };
 }
+
+/**
+ * Invariante interna: ningún token de acceso se persiste sin vencimiento.
+ * Las rutas ya resuelven la política; esto protege a cualquier otro llamador.
+ */
+export function assertReportAccessTokenExpiry(value: unknown): Date {
+  if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
+    throw new Error("expiresAt es obligatorio y debe ser una fecha válida");
+  }
+
+  return value;
+}
