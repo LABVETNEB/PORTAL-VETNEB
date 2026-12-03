@@ -147,6 +147,10 @@ export async function uploadReport(
     throw new Error(`Tipo de archivo no permitido: ${mimeType}`);
   }
 
+  if (detectDocumentMime(file.subarray(0, 16)) !== mimeType) {
+    throw Object.assign(new Error("El contenido del archivo no coincide con el tipo declarado"), { statusCode: 400 });
+  }
+
   const storagePath = buildReportStoragePath(clinicId, fileName);
 
   const { error } = await storage

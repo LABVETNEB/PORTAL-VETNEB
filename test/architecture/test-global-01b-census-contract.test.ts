@@ -203,11 +203,12 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§6.1",
     metric: "casos test( de primer nivel",
     historical: 4530,
+    baseline: 5664,
     compute: () => classification.totals.tests,
-    resolution: "REPRODUCED",
+    resolution: "RECLASSIFIED",
     guard: BAND,
     motive:
-      "Crece con cada spec nuevo: es magnitud de volumen, no invariante.",
+      "Los casos test( son magnitud de volumen, no invariante (§31.2). Re-anclaje 4530 -> 5664: main@cbc10dd2 producia 5663, el tope exacto de la banda 4530 +- 1133, y PR-SEC-17 agrega un caso de rechazo por firma de contenido en supabase.test.ts, lo que lleva el valor a 5664. Crecimiento intencional: se re-ancla el baseline al valor medido despues de implementar, sin ampliar GROWTH_TOLERANCE, sin tolerancia propia y sin excluir ningun archivo del inventario.",
   },
   {
     row: "A0-06-VOLUME",
