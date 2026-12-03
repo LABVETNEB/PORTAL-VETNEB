@@ -61,7 +61,10 @@ test("uploadReport rechaza contenido que no coincide con el tipo declarado antes
   for (const [file, mimeType] of cases) {
     await assert.rejects(
       uploadReport({ file, fileName: "reporte.bin", clinicId: 7, mimeType }),
-      /El contenido del archivo no coincide con el tipo declarado/,
+      (error: unknown) =>
+        error instanceof Error &&
+        /El contenido del archivo no coincide con el tipo declarado/.test(error.message) &&
+        (error as { statusCode?: number }).statusCode === 400,
     );
   }
 });

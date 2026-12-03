@@ -148,7 +148,7 @@ export async function uploadReport(
   }
 
   if (detectDocumentMime(file.subarray(0, 16)) !== mimeType) {
-    throw new Error("El contenido del archivo no coincide con el tipo declarado");
+    throw Object.assign(new Error("El contenido del archivo no coincide con el tipo declarado"), { statusCode: 400 });
   }
 
   const storagePath = buildReportStoragePath(clinicId, fileName);
