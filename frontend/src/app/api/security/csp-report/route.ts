@@ -11,8 +11,10 @@
 //   - Never echo, log, or persist the raw payload.
 //   - Sanitization keeps a whitelist of fields, strips query/hash from URLs,
 //     truncates long strings, and replaces script-sample with "[redacted]".
-//   - In development only, a sanitized warning may be emitted via console.warn.
-//     Production always emits nothing.
+//   - Development: the sanitized report may be emitted via console.warn.
+//   - Production: only one aggregate single-line JSON event is emitted via
+//     console.warn (directive, disposition, blocked origin). No document URL,
+//     path, query, fragment, source file, sample or raw body.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,6 +61,49 @@ function stripUrlSensitiveParts(value: unknown, max: number): string | null {
   // Remove query and fragment to avoid storing tokens/PII present in URLs.
   const cleaned = s.split("?")[0].split("#")[0];
   return cleaned.length > max ? cleaned.slice(0, max) : cleaned;
+}
+
+const DIRECTIVE_PATTERN = /^[a-z][a-z-]{0,63}$/;
+const DISPOSITION_PATTERN = /^(enforce|report)$/;
+const KEYWORD_PATTERN = /^[a-z]{1,16}$/;
+
+type AggregateEvent = {
+  event: "csp-violation";
+  directive: string;
+  disposition: string;
+  blockedOrigin: string;
+};
+
+function aggregateDirective(value: string | null): string {
+  const first = value?.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  return DIRECTIVE_PATTERN.test(first) ? first : "other";
+}
+
+function aggregateBlockedOrigin(value: string | null): string {
+  if (!value) return "none";
+  const lower = value.toLowerCase();
+  if (KEYWORD_PATTERN.test(lower)) return lower;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.origin;
+    }
+    return KEYWORD_PATTERN.test(url.protocol.slice(0, -1))
+      ? url.protocol.slice(0, -1)
+      : "other";
+  } catch {
+    return "other";
+  }
+}
+
+function toAggregateEvent(report: SanitizedReport): AggregateEvent {
+  const disposition = report.disposition?.toLowerCase() ?? "";
+  return {
+    event: "csp-violation",
+    directive: aggregateDirective(report.violatedDirective),
+    disposition: DISPOSITION_PATTERN.test(disposition) ? disposition : "other",
+    blockedOrigin: aggregateBlockedOrigin(report.blockedUri),
+  };
 }
 
 function readNumber(value: unknown): number | null {
@@ -175,6 +220,8 @@ export async function POST(req: Request): Promise<Response> {
     if (process.env.NODE_ENV !== "production") {
       // Sanitized form only. Never log the raw payload.
       console.warn("[csp-report]", sanitized);
+    } else {
+      console.warn(JSON.stringify(toAggregateEvent(sanitized)));
     }
   }
 

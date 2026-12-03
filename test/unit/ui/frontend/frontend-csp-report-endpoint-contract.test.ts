@@ -137,6 +137,31 @@ test("POST returns 204 for legacy { csp-report } payload", async () => {
   });
   const res = await POST(makeRequest(body));
   assert.equal(res.status, 204);
+
+  // Production emits only one aggregate event: no document URL, query, sample.
+  const env = process.env as Record<string, string | undefined>;
+  const previousEnv = env.NODE_ENV;
+  const originalWarn = console.warn;
+  const lines: unknown[][] = [];
+  console.warn = (...args: unknown[]) => {
+    lines.push(args);
+  };
+  env.NODE_ENV = "production";
+  try {
+    const prod = await POST(makeRequest(body));
+    assert.equal(prod.status, 204);
+  } finally {
+    env.NODE_ENV = previousEnv;
+    console.warn = originalWarn;
+  }
+  assert.deepEqual(lines.map((args) => args.map(String).map((v) => v.startsWith("{"))), [[true]]);
+  assert.deepEqual(JSON.parse(String(lines[0][0])), {
+    event: "csp-violation",
+    directive: "script-src",
+    disposition: "other",
+    blockedOrigin: "https://evil.test",
+  });
+  assert.doesNotMatch(String(lines[0][0]), /secret|alert|example\.test/);
 });
 
 test("POST returns 204 for Reporting API array payload", async () => {
