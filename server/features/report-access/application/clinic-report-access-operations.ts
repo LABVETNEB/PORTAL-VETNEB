@@ -1,3 +1,4 @@
+import { assertReportAccessTokenExpiry } from "../domain/index.ts";
 import type {
   ReportAccessAuditInput,
   ReportAccessReportRecord,
@@ -40,10 +41,11 @@ export function createClinicReportAccessOperations<
 >(deps: ClinicDeps<TToken, TReport>) {
   return {
     async createToken(
-      data: { reportId: number; expiresAt: Date | null },
+      data: { reportId: number; expiresAt: Date },
       actor: { clinicId: number; clinicUserId: number },
       auditRequest: unknown,
     ) {
+      const expiresAt = assertReportAccessTokenExpiry(data.expiresAt);
       const report = await deps.getClinicScopedReportById(
         data.reportId,
         actor.clinicId,
@@ -58,7 +60,7 @@ export function createClinicReportAccessOperations<
         reportId: report.id,
         tokenHash,
         tokenLast4: rawToken.slice(-4),
-        expiresAt: data.expiresAt,
+        expiresAt,
         createdByClinicUserId: actor.clinicUserId,
         createdByAdminUserId: null,
         revokedByClinicUserId: null,

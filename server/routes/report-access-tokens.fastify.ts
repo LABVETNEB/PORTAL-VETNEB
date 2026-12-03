@@ -102,7 +102,7 @@ export type ReportAccessTokensNativeRoutesOptions = {
     reportId: number;
     tokenHash: string;
     tokenLast4: string;
-    expiresAt: Date | null;
+    expiresAt: Date;
     createdByClinicUserId: number | null;
     createdByAdminUserId: number | null;
     revokedByClinicUserId: number | null;
