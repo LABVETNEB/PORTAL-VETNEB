@@ -52,6 +52,20 @@ test("uploadReport rechaza mime type no permitido antes de tocar storage", async
   );
 });
 
+test("uploadReport rechaza contenido que no coincide con el tipo declarado antes de tocar storage", async () => {
+  const cases: Array<[Buffer, string]> = [
+    [Buffer.from("<html>no soy un pdf</html>"), "application/pdf"],
+    [Buffer.from("%PDF-1.4 contenido"), "image/png"],
+    [Buffer.alloc(0), "application/pdf"],
+  ];
+  for (const [file, mimeType] of cases) {
+    await assert.rejects(
+      uploadReport({ file, fileName: "reporte.bin", clinicId: 7, mimeType }),
+      /El contenido del archivo no coincide con el tipo declarado/,
+    );
+  }
+});
+
 test("uploadClinicAvatar rechaza mime type no permitido antes de tocar storage", async () => {
   await assert.rejects(
     uploadClinicAvatar({

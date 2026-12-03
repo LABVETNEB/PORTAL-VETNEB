@@ -304,15 +304,17 @@ SEC-09E (guardas del inventario: `server/lib/single-flight-guard.ts` nuevo, time
 
 SEC-09F (contratos de error, medición temporal monotónica y documentación del inventario: `server/storage-orphan-inventory.ts`, `server/db-maintenance.ts` y `server/routes/admin-system-maintenance.fastify.ts`) lleva la raíz `server/*.ts` de 10/3.285 a 10/3.382 y `server/routes` de 38/22.367 a 38/22.373; `server/lib`, `server/features` y `server/middlewares` no cambian. Total 250/52.211 → 250/52.314.
 
+PR-SEC-17 (validación de firma de contenido en `uploadReport` de `server/lib/supabase.ts`, antes de tocar Storage) lleva `server/lib` de 36/6.109 a 36/6.113; el resto no cambia. Total 250/52.314 → 250/52.318.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 163 | 20.021 |
 | `server/routes` | 38 | 22.373 |
-| `server/lib` | 36 | 6.109 |
+| `server/lib` | 36 | 6.113 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **250** | **52.314** |
+| **Total `server`** | **250** | **52.318** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
