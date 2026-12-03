@@ -4,6 +4,18 @@ import test from "node:test";
 import { createClinicReportAccessOperations } from "../../../../server/features/report-access/application/index.ts";
 import { report, token } from "../../../factories/report-access.ts";
 
+const EXPIRES_AT = new Date("2099-01-01T00:00:00.000Z");
+
+async function expectExpiryRejection(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    assert.match((error as Error).message, /expiresAt/);
+    return;
+  }
+  assert.fail("debía rechazar expiresAt inválido");
+}
+
 function setup(scopedToken: ReturnType<typeof token> | null = token()) {
   const calls: string[] = [];
   const operations = createClinicReportAccessOperations({
@@ -37,7 +49,7 @@ function setup(scopedToken: ReturnType<typeof token> | null = token()) {
 test("clínica deriva scope del actor y conserva write → audit", async () => {
   const { calls, operations } = setup();
   const result = await operations.createToken(
-    { reportId: 41, expiresAt: null },
+    { reportId: 41, expiresAt: EXPIRES_AT },
     { clinicId: 7, clinicUserId: 19 },
     {},
   );
@@ -50,6 +62,17 @@ test("clínica deriva scope del actor y conserva write → audit", async () => {
 });
 
 test("cross-clinic e inexistente son not found y no escriben", async () => {
+  for (const expiresAt of [null, undefined, new Date("invalid"), "2099-01-01"]) {
+    const guarded = setup();
+    await expectExpiryRejection(
+      guarded.operations.createToken(
+        { reportId: 41, expiresAt: expiresAt as unknown as Date },
+        { clinicId: 7, clinicUserId: 19 },
+        {},
+      ),
+    );
+    assert.deepEqual(guarded.calls, []);
+  }
   const { calls, operations } = setup(null);
   assert.equal((await operations.getToken(31, 8)).kind, "not_found");
   assert.equal(

@@ -304,15 +304,17 @@ SEC-09E (guardas del inventario: `server/lib/single-flight-guard.ts` nuevo, time
 
 SEC-09F (contratos de error, medición temporal monotónica y documentación del inventario: `server/storage-orphan-inventory.ts`, `server/db-maintenance.ts` y `server/routes/admin-system-maintenance.fastify.ts`) lleva la raíz `server/*.ts` de 10/3.285 a 10/3.382 y `server/routes` de 38/22.367 a 38/22.373; `server/lib`, `server/features` y `server/middlewares` no cambian. Total 250/52.211 → 250/52.314.
 
+SEC-12b (invariante `expiresAt` obligatorio en la creación de tokens de acceso a informes: `assertReportAccessTokenExpiry` en `server/features/report-access/domain/report-access.ts`, su uso en las operaciones application de clínica y admin y en `createReportAccessToken` del repositorio) lleva `server/features/report-access` de 12/771 a 12/798 y `server/features` de 20.021 a 20.048; `server/routes`, `server/lib` y la raíz no cambian en LOC. Total 250/52.314 → 250/52.341.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 163 | 20.021 |
+| `server/features` | 163 | 20.048 |
 | `server/routes` | 38 | 22.373 |
 | `server/lib` | 36 | 6.109 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **250** | **52.314** |
+| **Total `server`** | **250** | **52.341** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -338,7 +340,7 @@ porque ésa es su topología proporcional documentada.
 | Particular Access | 13 | 1.149 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
 | Public Professionals | 8 | 1.150 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
-| Report Access | 12 | 771 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
+| Report Access | 12 | 798 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
 | Reports | 28 | 3.796 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
 | Users/Roles | 9 | 674 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |

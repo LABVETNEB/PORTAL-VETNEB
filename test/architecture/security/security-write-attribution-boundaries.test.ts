@@ -669,6 +669,7 @@ function operationsFrom(factory: (...args: unknown[]) => unknown, deps: UnknownR
 // ── Application writes ─────────────────────────────────────────────────────
 
 const REPORT_ACCESS_DOMAIN_DOUBLE = {
+  assertReportAccessTokenExpiry: (value: unknown) => value,
   belongsToClinic: (left: unknown, right: unknown) => left === right,
   canAccessReportPublicly: () => true,
   getReportAccessTokenState: () => "active",
@@ -1001,7 +1002,7 @@ const APPLICATION_SCENARIOS: readonly ApplicationScenario[] = [
     file: CLINIC_REPORT_ACCESS_APPLICATION,
     recorded: { createReportAccessToken: 1, writeAuditLog: 1 },
     async run(source, recorder, violations) {
-      const factory = loadModule(source, this.file, {}, "createClinicReportAccessOperations");
+      const factory = loadModule(source, this.file, { "../domain/index.ts": REPORT_ACCESS_DOMAIN_DOUBLE }, "createClinicReportAccessOperations");
       await operationsFrom(factory, reportAccessPorts(recorder)).createToken(
         { reportId: REPORT_ID, expiresAt: null },
         { clinicId: CLINIC_ID, clinicUserId: CLINIC_USER_ID },
@@ -1033,7 +1034,7 @@ const APPLICATION_SCENARIOS: readonly ApplicationScenario[] = [
     file: CLINIC_REPORT_ACCESS_APPLICATION,
     recorded: { revokeReportAccessToken: 1, writeAuditLog: 1 },
     async run(source, recorder, violations) {
-      const factory = loadModule(source, this.file, {}, "createClinicReportAccessOperations");
+      const factory = loadModule(source, this.file, { "../domain/index.ts": REPORT_ACCESS_DOMAIN_DOUBLE }, "createClinicReportAccessOperations");
       await operationsFrom(factory, reportAccessPorts(recorder)).revokeToken(
         REPORT_ACCESS_TOKEN_ID,
         { clinicId: CLINIC_ID, clinicUserId: CLINIC_USER_ID },
