@@ -41,7 +41,7 @@ test("storage usa el puerto inyectado con el bucket, path y errores observables"
   );
   const storagePath = await uploadReport(
     {
-      file: Buffer.from("report-09"),
+      file: Buffer.from("%PDF-1.4 report-09"),
       fileName: "report-09.pdf",
       clinicId: 9,
       mimeType: "application/pdf",

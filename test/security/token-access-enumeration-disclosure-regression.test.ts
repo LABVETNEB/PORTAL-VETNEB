@@ -94,6 +94,8 @@ function particularToken(overrides: JsonObject = {}) {
     shippingDate: new Date("2026-07-23T00:00:00.000Z"),
     isActive: true,
     lastLoginAt: null,
+    expiresAt: null,
+    revokedAt: null,
     createdAt: new Date("2026-07-22T12:00:00.000Z"),
     updatedAt: new Date("2026-07-23T12:00:00.000Z"),
     createdByAdminId: null,

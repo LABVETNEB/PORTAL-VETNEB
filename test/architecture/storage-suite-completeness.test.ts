@@ -60,6 +60,7 @@ const STORAGE_SUITE: readonly StorageSuiteEntry[] = [
           "ALLOWED_MIME_TYPES conserva formatos",
           "ALLOWED_AVATAR_MIME_TYPES conserva formatos",
           "uploadReport rechaza mime type no permitido",
+          "uploadReport rechaza contenido que no coincide",
           "uploadClinicAvatar rechaza mime type no permitido",
         ],
       },
