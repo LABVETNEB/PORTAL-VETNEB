@@ -155,7 +155,10 @@ test("POST returns 204 for legacy { csp-report } payload", async () => {
     console.warn = originalWarn;
   }
   assert.deepEqual(lines.map((args) => args.map(String).map((v) => v.startsWith("{"))), [[true]]);
-  assert.deepEqual(JSON.parse(String(lines[0][0])), {
+  const { timestamp, ...event } = JSON.parse(String(lines[0][0]));
+  assert.equal(new Date(timestamp).toISOString(), timestamp);
+  assert.deepEqual(event, {
+    level: "warn",
     event: "csp-violation",
     directive: "script-src",
     disposition: "other",

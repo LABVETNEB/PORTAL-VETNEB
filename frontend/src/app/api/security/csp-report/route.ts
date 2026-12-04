@@ -68,6 +68,8 @@ const DISPOSITION_PATTERN = /^(enforce|report)$/;
 const KEYWORD_PATTERN = /^[a-z]{1,16}$/;
 
 type AggregateEvent = {
+  timestamp: string;
+  level: "warn";
   event: "csp-violation";
   directive: string;
   disposition: string;
@@ -99,6 +101,8 @@ function aggregateBlockedOrigin(value: string | null): string {
 function toAggregateEvent(report: SanitizedReport): AggregateEvent {
   const disposition = report.disposition?.toLowerCase() ?? "";
   return {
+    timestamp: new Date().toISOString(),
+    level: "warn",
     event: "csp-violation",
     directive: aggregateDirective(report.violatedDirective),
     disposition: DISPOSITION_PATTERN.test(disposition) ? disposition : "other",
