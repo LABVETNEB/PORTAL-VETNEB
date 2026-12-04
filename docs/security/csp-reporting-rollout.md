@@ -20,6 +20,8 @@ the conditions required before any future promotion to enforcement.
 | HSTS preload | **absent — intentional** |
 | Nonce runtime global | **absent — intentional** |
 
+Production telemetry (PR-SEC-15a): the sink emits one aggregate single-line JSON event per report via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`). It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
+
 Report-Only mode collects violation reports without blocking any resource.
 No request is rejected. No user session is disrupted.
 
