@@ -36,7 +36,10 @@ Columnas nullable sin default: no reescribe la tabla ni toca filas existentes. T
 1. Nico nombra por escrito: entorno (proyecto Supabase de producción), tabla `public.particular_tokens`, el archivo SQL y su SHA-256.
 2. Credenciales del runner ingresadas por Nico en su terminal; nada de secretos en el repositorio ni en el chat.
 3. Respaldo previo fuera del repositorio: `pg_dump` custom de `public` y `drizzle`, verificado con `pg_restore -l` y restauración de prueba en base local descartable, como en 0031.
-4. Ensayo previo en PostgreSQL local con réplica del esquema (incluido el event trigger `ensure_rls`).
+4. Ensayo previo en PostgreSQL local con réplica del esquema (incluido el event trigger `ensure_rls`), **incluido el ensayo de rollback**:
+   aplicar 0032, escribir valores en `expires_at` y `revoked_at` de filas de prueba, ejecutar el rollback de la sección 7 y verificar que
+   las columnas desaparecen, que el conteo de filas y el resto de las columnas no cambian y que la exportación previa de valores (punto 1 de esa sección) se generó con la cantidad esperada de filas.
+   Es una compuerta: sin ensayo de rollback en PASSED no se aplica 0032 en producción (AGENTS.md §14).
 
 ## 5. Ejecución (una sola vez, una transacción)
 
@@ -66,7 +69,11 @@ ALTER TABLE "particular_tokens"
   DROP COLUMN IF EXISTS "revoked_at";
 ```
 
-Esto descarta los valores escritos por 11b (`expires_at` de los tokens nuevos y `revoked_at` de las revocaciones). Si hay filas con valores, restaurar desde el respaldo del punto 4.3 o aceptar la pérdida explícitamente.
+Borrar las columnas descarta los valores escritos por 11b (`expires_at` de los tokens nuevos y `revoked_at` de las revocaciones). El respaldo del punto 4.3 se toma antes de aplicar 0032 y **no contiene esos valores**; restaurarlo tampoco es una opción, porque revertiría cambios no relacionados hechos en `public` desde el snapshot. Antes de borrar:
+
+1. Exportar `id`, `expires_at` y `revoked_at` de las filas con algún valor a un archivo fuera del repositorio (sólo ids y fechas, sin hashes ni datos del paciente).
+2. Registrar en el acta la cantidad de filas exportadas, o la decisión explícita de Nico de aceptar la pérdida.
+3. Ensayar este paso en el ensayo local del punto 4.4.
 
 ## 8. Acta
 
@@ -79,5 +86,5 @@ Al ejecutar, registrar: entorno, commit y deploys en ejecución, timestamp UTC, 
 | Plan documentado | hecho |
 | Verificación de columnas en producción | NOT_RUN (sin delegación de lectura sobre producción) |
 | Respaldo y restauración de prueba | NOT_RUN |
-| Ensayo local | NOT_RUN |
+| Ensayo local, con rollback | NOT_RUN |
 | Aplicación en producción | PENDING: requiere delegación R3 de Nico |
