@@ -59,6 +59,8 @@ type ParticularTokenAuthRecord = {
   reportId: number | null;
   isActive: boolean;
   createdAt: Date;
+  expiresAt?: Date | null;
+  revokedAt?: Date | null;
 };
 
 type AuthenticatedParticularUser = {
@@ -436,6 +438,7 @@ async function authenticateParticularUser(
       particularToken.createdAt,
       ENV.particularTokenTtlDays,
       now(),
+    { expiresAt: particularToken.expiresAt, revokedAt: particularToken.revokedAt },
     )
   ) {
     await deps.deleteParticularSession(tokenHash);
@@ -814,6 +817,7 @@ export const particularAuthNativeRoutes: FastifyPluginAsync<
         particularToken.createdAt,
         ENV.particularTokenTtlDays,
         currentTime,
+      { expiresAt: particularToken.expiresAt, revokedAt: particularToken.revokedAt },
       )
     ) {
       await markFailure({

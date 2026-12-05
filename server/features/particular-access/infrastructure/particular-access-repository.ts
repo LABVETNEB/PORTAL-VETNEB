@@ -1,5 +1,6 @@
 import { and, desc, eq, lte } from "drizzle-orm";
 import { db } from "../../../db.ts";
+import { ENV } from "../../../lib/env.ts";
 import {
   particularSessions,
   particularTokens,
@@ -12,10 +13,14 @@ export async function createParticularToken(
   input: Omit<NewParticularToken, "id" | "createdAt" | "updatedAt">,
 ) {
   const now = new Date();
+  const expiresAt = new Date(
+    now.getTime() + ENV.particularTokenTtlDays * 24 * 60 * 60 * 1000,
+  );
 
   const result = await db
     .insert(particularTokens)
     .values({
+      expiresAt,
       ...input,
       createdAt: now,
       updatedAt: now,
@@ -91,6 +96,7 @@ export async function revokeParticularToken(id: number) {
     .update(particularTokens)
     .set({
       isActive: false,
+      revokedAt: new Date(),
       updatedAt: new Date(),
     })
     .where(eq(particularTokens.id, id))
