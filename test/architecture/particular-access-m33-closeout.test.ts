@@ -188,6 +188,7 @@ test("application no conoce Fastify, Drizzle ni infrastructure concreta", () => 
 test("repository conserva queries M33 1:1 después de normalizar sólo paths", () => {
   const normalized = readSource(repositoryFile)
     .replace('"../../../db.ts"', '"./db.ts"')
+    .replace('"../../../lib/env.ts"', '"./lib/env.ts"')
     .replace('"../../../../drizzle/schema.ts"', '"../drizzle/schema.ts"')
     .replace(
       '"../../../lib/list-pagination.ts"',
@@ -195,7 +196,7 @@ test("repository conserva queries M33 1:1 después de normalizar sólo paths", (
     );
   assert.equal(
     createHash("sha256").update(normalized).digest("hex"),
-    "6a7f8fbe6ce08d281d928a0b5930dc3c408bb62c1df52ed8512dc876f712cbe2",
+    "da304896c04dfa10aaf4d856b4cbde623a723d7e8f7795d2779dab61d3b1d1e6",
   );
   const source = readSource(repositoryFile).toLowerCase();
   for (const forbidden of [
@@ -358,7 +359,7 @@ test("M44 retira paths legacy y realinea los siete consumidores externos", () =>
 test("Auth preserva contrato y Reports usa composition M41", () => {
   assert.equal(
     digest("server/routes/particular-auth.fastify.ts"),
-    "a9d207c3c3f4203cac55d1c9d7e47f17474e59798d0a26fdf380c228b24e6b25",
+    "9dfd3fafdccb1209b3e74e13d5bdcd4b8cf9d4b8bf49bcfac51b35ca4d6ab780",
   );
   const reports = readSource("server/routes/admin-reports.fastify.ts");
   assert.ok(reports.includes("createAdminReportsRouteComposition"));

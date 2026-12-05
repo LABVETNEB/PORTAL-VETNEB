@@ -30,14 +30,16 @@ export function isSessionExpired(
 }
 
 /**
- * Vencimiento del token credencial de particulares: `createdAt + ttlDays`.
+ * Vencimiento del token credencial de particulares: `createdAt + ttlDays`,
+ * más `expiresAt` explícito y `revokedAt` cuando existen.
  * Fail-closed: fecha inválida o TTL no finito o <= 0 se tratan como vencidos;
- * el límite exacto también está vencido.
+ * el límite exacto también está vencido; cualquier `revokedAt` no nulo revoca.
  */
 export function isParticularTokenExpired(
   createdAt: Date | null | undefined,
   ttlDays: number,
   nowMs: number,
+  explicit?: { expiresAt?: Date | null; revokedAt?: Date | null },
 ) {
   const createdAtMs = toValidTimeMs(createdAt);
 
@@ -50,7 +52,20 @@ export function isParticularTokenExpired(
     return true;
   }
 
-  return nowMs >= createdAtMs + ttlDays * 24 * 60 * 60 * 1000;
+  if (nowMs >= createdAtMs + ttlDays * 24 * 60 * 60 * 1000) {
+    return true;
+  }
+
+  if (explicit?.revokedAt != null) {
+    return true;
+  }
+
+  if (explicit?.expiresAt != null) {
+    const expiresAtMs = toValidTimeMs(explicit.expiresAt);
+    return expiresAtMs === null || nowMs >= expiresAtMs;
+  }
+
+  return false;
 }
 
 /**
