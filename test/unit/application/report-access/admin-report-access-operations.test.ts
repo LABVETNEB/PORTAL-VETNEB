@@ -4,6 +4,18 @@ import test from "node:test";
 import { createAdminReportAccessOperations } from "../../../../server/features/report-access/application/index.ts";
 import { report, token } from "../../../factories/report-access.ts";
 
+const EXPIRES_AT = new Date("2099-01-01T00:00:00.000Z");
+
+async function expectExpiryRejection(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    assert.match((error as Error).message, /expiresAt/);
+    return;
+  }
+  assert.fail("debía rechazar expiresAt inválido");
+}
+
 function setup(overrides: Record<string, unknown> = {}) {
   const calls: string[] = [];
   const created = token();
@@ -35,7 +47,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 test("admin valida ownership y conserva write → audit con actor", async () => {
   const { calls, operations } = setup();
   const result = await operations.createToken(
-    { clinicId: 7, reportId: 41, expiresAt: null },
+    { clinicId: 7, reportId: 41, expiresAt: EXPIRES_AT },
     { id: 5 },
     {},
   );
@@ -44,10 +56,21 @@ test("admin valida ownership y conserva write → audit con actor", async () => 
 });
 
 test("admin rechaza clinic/report inexistente y cross-clinic antes de write", async () => {
+  for (const expiresAt of [null, undefined, new Date("invalid"), "2099-01-01"]) {
+    const { calls, operations } = setup();
+    await expectExpiryRejection(
+      operations.createToken(
+        { clinicId: 7, reportId: 41, expiresAt: expiresAt as unknown as Date },
+        { id: 5 },
+        {},
+      ),
+    );
+    assert.deepEqual(calls, []);
+  }
   assert.equal(
     (
       await setup({ getClinicById: async () => null }).operations.createToken(
-        { clinicId: 7, reportId: 41, expiresAt: null },
+        { clinicId: 7, reportId: 41, expiresAt: EXPIRES_AT },
         { id: 5 },
         {},
       )
@@ -57,7 +80,7 @@ test("admin rechaza clinic/report inexistente y cross-clinic antes de write", as
   assert.equal(
     (
       await setup({ getReportById: async () => null }).operations.createToken(
-        { clinicId: 7, reportId: 41, expiresAt: null },
+        { clinicId: 7, reportId: 41, expiresAt: EXPIRES_AT },
         { id: 5 },
         {},
       )
@@ -69,7 +92,7 @@ test("admin rechaza clinic/report inexistente y cross-clinic antes de write", as
       await setup({
         getReportById: async () => report({ clinicId: 8 }),
       }).operations.createToken(
-        { clinicId: 7, reportId: 41, expiresAt: null },
+        { clinicId: 7, reportId: 41, expiresAt: EXPIRES_AT },
         { id: 5 },
         {},
       )

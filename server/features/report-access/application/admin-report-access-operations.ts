@@ -1,4 +1,7 @@
-import { belongsToClinic } from "../domain/index.ts";
+import {
+  assertReportAccessTokenExpiry,
+  belongsToClinic,
+} from "../domain/index.ts";
 import type {
   ReportAccessAuditInput,
   ReportAccessReportRecord,
@@ -34,10 +37,11 @@ export function createAdminReportAccessOperations<
 >(deps: AdminDeps<TToken, TReport>) {
   return {
     async createToken(
-      data: { clinicId: number; reportId: number; expiresAt: Date | null },
+      data: { clinicId: number; reportId: number; expiresAt: Date },
       actor: { id: number },
       auditRequest: unknown,
     ) {
+      const expiresAt = assertReportAccessTokenExpiry(data.expiresAt);
       if (!(await deps.getClinicById(data.clinicId))) {
         return { kind: "clinic_not_found" } as const;
       }
@@ -55,7 +59,7 @@ export function createAdminReportAccessOperations<
         reportId: report.id,
         tokenHash,
         tokenLast4: rawToken.slice(-4),
-        expiresAt: data.expiresAt,
+        expiresAt,
         createdByClinicUserId: null,
         createdByAdminUserId: actor.id,
         revokedByClinicUserId: null,

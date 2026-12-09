@@ -42,7 +42,7 @@ test("uploadReport sube archivo con path sanitizado y opciones esperadas", async
     },
   });
 
-  const file = Buffer.from("pdf-content");
+  const file = Buffer.from("%PDF-1.4 pdf-content");
 
   try {
     const result = await uploadReport(
@@ -99,7 +99,7 @@ test("uploadReport usa nombre fallback cuando fileName viene vacío", async () =
   try {
     const result = await uploadReport(
       {
-        file: Buffer.from("pdf-content"),
+        file: Buffer.from("%PDF-1.4 pdf-content"),
         fileName: "",
         clinicId: 8,
         mimeType: "application/pdf",
@@ -135,7 +135,7 @@ test("uploadReport propaga error de upload cuando mimeType es válido", async ()
   await assert.rejects(
     uploadReport(
       {
-        file: Buffer.from("pdf-content"),
+        file: Buffer.from("%PDF-1.4 pdf-content"),
         fileName: "reporte.pdf",
         clinicId: 7,
         mimeType: "application/pdf",
@@ -296,7 +296,7 @@ test("uploadReport neutraliza path traversal y separadores de ruta en fileName",
   try {
     const result = await uploadReport(
       {
-        file: Buffer.from("pdf-content"),
+        file: Buffer.from("%PDF-1.4 pdf-content"),
         fileName: "..\\../Luna final #1.pdf",
         clinicId: 17,
         mimeType: "application/pdf",

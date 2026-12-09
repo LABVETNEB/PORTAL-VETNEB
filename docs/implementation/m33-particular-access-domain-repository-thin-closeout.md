@@ -131,6 +131,7 @@ El guard normaliza únicamente los tres paths relativos cambiados por la nueva
 ubicación y compara SHA-256 contra `server/db-particular.ts` de la base exacta.
 El digest esperado es
 `6a7f8fbe6ce08d281d928a0b5930dc3c408bb62c1df52ed8512dc876f712cbe2`.
+PR-SEC-11b realineó el guard: `createParticularToken` fija `expiresAt` y `revokeParticularToken` fija `revokedAt`; el guard normaliza además el path de `lib/env.ts` y el digest vigente es `da304896c04dfa10aaf4d856b4cbde623a723d7e8f7795d2779dab61d3b1d1e6`.
 No cambian filtros, joins, orden, paginación, timestamps, retornos,
 transacciones ni schema.
 

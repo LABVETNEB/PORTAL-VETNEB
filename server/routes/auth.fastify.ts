@@ -84,6 +84,8 @@ type ParticularTokenAuthRecord = {
   reportId: number | null;
   isActive: boolean;
   createdAt: Date;
+  expiresAt?: Date | null;
+  revokedAt?: Date | null;
 };
 
 type ActiveSessionRecord = {
@@ -728,6 +730,7 @@ async function authenticateParticularCandidate(
       particularToken.createdAt,
       ENV.particularTokenTtlDays,
       input.currentTime,
+    { expiresAt: particularToken.expiresAt, revokedAt: particularToken.revokedAt },
     )
   ) {
     return null;

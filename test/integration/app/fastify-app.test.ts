@@ -1320,6 +1320,8 @@ test(
             shippingDate: new Date("2026-04-21T00:00:00.000Z"),
             isActive: true,
             lastLoginAt: null,
+            expiresAt: null,
+            revokedAt: null,
             createdAt: new Date("2026-04-20T12:00:00.000Z"),
             updatedAt: new Date("2026-04-22T12:00:00.000Z"),
             createdByAdminId: 1,

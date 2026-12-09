@@ -6,16 +6,25 @@ import {
   type NewReportAccessToken,
 } from "../../../../drizzle/schema.ts";
 import { normalizeListPagination } from "../../../lib/list-pagination.ts";
+import { assertReportAccessTokenExpiry } from "../domain/index.ts";
 
 export async function createReportAccessToken(
   input: Omit<
     NewReportAccessToken,
-    "id" | "accessCount" | "lastAccessAt" | "revokedAt" | "createdAt" | "updatedAt"
-  >,
+    | "id"
+    | "accessCount"
+    | "lastAccessAt"
+    | "revokedAt"
+    | "createdAt"
+    | "updatedAt"
+    | "expiresAt"
+  > & { expiresAt: Date },
 ) {
+  const expiresAt = assertReportAccessTokenExpiry(input.expiresAt);
   const now = new Date();
   const result = await db.insert(reportAccessTokens).values({
     ...input,
+    expiresAt,
     accessCount: 0,
     lastAccessAt: null,
     revokedAt: null,

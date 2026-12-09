@@ -46,7 +46,7 @@ type ParticularSessionRecord = {
 
 type ParticularTokenAuthRecord = Pick<
   ParticularToken,
-  "id" | "clinicId" | "reportId" | "isActive" | "createdAt"
+  "id" | "clinicId" | "reportId" | "isActive" | "createdAt" | "expiresAt" | "revokedAt"
 >;
 
 type AuthenticatedParticularUser = {
@@ -362,6 +362,7 @@ async function authenticateParticularUser(
       particularToken.createdAt,
       ENV.particularTokenTtlDays,
       now(),
+    { expiresAt: particularToken.expiresAt, revokedAt: particularToken.revokedAt },
     )
   ) {
     await deps.deleteParticularSession(tokenHash);

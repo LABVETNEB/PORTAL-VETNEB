@@ -64,7 +64,7 @@ test("buildReportStoragePath (via uploadReport) usa un segmento random hexadecim
 
   const result = await uploadReport(
     {
-      file: Buffer.from("pdf-content"),
+      file: Buffer.from("%PDF-1.4 pdf-content"),
       fileName: "reporte.pdf",
       clinicId: 3,
       mimeType: "application/pdf",
@@ -103,7 +103,7 @@ test("uploadReport genera 1000 paths distintos con la primitive random real (no 
     // eslint-disable-next-line no-await-in-loop
     await uploadReport(
       {
-        file: Buffer.from("pdf-content"),
+        file: Buffer.from("%PDF-1.4 pdf-content"),
         fileName: "reporte.pdf",
         clinicId: 1,
         mimeType: "application/pdf",
@@ -126,7 +126,7 @@ test("el path de storage no incorpora informacion sensible mas alla del nombre s
 
   await uploadReport(
     {
-      file: Buffer.from("pdf-content"),
+      file: Buffer.from("%PDF-1.4 pdf-content"),
       fileName: "reporte.pdf",
       clinicId: 42,
       mimeType: "application/pdf",

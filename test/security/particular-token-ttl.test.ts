@@ -31,6 +31,8 @@ type TokenRow = {
   reportId: number | null;
   isActive: boolean;
   createdAt: Date | null | undefined;
+  expiresAt?: Date | null;
+  revokedAt?: Date | null;
 };
 
 function tokenCreatedAgo(ms: number, extra: Partial<TokenRow> = {}): TokenRow {
@@ -122,6 +124,14 @@ test("isParticularTokenExpired: vigente, borde exacto y vencido", () => {
   assert.equal(isParticularTokenExpired(createdAt, TTL_DAYS, NOW + 1), true);
   assert.equal(isParticularTokenExpired(new Date(NOW - 89 * DAY), TTL_DAYS, NOW), false);
   assert.equal(isParticularTokenExpired(new Date(NOW - 91 * DAY), TTL_DAYS, NOW), true);
+
+  const recent = new Date(NOW - DAY);
+  assert.equal(isParticularTokenExpired(recent, TTL_DAYS, NOW, { expiresAt: null, revokedAt: null }), false);
+  assert.equal(isParticularTokenExpired(recent, TTL_DAYS, NOW, { expiresAt: new Date(NOW + 1) }), false);
+  assert.equal(isParticularTokenExpired(recent, TTL_DAYS, NOW, { expiresAt: new Date(NOW) }), true);
+  assert.equal(isParticularTokenExpired(recent, TTL_DAYS, NOW, { expiresAt: new Date("invalid") }), true);
+  assert.equal(isParticularTokenExpired(recent, TTL_DAYS, NOW, { revokedAt: new Date(NOW - 1) }), true);
+  assert.equal(isParticularTokenExpired(recent, TTL_DAYS, NOW, { revokedAt: new Date(NOW + DAY) }), true);
 });
 
 test("isParticularTokenExpired: fecha, TTL o reloj inválidos fallan cerrado", () => {
@@ -208,7 +218,15 @@ for (const surface of surfaces) {
   });
 
   test(`${surface.name}: token inactivo o inexistente (cookie reutilizada tras revocación) responde 401`, async () => {
-    for (const token of [tokenCreatedAgo(DAY, { isActive: false }), null]) {
+    for (const token of [
+      tokenCreatedAgo(DAY, { isActive: false }),
+      tokenCreatedAgo(DAY, { revokedAt: new Date(NOW - 1) }),
+      tokenCreatedAgo(DAY, { revokedAt: new Date("invalid") }),
+      tokenCreatedAgo(DAY, { expiresAt: new Date(NOW) }),
+      tokenCreatedAgo(DAY, { expiresAt: new Date(NOW - DAY) }),
+      tokenCreatedAgo(DAY, { expiresAt: new Date("invalid") }),
+      null,
+    ]) {
       const counters: Counters = { deletes: [], reads: 0 };
       const app = await buildApp(token, counters);
 
@@ -286,6 +304,9 @@ test("login: token vencido, inactivo, inexistente o alterado dan 401 indistingui
     ["vencido", tokenCreatedAgo(120 * DAY)],
     ["createdAt inválido", tokenCreatedAgo(DAY, { createdAt: new Date("invalid") })],
     ["inactivo", tokenCreatedAgo(DAY, { isActive: false })],
+    ["revocado", tokenCreatedAgo(DAY, { revokedAt: new Date(NOW - 1) })],
+    ["expiresAt vencido exacto", tokenCreatedAgo(DAY, { expiresAt: new Date(NOW) })],
+    ["expiresAt inválido", tokenCreatedAgo(DAY, { expiresAt: new Date("invalid") })],
     ["inexistente o alterado", null],
   ];
   const bodies = new Set<string>();

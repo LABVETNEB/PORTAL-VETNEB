@@ -160,6 +160,8 @@ function tokenRow(overrides: Partial<ParticularToken> = {}): ParticularToken {
     shippingDate: T0,
     isActive: true,
     lastLoginAt: null,
+    expiresAt: null,
+    revokedAt: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,

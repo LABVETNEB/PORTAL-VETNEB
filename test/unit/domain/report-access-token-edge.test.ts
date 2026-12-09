@@ -115,3 +115,63 @@ test("buildPublicReportAccessPath codifica tokens arbitrarios de forma segura", 
     "/api/public/report-access/abc%2Fdef%3Fx%3D1%20y%3D2",
   );
 });
+
+process.env.SUPABASE_URL ??= "https://example.supabase.co";
+process.env.SUPABASE_ANON_KEY ??= "test-anon-key";
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
+process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
+process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
+
+process.env.SUPABASE_URL ??= "https://example.supabase.co";
+process.env.SUPABASE_ANON_KEY ??= "test-anon-key";
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
+process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
+process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
+
+function captureMessage(run: () => unknown): string | null {
+  try {
+    run();
+  } catch (error) {
+    return (error as Error).message;
+  }
+  return null;
+}
+
+test("SEC-12b: dominio y repositorio exigen expiresAt válido antes de tocar la base", async () => {
+  const { assertReportAccessTokenExpiry } = await import(
+    "../../../server/features/report-access/domain/index.ts"
+  );
+  const { createReportAccessToken } = await import(
+    "../../../server/features/report-access/infrastructure/report-access-repository.ts"
+  );
+  const valid = new Date("2099-01-01T00:00:00.000Z");
+
+  assert.equal(assertReportAccessTokenExpiry(valid), valid);
+
+  for (const value of [null, undefined, new Date("invalid"), "2099-01-01", 0]) {
+    assert.match(
+      captureMessage(() => assertReportAccessTokenExpiry(value)) ?? "",
+      /expiresAt/,
+    );
+  }
+
+  for (const expiresAt of [null, undefined, new Date("invalid")]) {
+    let message = "";
+    try {
+      await createReportAccessToken({
+        clinicId: 7,
+        reportId: 41,
+        tokenHash: "digest",
+        tokenLast4: "cdef",
+        expiresAt: expiresAt as unknown as Date,
+        createdByClinicUserId: 19,
+        createdByAdminUserId: null,
+        revokedByClinicUserId: null,
+        revokedByAdminUserId: null,
+      });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    assert.match(message, /expiresAt/);
+  }
+});

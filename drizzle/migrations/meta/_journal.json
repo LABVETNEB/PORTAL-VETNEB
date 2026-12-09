@@ -225,6 +225,13 @@
                         "when":  1777132800000,
                         "tag":  "0031_global_search_states",
                         "breakpoints":  true
+                    },
+                    {
+                        "idx":  32,
+                        "version":  "7",
+                        "when":  1777136400000,
+                        "tag":  "0032_particular_tokens_expiry_revocation",
+                        "breakpoints":  true
                     }
                 ]
 }
