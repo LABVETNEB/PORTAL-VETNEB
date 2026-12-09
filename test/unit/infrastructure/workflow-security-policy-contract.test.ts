@@ -68,7 +68,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
       "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
-      "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510",
+      "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
     ],
   ],
   [
@@ -97,7 +97,7 @@ const canonicalWorkflowDigests = new Map<string, string>([
   [".github/workflows/e2e-completeness.yml", "0d1713619d3ac59dd8f686a7ce66a702326116ebb0e903fe1bbf977a4e7d97d1"],
   [".github/workflows/frontend-ci.yml", "102a97a4fefa6942766907b73608165d2071b2ce418b29cdb833ccc682f82e33"],
   [".github/workflows/pr-governance.yml", "461c358ea8e6db8393f77ec3f68401083e58b24352a4fb211d1e937bff6a7531"],
-  [".github/workflows/qga-governance.yml", "418f1e3b2788f0e17f0c6380c258b66b03d95e57cbfbf101bcd2fd0e4cc5da75"],
+  [".github/workflows/qga-governance.yml", "121b96212d8dc517aa26f41acae4c3855bea1d39f88cb451f6cac1c8f78732a5"],
   [".github/workflows/visual-regression-manual.yml", "ea13acfeb13786cb52109288fe4807116dc0982ff9dc104ee3694f6c5c4010a6"],
 ]);
 
