@@ -118,7 +118,10 @@ function documentCacheRules(paths: readonly string[], cacheControl: string) {
 const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
+  // Next no debe escribir instrucciones para agentes: rige el AGENTS.md raíz.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     // SEC-10: el proxy intercepta /api/* para firmar la IP y Next almacena el
     // cuerpo (por defecto 10MB) para reenviarlo. Debe cubrir el máximo de subida
     // del backend (MAX_UPLOAD_FILE_SIZE_MB, 20 por defecto) más el overhead
