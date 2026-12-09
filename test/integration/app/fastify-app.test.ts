@@ -3082,6 +3082,11 @@ test(
           "routeTemplate",
         ]);
 
+        // El requestId es un UUID aleatorio y puede contener "4821" por azar.
+        const scannedLogLine = (logLine as string)
+          .split(headerRequestId)
+          .join("");
+
         for (const forbidden of [
           sensitiveErrorMessage,
           "Maria",
@@ -3104,7 +3109,7 @@ test(
           "body",
         ]) {
           assert.equal(
-            (logLine as string).includes(forbidden),
+            scannedLogLine.includes(forbidden),
             false,
             `${testCase.label} no debe registrar ${forbidden}`,
           );
