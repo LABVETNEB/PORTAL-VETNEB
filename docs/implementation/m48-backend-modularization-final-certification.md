@@ -314,17 +314,17 @@ PR-SEC-14 (`SameSite=Lax` único en `server/lib/env.ts`) lleva `server/lib` de 3
 
 PR-SEC-20-F1 (la auditoría de particular se acota por clínica: tipo y argumento `clinicId` en `server/routes/particular-audit.fastify.ts`) lleva `server/routes` de 38/22.384 a 38/22.387; el resto no cambia. Total 250/52.375 → 250/52.378.
 
-H-06 (el tope por identificador sólo cobra intentos que pasan el límite por IP, en `server/lib/login-rate-limit.ts`, y los tokens particulares usan un espacio de claves propio, en `server/routes/particular-auth.fastify.ts` y `server/routes/auth.fastify.ts`) lleva `server/lib` de 36/6.126 a 36/6.140 y `server/routes` de 38/22.387 a 38/22.393. Total 250/52.378 → 250/52.398.
+H-06 (el tope por identificador sólo cobra intentos que pasan el límite por IP, en `server/lib/login-rate-limit.ts`, y los tokens particulares usan un espacio de claves propio, en `server/routes/particular-auth.fastify.ts` y `server/routes/auth.fastify.ts`) lleva `server/lib` de 36/6.126 a 36/6.140 y `server/routes` de 38/22.387 a 38/22.398. Total 250/52.378 → 250/52.403.
 
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 163 | 20.054 |
-| `server/routes` | 38 | 22.393 |
+| `server/routes` | 38 | 22.398 |
 | `server/lib` | 36 | 6.140 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **250** | **52.398** |
+| **Total `server`** | **250** | **52.403** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por

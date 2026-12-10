@@ -22,7 +22,7 @@ La respuesta humana de Render, si llega, se incorpora a la matriz pero no es req
 
 - `server/lib/login-rate-limit.ts`: `applyLoginIdentifierCeiling` — tope por identificador (clave independiente de superficie e IP, 5 × el límite por IP, misma ventana, sin reinicio por login exitoso). Aplicado en los logins clínica/unificado, admin y particular. Reutiliza la rama 429 existente; fallo del store = 503 sin evaluar credenciales (sin cambios).
   - H-06: el tope sólo se cobra si el intento no excedió el límite por IP (mismo criterio que el techo global). Un único origen aporta como máximo 10 por ventana; agotar el tope exige al menos 5 IP.
-  - H-06: los tokens particulares usan un espacio propio (`login-ceiling-token:v2:<token>`), tanto en el login particular como en el payload unificado con `identifier` igual a `password`. No consumen el cupo de una cuenta y el presupuesto por token sigue siendo 50.
+  - H-06: los tokens particulares usan un espacio propio (`login-ceiling-token:v2:<token>`), y el login particular no consume el cupo de una cuenta. El payload unificado con `identifier` igual a `password` puede ser cuenta o token, por lo que cobra ambos espacios: ni cuentas ni tokens ganan intentos.
 - `server/lib/rate-limit-store.ts`: `consumeGlobalCeiling` — techo global por endpoint (20 × el límite por IP). Se cobra sólo si la request pasó el límite por IP. Aplicado en contacto, acceso público a informes y profesionales públicos (búsqueda y detalle).
 - `server/routes/public-professionals.fastify.ts`: los contadores por IP y el techo global de búsqueda y detalle usan el almacén persistente compartido (tabla de rate limit existente, upsert atómico `consume`). Sin store inyectado se carga el persistente; **ya no existe fallback en memoria** en producción. Claves `public-professionals:<scope>:ip:<ip>` y `ceiling:global:<scope>`: no colisionan entre búsqueda, detalle ni otras superficies. Ante fallo del store la ruta responde **503** (`Servicio temporalmente no disponible`) sin evaluar el límite ni ejecutar el handler (fail-closed).
 - Realineaciones: censo M48 (LOC), censo 01B/05A (+1 importador del lector canónico), ancla de hash de `particular-auth.fastify.ts`, allowlist de imports de `public-report-access.fastify.ts`.
@@ -57,7 +57,7 @@ Revertir el commit de la PR. No hay variables ni migraciones nuevas: las claves 
 
 ## Reset administrativo del techo por identificador
 
-El techo `login-ceiling:v2:<identificador>` (y `login-ceiling-token:v2:<token>`, que el comando reinicia con `--surface particular`) se guarda sin metadata (`surface`, `identifier_hash`,
+El techo `login-ceiling:v2:<identificador>` (y `login-ceiling-token:v2:<token>`, que el comando reinicia con `--surface particular` o `unified`) se guarda sin metadata (`surface`, `identifier_hash`,
 `ip_hash` nulos), es independiente de la IP; el de cuenta lo comparten los logins admin, clínica y unificado. El comando
 `pnpm auth:reset-login-rate-limit` lo localiza con `buildLoginIdentifierCeilingKey` +
 `hashRateLimitKey` (misma normalización que el runtime) y aplica esta semántica:

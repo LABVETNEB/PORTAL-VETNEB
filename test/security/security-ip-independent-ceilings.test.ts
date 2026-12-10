@@ -382,18 +382,16 @@ test("H-06: un token no gana intentos por usar el login unificado", async () => 
   }
 });
 
-test("H-06: el payload con forma de token no consume el cupo de una cuenta", async () => {
+test("H-06: identifier igual a password no abre un cupo extra de cuenta", async () => {
   const { app, admin, unified } = await buildLoginApp();
   try {
-    for (let i = 0; i < MAX * 10; i += 1) {
-      const status = await unified(
-        "synthetic-admin",
-        "synthetic-admin",
-        `198.51.100.${i + 1}`,
-      );
-      assert.equal(status, i < MAX * 5 ? 401 : 429);
+    for (let i = 0; i < MAX * 5; i += 1) {
+      assert.equal(await admin("synthetic-bad", `198.51.100.${i + 1}`), 401);
     }
-    assert.equal(await admin("synthetic-good", "203.0.113.10"), 200);
+    assert.equal(
+      await unified("synthetic-admin", "synthetic-admin", "203.0.113.10"),
+      429,
+    );
   } finally {
     await app.close();
   }

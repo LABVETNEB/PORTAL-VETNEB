@@ -39,7 +39,7 @@ function printUsage() {
       "Default mode is dry-run. Use --force to delete matching rows.",
       "",
       "The SEC-10 identifier ceiling is independent of IP and shared by the admin, clinic and unified logins.",
-      "The particular token login has its own ceiling, reset with --surface particular.",
+      "Particular tokens also have their own ceiling, reset with --surface particular or unified.",
       "  - Without --ip-address it is reset together with the per-IP counters.",
       "  - With --ip-address it is kept unless --include-identifier-ceiling is also given.",
     ].join("\n"),
@@ -189,8 +189,8 @@ async function main() {
     hashRateLimitKey(buildLoginIdentifierCeilingKey(options.identifier)),
   ];
 
-  // El login particular dedicado tiene techo propio; el unificado usa el de cuenta.
-  if (options.surface === "particular") {
+  // El token particular tiene techo propio y también entra por el login unificado.
+  if (options.surface === "particular" || options.surface === "unified") {
     ceilingKeyHashes.push(
       hashRateLimitKey(
         buildLoginIdentifierCeilingKey(options.identifier, "particular_token"),
