@@ -120,9 +120,16 @@ export function buildLoginRateLimitKey(input: {
 // superficies no multiplique el cupo. No se reinicia con un login exitoso.
 export const LOGIN_IDENTIFIER_CEILING_MULTIPLIER = 5;
 
-export function buildLoginIdentifierCeilingKey(identifier: string): string {
+// El token particular es una credencial distinta de una cuenta: su cupo va en un
+// espacio propio para que ese login no consuma el de un usuario o email.
+export type LoginCeilingCredentialSpace = "account" | "particular_token";
+
+export function buildLoginIdentifierCeilingKey(
+  identifier: string,
+  credentialSpace: LoginCeilingCredentialSpace = "account",
+): string {
   return [
-    "login-ceiling",
+    credentialSpace === "account" ? "login-ceiling" : "login-ceiling-token",
     LOGIN_RATE_LIMIT_KEY_VERSION,
     normalizeLoginRateLimitIdentifier(identifier),
   ].join(":");
@@ -130,6 +137,8 @@ export function buildLoginIdentifierCeilingKey(identifier: string): string {
 
 // Devuelve la entrada ya cobrada por IP, o una entrada excedida si el tope por
 // identificador se superó (el llamador reutiliza su rama 429 existente).
+// H-06: un intento ya rechazado por IP no evalúa la credencial y no se cobra,
+// para que un solo origen no pueda agotar el cupo del titular.
 export async function applyLoginIdentifierCeiling(
   store: RateLimitStore,
   chargedEntry: RateLimitEntry,
@@ -138,11 +147,16 @@ export async function applyLoginIdentifierCeiling(
     windowMs: number;
     now: number;
     maxAttempts: number;
+    credentialSpace?: LoginCeilingCredentialSpace;
   },
 ): Promise<RateLimitEntry> {
+  if (chargedEntry.count > input.maxAttempts) {
+    return chargedEntry;
+  }
+
   const ceilingEntry = await consumeRateLimitAttempt(
     store,
-    buildLoginIdentifierCeilingKey(input.identifier),
+    buildLoginIdentifierCeilingKey(input.identifier, input.credentialSpace),
     { windowMs: input.windowMs, now: input.now },
   );
 

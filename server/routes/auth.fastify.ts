@@ -1038,6 +1038,11 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
         chargedEntry,
         {
           identifier: loginIdentifier,
+          // Identificador igual a la contraseña es el payload de token particular.
+          credentialSpace:
+            isUnifiedPayload && loginIdentifier === password
+              ? "particular_token"
+              : "account",
           windowMs: loginRateLimitWindowMs,
           now: currentTime,
           maxAttempts: loginRateLimitMaxAttempts,

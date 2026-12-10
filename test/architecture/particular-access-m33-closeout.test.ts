@@ -359,7 +359,7 @@ test("M44 retira paths legacy y realinea los siete consumidores externos", () =>
 test("Auth preserva contrato y Reports usa composition M41", () => {
   assert.equal(
     digest("server/routes/particular-auth.fastify.ts"),
-    "9dfd3fafdccb1209b3e74e13d5bdcd4b8cf9d4b8bf49bcfac51b35ca4d6ab780",
+    "28bf24acafc39ed24769afbcd892979cf9a876bdb77821557ea96ff8dcff4919",
   );
   const reports = readSource("server/routes/admin-reports.fastify.ts");
   assert.ok(reports.includes("createAdminReportsRouteComposition"));

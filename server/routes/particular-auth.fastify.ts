@@ -716,6 +716,7 @@ export const particularAuthNativeRoutes: FastifyPluginAsync<
         chargedEntry,
         {
           identifier: providedToken,
+          credentialSpace: "particular_token",
           windowMs: loginRateLimitWindowMs,
           now: currentTime,
           maxAttempts: loginRateLimitMaxAttempts,

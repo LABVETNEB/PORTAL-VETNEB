@@ -13,6 +13,15 @@ process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
 const { publicProfessionalsNativeRoutes } = await import(
   "../../server/routes/public-professionals.fastify.ts"
 );
+const { adminAuthNativeRoutes } = await import(
+  "../../server/routes/admin-auth.fastify.ts"
+);
+const { clinicAuthNativeRoutes } = await import(
+  "../../server/routes/auth.fastify.ts"
+);
+const { particularAuthNativeRoutes } = await import(
+  "../../server/routes/particular-auth.fastify.ts"
+);
 
 import {
   applyLoginIdentifierCeiling,
@@ -208,5 +217,184 @@ test("el login exitoso nunca reinicia el techo por identificador", () => {
 
     assert.equal(source.includes("buildLoginIdentifierCeilingKey"), false, path);
     assert.match(source, /applyLoginIdentifierCeiling\(/, path);
+  }
+});
+
+// H-06: el tope sólo cobra intentos que pueden llegar a evaluar la credencial.
+test("H-06: lo rechazado por el límite por IP no consume el tope", async () => {
+  const store = createMemoryRateLimitStore();
+  for (let i = 0; i < MAX * 20; i += 1) {
+    await attempt(store, "victima", "198.51.100.5");
+  }
+  const owner = await attempt(store, "victima", "198.51.100.200");
+  assert.ok(owner.count <= MAX);
+});
+
+async function buildLoginApp() {
+  const store = createMemoryRateLimitStore();
+  const shared = {
+    generateSessionToken: () => "synthetic-session",
+    hashSessionToken: (value: string) => `h:${value}`,
+    recordLoginFailedAttempt: async () => {},
+    loginRateLimitStore: store,
+    loginRateLimitMaxAttempts: MAX,
+    loginRateLimitWindowMs: WINDOW_MS,
+    now: () => NOW,
+  };
+  const app = Fastify();
+
+  await app.register(adminAuthNativeRoutes, {
+    ...shared,
+    prefix: "/api/admin/auth",
+    createAdminSession: async () => {},
+    deleteAdminSession: async () => {},
+    getAdminSessionByToken: async () => null,
+    getAdminUserById: async () => null,
+    getAdminUserByUsername: async () => ({
+      id: 1,
+      username: "synthetic-admin",
+      passwordHash: "synthetic-hash",
+    }),
+    updateAdminSessionLastAccess: async () => {},
+    verifyPassword: async (password: string) => ({
+      valid: password === "synthetic-good",
+      needsRehash: false,
+    }),
+    writeAuditLog: async () => {},
+  });
+
+  await app.register(particularAuthNativeRoutes, {
+    ...shared,
+    prefix: "/api/particular/auth",
+    createParticularSession: async () => {},
+    deleteParticularSession: async () => {},
+    getParticularSessionByToken: async () => null,
+    getParticularTokenById: async () => null,
+    getParticularTokenByTokenHash: async () => null,
+    updateParticularSessionLastAccess: async () => {},
+    updateParticularTokenLastLogin: async () => {},
+    getClinicScopedReportById: async () => null,
+    createSignedReportUrl: async (value: string) => value,
+    createSignedReportDownloadUrl: async (value: string) => value,
+  });
+
+  await app.register(clinicAuthNativeRoutes, {
+    ...shared,
+    prefix: "/api/auth",
+    createActiveSession: async () => {},
+    deleteActiveSession: async () => {},
+    getActiveSessionByToken: async () => null,
+    getClinicUserById: async () => null,
+    getClinicUserByUsername: async () => null,
+    updateSessionLastAccess: async () => {},
+    upsertClinicUser: async () => {},
+    hashPassword: async () => "synthetic-hash",
+    verifyPassword: async () => ({ valid: false, needsRehash: false }),
+    writeAuditLog: async () => {},
+    createAdminSession: async () => {},
+    getAdminUserByUsername: async () => null,
+    getAdminUserByIdentifier: async () => null,
+    writeAdminAuditLog: async () => {},
+    createParticularSession: async () => {},
+    getParticularTokenByTokenHash: async () => null,
+    updateParticularTokenLastLogin: async () => {},
+  });
+
+  const post = async (url: string, payload: object, ip: string) =>
+    (await app.inject({ method: "POST", url, payload, remoteAddress: ip }))
+      .statusCode;
+
+  return {
+    app,
+    unified: (identifier: string, password: string, ip: string) =>
+      post("/api/auth/login", { identifier, password }, ip),
+    admin: (password: string, ip: string) =>
+      post(
+        "/api/admin/auth/login",
+        { username: "synthetic-admin", password },
+        ip,
+      ),
+    particular: (token: string, ip: string) =>
+      post("/api/particular/auth/login", { token }, ip),
+  };
+}
+
+test("H-06: una sola IP no puede bloquear al admin desde otra IP", async () => {
+  const { app, admin } = await buildLoginApp();
+  try {
+    for (let i = 0; i < MAX * 20; i += 1) {
+      await admin("synthetic-bad", "198.51.100.99");
+    }
+    assert.equal(await admin("synthetic-good", "203.0.113.10"), 200);
+  } finally {
+    await app.close();
+  }
+});
+
+test("H-06: el tope por identificador sigue frenando la rotación de IP", async () => {
+  const { app, admin } = await buildLoginApp();
+  try {
+    for (let i = 0; i < MAX * 5; i += 1) {
+      assert.equal(await admin("synthetic-bad", `198.51.100.${i + 1}`), 401);
+    }
+    assert.equal(await admin("synthetic-good", "203.0.113.10"), 429);
+  } finally {
+    await app.close();
+  }
+});
+
+test("H-06: el login particular no consume el cupo de una cuenta", async () => {
+  const { app, admin, particular } = await buildLoginApp();
+  try {
+    for (let i = 0; i < MAX * 10; i += 1) {
+      await particular("synthetic-admin", `198.51.100.${i + 1}`);
+    }
+    assert.equal(await admin("synthetic-good", "203.0.113.10"), 200);
+  } finally {
+    await app.close();
+  }
+});
+
+test("H-06: el token particular conserva su tope independiente de la IP", async () => {
+  const { app, particular } = await buildLoginApp();
+  try {
+    for (let i = 0; i < MAX * 5; i += 1) {
+      assert.equal(await particular("synthetic-token", `198.51.100.${i + 1}`), 401);
+    }
+    assert.equal(await particular("synthetic-token", "203.0.113.10"), 429);
+  } finally {
+    await app.close();
+  }
+});
+
+test("H-06: un token no gana intentos por usar el login unificado", async () => {
+  const { app, particular, unified } = await buildLoginApp();
+  try {
+    for (let i = 0; i < MAX * 5; i += 1) {
+      assert.equal(await particular("synthetic-token", `198.51.100.${i + 1}`), 401);
+    }
+    assert.equal(
+      await unified("synthetic-token", "synthetic-token", "203.0.113.10"),
+      429,
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+test("H-06: el payload con forma de token no consume el cupo de una cuenta", async () => {
+  const { app, admin, unified } = await buildLoginApp();
+  try {
+    for (let i = 0; i < MAX * 10; i += 1) {
+      const status = await unified(
+        "synthetic-admin",
+        "synthetic-admin",
+        `198.51.100.${i + 1}`,
+      );
+      assert.equal(status, i < MAX * 5 ? 401 : 429);
+    }
+    assert.equal(await admin("synthetic-good", "203.0.113.10"), 200);
+  } finally {
+    await app.close();
   }
 });
