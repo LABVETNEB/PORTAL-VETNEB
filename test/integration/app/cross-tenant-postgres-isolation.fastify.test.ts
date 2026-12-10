@@ -583,19 +583,16 @@ test("CROSS-TENANT-DB: Clinic A y Clinic B quedan aisladas en lectura y mutació
       const mine = await get(`/api/particular/audit-log?limit=100&clinicId=${foreign.id}`, particular[own.label].cookie);
       assert.equal(mine.statusCode, 200, mine.body);
       assertNoForeignData(mine.body, foreign, "particular audit");
-      // Vacuous today (the list comes back empty): see the todo case below.
-      for (const item of mine.json<{ items: Array<{ clinicId: number }> }>().items) {
-        assert.equal(item.clinicId, own.id);
-      }
+      const mineItems = mine.json<{ items: Array<{ clinicId: number }> }>().items;
+      assert.ok(mineItems.length > 0, "own particular events visible");
+      assert.deepEqual([...new Set(mineItems.map((item) => item.clinicId))], [own.id]);
     }
   });
 
-  // Known defect, left unfixed on purpose (PR-SEC-20 is test-only):
-  // listParticularAuditLog matches the particular token id against the report
-  // access token columns of audit_log, which belong to another id sequence.
+  // SEC-20-F1 regression: particular and report access token ids come from
+  // different sequences and must never be compared with each other.
   await t.test(
     "CT-11 · particular: la colisión de ids no expone auditoría de otra clínica",
-    { todo: "defecto abierto en server/db-audit.ts listParticularAuditLog" },
     async () => {
       // Negative ids never collide with either sequence.
       const sharedId = -(1 + Math.floor(Math.random() * 1_000_000_000));
@@ -629,13 +626,20 @@ test("CROSS-TENANT-DB: Clinic A y Clinic B quedan aisladas en lectura y mutació
 
       const response = await get("/api/particular/audit-log?limit=100", cookie);
       assert.equal(response.statusCode, 200, response.body);
-      const items = response.json<{ items: Array<{ clinicId: number }> }>().items;
-      assert.deepEqual(
-        items.filter((item) => item.clinicId !== A.id),
-        [],
-        "particular A must not see events of clinic B",
-      );
+      const items = response.json<{
+        items: Array<{ clinicId: number; actorType: string; metadata: { particularTokenId?: number } }>;
+      }>().items;
       assert.ok(items.length > 0, "particular A sees its own events");
+      for (const item of items) {
+        assert.equal(item.clinicId, A.id);
+        assert.equal(item.actorType, "particular_token");
+        assert.equal(item.metadata.particularTokenId, sharedId);
+      }
+
+      const csv = await get("/api/particular/audit-log/export.csv", cookie);
+      assert.equal(csv.statusCode, 200, csv.body);
+      assert.equal(csv.body.includes("auth.particular.login.succeeded"), true, "own event exported");
+      assert.equal(csv.body.includes("report.public_accessed"), false, "foreign event not exported");
     },
   );
 
