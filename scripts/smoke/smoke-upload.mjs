@@ -239,9 +239,9 @@ async function run() {
 
     if (BASE_URL.startsWith("https://")) {
       const hasSecure = hasCookieFlag(setCookie, "Secure");
-      const hasSameSiteNone = /;\s*SameSite=None(?:;|$)/i.test(setCookie);
+      const hasSameSiteLax = /;\s*SameSite=Lax(?:;|$)/i.test(setCookie);
       console.log(
-        `cookieFlags secure=${hasSecure ? "yes" : "no"} sameSiteNone=${hasSameSiteNone ? "yes" : "no"}`
+        `cookieFlags secure=${hasSecure ? "yes" : "no"} sameSiteLax=${hasSameSiteLax ? "yes" : "no"}`
       );
     }
 

@@ -340,9 +340,7 @@ export const ENV = {
   trustProxy: resolvedTrustProxy,
   clientIpSigningSecret: rawEnv.CLIENT_IP_SIGNING_SECRET,
   cookieSecure: nodeEnv === "production",
-  cookieSameSite: (nodeEnv === "production" ? "none" : "lax") as
-    | "none"
-    | "lax",
+  cookieSameSite: "lax",
   ownerOpenId: rawEnv.OWNER_OPEN_ID ?? "",
   labUploadUsernames: parseDelimitedList(rawEnv.LAB_UPLOAD_USERNAMES),
   contactTo: parseDelimitedList(rawEnv.CONTACT_TO),
