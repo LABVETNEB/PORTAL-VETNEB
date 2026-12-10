@@ -53,7 +53,7 @@ test("ENV mantiene cookies de sesión separadas y política productiva segura", 
   assertContains(source, 'cookieSecure: nodeEnv === "production"', file);
   assertContains(
     source,
-    'cookieSameSite: (nodeEnv === "production" ? "none" : "lax")',
+    'cookieSameSite: "lax",',
     file,
   );
 

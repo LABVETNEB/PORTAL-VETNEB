@@ -310,15 +310,17 @@ PR-SEC-17 (validación de firma de contenido en `uploadReport` de `server/lib/su
 
 PR-SEC-11b (vencimiento y revocación explícitos del token de particular: `isParticularTokenExpired` en `server/lib/session-expiry.ts`, su uso en los cinco puntos de login y sesión viva de `server/routes`, y `expiresAt` al emitir y `revokedAt` al revocar en el repositorio de Particular Access) lleva `server/lib` de 36/6.113 a 36/6.128, `server/routes` de 38/22.373 a 38/22.384 y `server/features` de 20.048 a 20.054 (Particular Access 13/1.149 → 13/1.155). Total 250/52.345 → 250/52.377.
 
+PR-SEC-14 (`SameSite=Lax` único en `server/lib/env.ts`) lleva `server/lib` de 36/6.128 a 36/6.126; el resto no cambia. Total 250/52.377 → 250/52.375.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 163 | 20.054 |
 | `server/routes` | 38 | 22.384 |
-| `server/lib` | 36 | 6.128 |
+| `server/lib` | 36 | 6.126 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **250** | **52.377** |
+| **Total `server`** | **250** | **52.375** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
