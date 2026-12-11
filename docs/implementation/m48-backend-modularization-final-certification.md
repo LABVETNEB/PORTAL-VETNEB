@@ -322,15 +322,17 @@ H-06-D2 (tope agregado de dispositivos, nonce estable, reemisión al cambiar la 
 
 H-06-D2 (sello de la cookie verificado antes de leer la base) lleva `server/lib` de 6.338 a 6.351. Total 251/52.737 → 251/52.750.
 
+SEC-02 (fail-fast de producción para la fuente de IP de cliente en `server/lib/env.ts`) lleva `server/lib` de 6.351 a 6.377. Total 251/52.750 → 251/52.776.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 163 | 20.054 |
 | `server/routes` | 38 | 22.534 |
-| `server/lib` | 37 | 6.351 |
+| `server/lib` | 37 | 6.377 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **251** | **52.750** |
+| **Total `server`** | **251** | **52.776** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
