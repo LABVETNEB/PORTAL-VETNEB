@@ -22,9 +22,11 @@ Procedencia: los nombres de variables provienen de una lectura R0 de Nico/del ag
 
 Claves presentes en el servicio: `ADMIN_COOKIE_NAME`, `COOKIE_NAME`, `CORS_ORIGIN`, `DATABASE_URL`, `MAX_UPLOAD_FILE_SIZE_MB`, `NODE_ENV`, `NODE_VERSION`, `PARTICULAR_COOKIE_NAME`, `PARTICULAR_TOKEN_TTL_DAYS`, `SESSION_TTL_HOURS`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SIGNED_URL_EXPIRES_IN_SECONDS`, `SUPABASE_STORAGE_BUCKET`, `SUPABASE_URL`.
 
-Ausentes: `TRUST_PROXY`, `TRUST_PROXY_CHAIN`, `CLIENT_IP_SIGNING_SECRET`. Con `NODE_ENV=production`, `assertProductionClientIpTrust` (`server/lib/env.ts`) aborta el arranque; es coherente con `update_failed`.
+Ausentes a nivel de servicio: `TRUST_PROXY`, `TRUST_PROXY_CHAIN`, `CLIENT_IP_SIGNING_SECRET`. La lista de variables del servicio no incluye las heredadas de grupos de entorno vinculados, así que por sí sola no prueba la ausencia en runtime; la prueba es la evidencia de runtime de abajo.
 
-Limitación: no se verificaron grupos de entorno vinculados, que la API no lista.
+Evidencia de runtime (log de la aplicación, instancia `srv-d7p5d457vvec73buii70-7fq6n`, nivel `error`, 2026-12-11 20:06:34Z y 20:07:02Z): `Error: NODE_ENV=production exige TRUST_PROXY, TRUST_PROXY_CHAIN o CLIENT_IP_SIGNING_SECRET para resolver la IP de cliente`. Ese mensaje lo emite `assertProductionClientIpTrust` (`server/lib/env.ts`) solo cuando las tres variables son `undefined` en el proceso, es decir, tras resolver también cualquier grupo de entorno vinculado. Con esto la ausencia en runtime y la causa del `update_failed` quedan establecidas para `PORTAL-VETNEB`, sin leer valores.
+
+Limitación: los grupos de entorno vinculados siguen sin listarse por API. No cambia la conclusión para este servicio, pero indica dónde mirar si se decidiera configurar las variables en un grupo.
 
 ## 3. Impacto observado
 
