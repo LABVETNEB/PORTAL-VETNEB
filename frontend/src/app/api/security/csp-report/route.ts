@@ -12,14 +12,16 @@
 //   - Sanitization keeps a whitelist of fields, strips query/hash from URLs,
 //     truncates long strings, and replaces script-sample with "[redacted]".
 //   - Development: the sanitized report may be emitted via console.warn.
-//   - Production: only one aggregate single-line JSON event is emitted via
-//     console.warn (directive, disposition, blocked origin). No document URL,
-//     path, query, fragment, source file, sample or raw body.
+//   - Production: only one aggregate single-line JSON event per violation is
+//     emitted via console.warn (directive, disposition, blocked origin). No
+//     document URL, path, query, fragment, source file, sample or raw body.
+//   - A Reporting API batch is capped; the excess is reported as a count only.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_REPORTS_PER_BATCH = 32;
 const MAX_STRING_LEN = 1024;
 const MAX_DIRECTIVE_LEN = 128;
 const MAX_DISPOSITION_LEN = 32;
@@ -151,9 +153,10 @@ function sanitizeBody(body: UnknownRecord): SanitizedReport {
   };
 }
 
-function pickReportBody(raw: unknown): UnknownRecord | null {
+function pickReportBodies(raw: unknown): UnknownRecord[] {
   // Reporting API: [{ type: 'csp-violation', body: {...} }, ...]
   if (Array.isArray(raw)) {
+    const bodies: UnknownRecord[] = [];
     for (const entry of raw) {
       if (entry && typeof entry === "object") {
         const e = entry as UnknownRecord;
@@ -162,11 +165,11 @@ function pickReportBody(raw: unknown): UnknownRecord | null {
           e["body"] &&
           typeof e["body"] === "object"
         ) {
-          return e["body"] as UnknownRecord;
+          bodies.push(e["body"] as UnknownRecord);
         }
       }
     }
-    return null;
+    return bodies;
   }
 
   // Legacy: { "csp-report": {...} }
@@ -174,13 +177,23 @@ function pickReportBody(raw: unknown): UnknownRecord | null {
     const obj = raw as UnknownRecord;
     const legacy = obj["csp-report"];
     if (legacy && typeof legacy === "object") {
-      return legacy as UnknownRecord;
+      return [legacy as UnknownRecord];
     }
     // Some test clients post the body flat.
-    return obj;
+    return [obj];
   }
 
-  return null;
+  return [];
+}
+
+function logReport(body: UnknownRecord): void {
+  const sanitized = sanitizeBody(body);
+  if (process.env.NODE_ENV !== "production") {
+    // Sanitized form only. Never log the raw payload.
+    console.warn("[csp-report]", sanitized);
+  } else {
+    console.warn(JSON.stringify(toAggregateEvent(sanitized)));
+  }
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -218,15 +231,19 @@ export async function POST(req: Request): Promise<Response> {
     return new Response(null, { status: 204 });
   }
 
-  const body = pickReportBody(parsed);
-  if (body) {
-    const sanitized = sanitizeBody(body);
-    if (process.env.NODE_ENV !== "production") {
-      // Sanitized form only. Never log the raw payload.
-      console.warn("[csp-report]", sanitized);
-    } else {
-      console.warn(JSON.stringify(toAggregateEvent(sanitized)));
-    }
+  const bodies = pickReportBodies(parsed);
+  for (const body of bodies.slice(0, MAX_REPORTS_PER_BATCH)) {
+    logReport(body);
+  }
+  if (bodies.length > MAX_REPORTS_PER_BATCH) {
+    console.warn(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "warn",
+        event: "csp-report-batch-truncated",
+        dropped: bodies.length - MAX_REPORTS_PER_BATCH,
+      }),
+    );
   }
 
   return new Response(null, { status: 204 });

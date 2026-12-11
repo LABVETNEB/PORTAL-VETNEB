@@ -20,7 +20,7 @@ the conditions required before any future promotion to enforcement.
 | HSTS preload | **absent — intentional** |
 | Nonce runtime global | **absent — intentional** |
 
-Production telemetry (PR-SEC-15a): the sink emits one aggregate single-line JSON event per report via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`). It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
+Production telemetry (PR-SEC-15a): the sink emits one aggregate single-line JSON event per violation via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`), including every `csp-violation` entry of a Reporting API batch, up to 32 per request; any excess is counted in a single `csp-report-batch-truncated` event (`dropped`). A request body over 16 KB is still rejected with 413 and logs nothing. It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
 
 Report-Only mode collects violation reports without blocking any resource.
 No request is rejected. No user session is disrupted.

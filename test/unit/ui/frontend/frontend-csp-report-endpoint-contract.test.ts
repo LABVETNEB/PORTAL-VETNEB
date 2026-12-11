@@ -186,6 +186,98 @@ test("POST returns 204 for Reporting API array payload", async () => {
   assert.equal(res.status, 204);
 });
 
+async function postInProduction(body: string) {
+  const env = process.env as Record<string, string | undefined>;
+  const previousEnv = env.NODE_ENV;
+  const originalWarn = console.warn;
+  const lines: string[] = [];
+  console.warn = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  env.NODE_ENV = "production";
+  try {
+    const res = await POST(makeRequest(body, "application/reports+json"));
+    return { status: res.status, lines };
+  } finally {
+    env.NODE_ENV = previousEnv;
+    console.warn = originalWarn;
+  }
+}
+
+function violation(host: string) {
+  return {
+    type: "csp-violation",
+    url: "https://example.test/page?token=secret",
+    body: {
+      documentURL: "https://example.test/page?token=secret",
+      blockedURL: `https://${host}/private/x.js?secret=1#frag`,
+      effectiveDirective: "script-src-elem",
+      disposition: "report",
+      sample: "alert(document.cookie)",
+    },
+  };
+}
+
+test("POST emits one sanitized aggregate event per violation in a batch", async () => {
+  const { status, lines } = await postInProduction(
+    JSON.stringify([
+      violation("a.test"),
+      { type: "deprecation", body: { id: "x" } },
+      violation("b.test"),
+      { type: "csp-violation", body: null },
+      violation("c.test"),
+    ]),
+  );
+
+  assert.equal(status, 204);
+  assert.deepEqual(
+    lines.map((line) => JSON.parse(line).blockedOrigin),
+    ["https://a.test", "https://b.test", "https://c.test"],
+  );
+  for (const line of lines) {
+    assert.deepEqual(Object.keys(JSON.parse(line)), [
+      "timestamp",
+      "level",
+      "event",
+      "directive",
+      "disposition",
+      "blockedOrigin",
+    ]);
+    assert.doesNotMatch(line, /secret|alert|private|frag|example\.test/);
+  }
+});
+
+test("POST caps events per batch and reports only the dropped count", async () => {
+  const batch = (size: number) =>
+    JSON.stringify(
+      Array.from({ length: size }, () => ({
+        type: "csp-violation",
+        body: { blockedURL: "https://a.test/x.js?secret=1" },
+      })),
+    );
+
+  const eventNames = (lines: string[]) =>
+    lines.map((line) => JSON.parse(line).event);
+  const capped = Array<string>(32).fill("csp-violation");
+
+  const atCap = await postInProduction(batch(32));
+  assert.deepEqual(eventNames(atCap.lines), capped);
+
+  const overCap = await postInProduction(batch(40));
+  assert.equal(overCap.status, 204);
+  assert.deepEqual(eventNames(overCap.lines), [
+    ...capped,
+    "csp-report-batch-truncated",
+  ]);
+  const { timestamp, ...summary } = JSON.parse(overCap.lines[32]);
+  assert.equal(new Date(timestamp).toISOString(), timestamp);
+  assert.deepEqual(summary, {
+    level: "warn",
+    event: "csp-report-batch-truncated",
+    dropped: 8,
+  });
+});
+
 test("POST returns 415 for unsupported content type", async () => {
   const res = await POST(makeRequest("{}", "text/plain"));
   assert.equal(res.status, 415);
