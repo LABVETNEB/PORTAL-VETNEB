@@ -52,6 +52,7 @@ async function attempt(
   );
   return applyLoginIdentifierCeiling(store, charged, {
     identifier,
+    ipAddress: ip,
     windowMs: WINDOW_MS,
     now,
     maxAttempts: MAX,

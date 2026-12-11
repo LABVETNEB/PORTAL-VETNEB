@@ -19,6 +19,7 @@ import {
   buildLoginRateLimitUnavailableResponse,
   applyLoginIdentifierCeiling,
   buildLoginRateLimitKey,
+  buildLoginSourceKey,
   buildMissingCredentialsLoginRateLimitKey,
   getLoginRateLimitKeyMetadata,
   LOGIN_RATE_LIMIT_EXPOSED_HEADERS,
@@ -26,6 +27,11 @@ import {
   LOGIN_RATE_LIMIT_UNAVAILABLE_RETRY_SECONDS,
   LOGIN_RATE_LIMIT_WINDOW_MS,
 } from "../lib/login-rate-limit.ts";
+import {
+  buildAdminDeviceCookie,
+  chargeAdminDeviceAttempt,
+  resolveAdminDevice,
+} from "../lib/admin-login-device.ts";
 import {
   createMemoryRateLimitStore,
   createPersistentRateLimitStore,
@@ -146,7 +152,7 @@ type UnifiedLoginRole = "admin" | "clinic" | "particular";
 type AuthenticatedAdminCandidate = {
   role: "admin";
   redirectTo: string;
-  setCookie: string;
+  setCookie: string[];
 };
 
 type AuthenticatedClinicCandidate = {
@@ -579,6 +585,7 @@ async function authenticateAdminCandidate(
     identifier: string;
     password: string;
     currentTime: number;
+    deviceNonce?: string;
   },
 ): Promise<AuthenticatedAdminCandidate | null> {
   const admin = await deps.getAdminUserByIdentifier(input.identifier);
@@ -621,7 +628,10 @@ async function authenticateAdminCandidate(
   return {
     role: "admin",
     redirectTo: resolveRoleRedirect("admin"),
-    setCookie: buildAdminSessionCookie(token),
+    setCookie: [
+      buildAdminSessionCookie(token),
+      buildAdminDeviceCookie(admin, input.currentTime, input.deviceNonce),
+    ],
   };
 }
 
@@ -1019,41 +1029,57 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
       });
     }
 
+    // El dispositivo conocido sólo existe para administración: el camino legado
+    // de clínica nunca lo evalúa.
+    const device = isUnifiedPayload
+      ? await resolveAdminDevice({
+          cookieHeader: request.headers.cookie,
+          findAdmin: () => deps.getAdminUserByIdentifier(loginIdentifier),
+          now: currentTime,
+        })
+      : null;
     const rateLimitKey = buildLoginRateLimitKey({
       surface: isUnifiedPayload ? "unified" : "clinic",
       identifier: loginIdentifier,
       ipAddress: request.ip || null,
     });
+    // Con identifier igual a password puede ser cuenta o token: se cobran ambos.
+    const credentialSpaces =
+      isUnifiedPayload && loginIdentifier === password
+        ? (["account", "particular_token"] as const)
+        : (["account"] as const);
+    const strictResetKeys = [
+      rateLimitKey,
+      ...credentialSpaces.map((credentialSpace) =>
+        buildLoginSourceKey({
+          identifier: loginIdentifier,
+          ipAddress: request.ip || null,
+          credentialSpace,
+        }),
+      ),
+    ];
 
-    let chargedEntry: RateLimitEntry;
-
-    try {
-      chargedEntry = await consumeRateLimitAttempt(
+    const chargeStrictAttempt = async () => {
+      let entry = await consumeRateLimitAttempt(
         loginRateLimitStore,
         rateLimitKey,
         { windowMs: loginRateLimitWindowMs, now: currentTime },
       );
-      const ceiling = {
-        identifier: loginIdentifier,
-        windowMs: loginRateLimitWindowMs,
-        now: currentTime,
-        maxAttempts: loginRateLimitMaxAttempts,
-      };
-      chargedEntry = await applyLoginIdentifierCeiling(
-        loginRateLimitStore,
-        chargedEntry,
-        ceiling,
-      );
 
-      // Con identifier igual a password puede ser cuenta o token: se cobran ambos.
-      if (isUnifiedPayload && loginIdentifier === password) {
-        chargedEntry = await applyLoginIdentifierCeiling(
-          loginRateLimitStore,
-          chargedEntry,
-          { ...ceiling, credentialSpace: "particular_token" },
-        );
+      for (const credentialSpace of credentialSpaces) {
+        entry = await applyLoginIdentifierCeiling(loginRateLimitStore, entry, {
+          identifier: loginIdentifier,
+          ipAddress: request.ip || null,
+          credentialSpace,
+          windowMs: loginRateLimitWindowMs,
+          now: currentTime,
+          maxAttempts: loginRateLimitMaxAttempts,
+        });
       }
-    } catch (error) {
+
+      return entry;
+    };
+    const sendRateLimitChargeFailure = (error: unknown) => {
       logError("AUTH_LOGIN_RATE_LIMIT_GET_FAILED", {
         requestId: request.id,
         route: "/api/auth/login",
@@ -1061,14 +1087,13 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
       });
 
       return sendLoginRateLimitUnavailable(reply);
-    }
-
-    if (chargedEntry.count > loginRateLimitMaxAttempts) {
+    };
+    const sendRateLimited = async (entry: RateLimitEntry) => {
       setLoginRateLimitHeaders(reply, {
         max: loginRateLimitMaxAttempts,
         windowMs: loginRateLimitWindowMs,
-        failedCount: chargedEntry.count,
-        resetAt: chargedEntry.resetAt,
+        failedCount: entry.count,
+        resetAt: entry.resetAt,
         now: currentTime,
         includeRetryAfter: true,
       });
@@ -1080,10 +1105,38 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
 
       return reply.code(429).send(
         buildLoginRateLimitResponse({
-          resetAt: chargedEntry.resetAt,
+          resetAt: entry.resetAt,
           now: currentTime,
         }),
       );
+    };
+
+    let chargedEntry: RateLimitEntry;
+    let resetKeys = strictResetKeys;
+    let trustedDevice = false;
+
+    try {
+      const trusted = device
+        ? await chargeAdminDeviceAttempt(loginRateLimitStore, device, {
+            windowMs: loginRateLimitWindowMs,
+            now: currentTime,
+            maxAttempts: loginRateLimitMaxAttempts,
+          })
+        : null;
+
+      if (trusted) {
+        trustedDevice = true;
+        chargedEntry = trusted.entry;
+        resetKeys = [trusted.deviceKey];
+      } else {
+        chargedEntry = await chargeStrictAttempt();
+      }
+    } catch (error) {
+      return sendRateLimitChargeFailure(error);
+    }
+
+    if (chargedEntry.count > loginRateLimitMaxAttempts) {
+      return sendRateLimited(chargedEntry);
     }
 
     const markFailure = async (input: {
@@ -1104,7 +1157,9 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
     const markSuccess = async () => {
       if (loginRateLimitStore.delete) {
         try {
-          await loginRateLimitStore.delete(rateLimitKey);
+          for (const key of resetKeys) {
+            await loginRateLimitStore.delete(key);
+          }
         } catch (error) {
           logWarn("AUTH_LOGIN_RATE_LIMIT_RESET_FAILED", {
             requestId: request.id,
@@ -1141,6 +1196,7 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
             identifier: loginIdentifier,
             password,
             currentTime,
+            deviceNonce: device?.nonce,
           }),
         () =>
           authenticateClinicCandidate(request, deps, {
@@ -1156,7 +1212,23 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
           }),
       ];
 
-      for (const resolveCandidate of candidateResolvers) {
+      for (const [index, resolveCandidate] of candidateResolvers.entries()) {
+        // El cupo de dispositivo cubre sólo la cuenta admin: probar otra cuenta
+        // exige cobrar antes el camino estricto, que es el único reiniciable.
+        if (trustedDevice && index === 1) {
+          try {
+            chargedEntry = await chargeStrictAttempt();
+          } catch (error) {
+            return sendRateLimitChargeFailure(error);
+          }
+
+          if (chargedEntry.count > loginRateLimitMaxAttempts) {
+            return sendRateLimited(chargedEntry);
+          }
+
+          resetKeys = strictResetKeys;
+        }
+
         const candidate = await resolveCandidate();
 
         if (!candidate) {
