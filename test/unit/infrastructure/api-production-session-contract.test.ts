@@ -187,6 +187,7 @@ test("critical backend routes keep credentialed CORS preflight coverage", () => 
 process.env.NODE_ENV = "production";
 process.env.CORS_ORIGIN = "https://vetneb.com.ar";
 process.env.PUBLIC_SITE_URL = "https://vetneb.com.ar";
+process.env.CLIENT_IP_SIGNING_SECRET ??= "test-client-ip-signing-secret-0123456789";
 process.env.PARTICULAR_TOKEN_TTL_DAYS ??= "90";
 process.env.SUPABASE_URL ??= "https://example.supabase.co";
 process.env.SUPABASE_ANON_KEY ??= "test-anon-key";

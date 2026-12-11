@@ -10,7 +10,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
 process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
 process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
 
-const { ENV, resolvePublicSiteUrl } = await import("../../../server/lib/env.ts");
+const { ENV, resolvePublicSiteUrl, assertProductionClientIpTrust } = await import("../../../server/lib/env.ts");
 
 function readGmailApiEnvFromChild(overrides: Record<string, string>) {
   const env = {
@@ -224,4 +224,27 @@ test("ENV exige CORS_ORIGIN explícito en producción", () => {
 
   assert.ok(source.includes("if (nodeEnv === \"production\" && configuredCorsOrigins.length === 0) {"));
   assert.ok(source.includes("throw new Error(\"CORS_ORIGIN es obligatorio cuando NODE_ENV=production\");"));
+});
+
+test("assertProductionClientIpTrust exige una fuente de IP de cliente solo en producción", () => {
+  assert.throws(
+    () => assertProductionClientIpTrust("production", {}),
+    /TRUST_PROXY.*CLIENT_IP_SIGNING_SECRET/,
+  );
+  assert.doesNotThrow(() => assertProductionClientIpTrust("development", {}));
+  assert.doesNotThrow(() => assertProductionClientIpTrust("test", {}));
+  assert.doesNotThrow(() =>
+    assertProductionClientIpTrust("production", { trustProxy: "203.0.113.10" }),
+  );
+  assert.doesNotThrow(() =>
+    assertProductionClientIpTrust("production", { chain: "loopback,private" }),
+  );
+  assert.doesNotThrow(() =>
+    assertProductionClientIpTrust("production", { signingSecret: "x".repeat(32) }),
+  );
+});
+
+test("ENV invoca el fail-fast de IP de cliente al cargar", () => {
+  const source = readSourceFile("server/lib/env.ts");
+  assert.ok(source.includes("assertProductionClientIpTrust(nodeEnv, {"));
 });
