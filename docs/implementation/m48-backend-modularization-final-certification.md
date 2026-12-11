@@ -320,15 +320,17 @@ H-06 (contador por cuenta e IP común a las tres puertas de login y dispositivo 
 
 H-06-D2 (tope agregado de dispositivos, nonce estable, reemisión al cambiar la contraseña y camino estricto antes de probar otras cuentas) lleva `server/lib` de 6.296 a 6.338 y `server/routes` de 22.471 a 22.534. Total 251/52.632 → 251/52.737.
 
+H-06-D2 (sello de la cookie verificado antes de leer la base) lleva `server/lib` de 6.338 a 6.351. Total 251/52.737 → 251/52.750.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 163 | 20.054 |
 | `server/routes` | 38 | 22.534 |
-| `server/lib` | 37 | 6.338 |
+| `server/lib` | 37 | 6.351 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **251** | **52.737** |
+| **Total `server`** | **251** | **52.750** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por

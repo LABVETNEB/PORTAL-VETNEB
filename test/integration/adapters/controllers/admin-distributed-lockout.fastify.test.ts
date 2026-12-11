@@ -65,9 +65,17 @@ function createShared(): Shared {
 }
 
 async function build(shared: Shared = createShared()) {
-  const seen = { passwordChecks: 0, adminPasswordChecks: 0 };
-  const byIdentifier = async (value: string) =>
-    value === USERNAME || value.toLowerCase() === EMAIL ? shared.admin : null;
+  const seen = {
+    passwordChecks: 0,
+    adminPasswordChecks: 0,
+    adminLookups: 0,
+  };
+  const byIdentifier = async (value: string) => {
+    seen.adminLookups += 1;
+    return value === USERNAME || value.toLowerCase() === EMAIL
+      ? shared.admin
+      : null;
+  };
   const common = {
     generateSessionToken: () => "synthetic-session",
     hashSessionToken: (value: string) => `h:${value}`,
@@ -103,8 +111,10 @@ async function build(shared: Shared = createShared()) {
       return { revokedSessionCount: 0 };
     },
     getAdminUserById: async () => shared.admin,
-    getAdminUserByUsername: async (value: string) =>
-      value === USERNAME ? shared.admin : null,
+    getAdminUserByUsername: async (value: string) => {
+      seen.adminLookups += 1;
+      return value === USERNAME ? shared.admin : null;
+    },
     updateAdminSessionLastAccess: async () => {},
   });
 
@@ -540,6 +550,27 @@ test("tras intentos fallidos el acierto reinicia los contadores propios de la IP
     for (let i = 0; i < MAX - 1; i += 1) await h.dedicated(BAD, ADMIN_IP);
     assert.equal((await h.dedicated(GOOD, ADMIN_IP)).statusCode, 200);
   }
+  await h.app.close();
+});
+
+test("una cookie no emitida por el servidor no provoca lecturas de la base", async () => {
+  const h = await build();
+  const cookie = await trustDevice(h);
+  await h.flood(5);
+  const [version, expiresAt, nonce, mac] = cookie.split("=")[1].split(".");
+  const forged = [
+    `${DEVICE_COOKIE}=${version}.${expiresAt}.${nonce}.${"A".repeat(mac.length)}`,
+    `${DEVICE_COOKIE}=${version}.${Number(expiresAt) + 1}.${nonce}.${mac}`,
+  ];
+  const before = h.seen.adminLookups;
+  for (const value of forged) {
+    assert.equal((await h.dedicated(GOOD, ADMIN_IP, value)).statusCode, 429);
+    assert.equal(
+      (await h.unified(USERNAME, GOOD, ADMIN_IP, value)).statusCode,
+      429,
+    );
+  }
+  assert.equal(h.seen.adminLookups, before);
   await h.app.close();
 });
 

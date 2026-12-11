@@ -23,7 +23,7 @@ const ADMIN_DEVICE_CEILING_MULTIPLIER = 3;
 // Ligar la firma a la credencial vigente revoca los dispositivos al cambiarla.
 export type AdminDeviceSubject = { id: number; passwordHash: string };
 
-function sign(payload: string, admin: AdminDeviceSubject): Buffer {
+function hmac(data: string): Buffer {
   const key = Buffer.from(
     hkdfSync(
       "sha256",
@@ -34,9 +34,20 @@ function sign(payload: string, admin: AdminDeviceSubject): Buffer {
     ),
   );
 
-  return createHmac("sha256", key)
-    .update(`${payload}\n${admin.id}\n${admin.passwordHash}`)
-    .digest();
+  return createHmac("sha256", key).update(data).digest();
+}
+
+// La primera mitad prueba que el servidor emitió el payload sin leer la base:
+// una cookie inventada no provoca ningún lookup. La segunda lo liga al admin.
+function seal(payload: string): Buffer {
+  return hmac(`seal\n${payload}`);
+}
+
+function sign(payload: string, admin: AdminDeviceSubject): Buffer {
+  return Buffer.concat([
+    seal(payload),
+    hmac(`${payload}\n${admin.id}\n${admin.passwordHash}`),
+  ]);
 }
 
 // Reemitir con el mismo nonce mantiene un solo cupo por dispositivo.
@@ -93,7 +104,15 @@ export async function resolveAdminDevice(input: {
     return null;
   }
 
-  if (!(Number(expiresAt) > input.now)) {
+  const payload = `${version}.${expiresAt}.${nonce}`;
+  const received = Buffer.from(mac, "base64url");
+  const sealed = seal(payload);
+
+  if (
+    !(Number(expiresAt) > input.now) ||
+    received.length !== sealed.length * 2 ||
+    !timingSafeEqual(received.subarray(0, sealed.length), sealed)
+  ) {
     return null;
   }
 
@@ -109,13 +128,7 @@ export async function resolveAdminDevice(input: {
     return null;
   }
 
-  const expected = sign(`${version}.${expiresAt}.${nonce}`, admin);
-  const received = Buffer.from(mac, "base64url");
-
-  if (
-    received.length !== expected.length ||
-    !timingSafeEqual(received, expected)
-  ) {
+  if (!timingSafeEqual(received, sign(payload, admin))) {
     return null;
   }
 

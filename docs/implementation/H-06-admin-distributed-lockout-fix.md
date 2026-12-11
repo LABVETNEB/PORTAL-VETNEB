@@ -145,7 +145,8 @@ en la suite completa.
 - Los contadores de dispositivo se guardan sin metadata: el script de reset no los lista; expiran solos.
 - La cookie no usa prefijo `__Secure-`: una homónima enviada delante anula el reconocimiento.
 - `Path=/api` envía la cookie a todas las APIs.
-- Una cookie con forma válida provoca una lectura de `admin_users` antes del rate limit.
+- Sólo una cookie emitida por el servidor y vigente llega a leer `admin_users` antes del rate limit; una
+  inventada se descarta sin tocar la base. Una auténtica robada o revocada sí provoca esa lectura.
 - Usuarios de clínica conservan el riesgo con 5 o más orígenes.
 - Usuario y email siguen siendo cupos separados.
 - Con IP compartida entre admin y atacante, un dispositivo nuevo queda bloqueado con 10 intentos.
