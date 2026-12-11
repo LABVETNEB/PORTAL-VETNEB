@@ -137,3 +137,9 @@ test("reset script clears the shared SEC-10 identifier ceiling with its canonica
   assert.ok(psContent.includes("IncludeIdentifierCeiling"));
   assert.ok(psContent.includes("--include-identifier-ceiling"));
 });
+
+test("reset script includes the per-account source counters", () => {
+  const source = read(TS_SCRIPT_PATH);
+
+  assert.match(source, /WHERE surface = 'source'\s+AND identifier_hash =/);
+});

@@ -31,7 +31,7 @@ export type LoginRateLimitSurface =
   | "unified";
 
 export type LoginRateLimitKeyMetadata = {
-  surface: LoginRateLimitSurface;
+  surface: LoginRateLimitSurface | "source";
   identifierHash: string;
   ipHash: string;
   keyVersion: typeof LOGIN_RATE_LIMIT_KEY_VERSION;
@@ -135,15 +135,28 @@ export function buildLoginIdentifierCeilingKey(
   ].join(":");
 }
 
-// Devuelve la entrada ya cobrada por IP, o una entrada excedida si el tope por
-// identificador se superó (el llamador reutiliza su rama 429 existente).
-// H-06: un intento ya rechazado por IP no evalúa la credencial y no se cobra,
-// para que un solo origen no pueda agotar el cupo del titular.
+const LOGIN_SOURCE_KEY_PREFIX = `login-source:${LOGIN_RATE_LIMIT_KEY_VERSION}:`;
+
+// Contador por cuenta e IP común a todas las superficies: es lo que acota cuánto
+// del tope puede aportar un origen.
+export function buildLoginSourceKey(input: {
+  identifier: string;
+  ipAddress?: string | null;
+  credentialSpace?: LoginCeilingCredentialSpace;
+}): string {
+  return `${LOGIN_SOURCE_KEY_PREFIX}${input.credentialSpace ?? "account"}:${normalizeLoginRateLimitIdentifier(input.identifier)}:ip:${normalizeLoginRateLimitIpAddress(input.ipAddress)}`;
+}
+
+// Devuelve la entrada ya cobrada por IP, o una entrada excedida si el origen o
+// el tope por identificador se superaron (el llamador reutiliza su rama 429).
+// H-06: un intento rechazado por IP no evalúa la credencial y no se cobra al
+// tope; un mismo origen aporta como máximo maxAttempts sumando las superficies.
 export async function applyLoginIdentifierCeiling(
   store: RateLimitStore,
   chargedEntry: RateLimitEntry,
   input: {
     identifier: string;
+    ipAddress: string | null;
     windowMs: number;
     now: number;
     maxAttempts: number;
@@ -152,6 +165,19 @@ export async function applyLoginIdentifierCeiling(
 ): Promise<RateLimitEntry> {
   if (chargedEntry.count > input.maxAttempts) {
     return chargedEntry;
+  }
+
+  const sourceEntry = await consumeRateLimitAttempt(
+    store,
+    buildLoginSourceKey(input),
+    { windowMs: input.windowMs, now: input.now },
+  );
+
+  if (sourceEntry.count > input.maxAttempts) {
+    return {
+      count: Math.max(chargedEntry.count, sourceEntry.count),
+      resetAt: Math.max(chargedEntry.resetAt, sourceEntry.resetAt),
+    };
   }
 
   const ceilingEntry = await consumeRateLimitAttempt(
@@ -184,6 +210,25 @@ export function buildMissingCredentialsLoginRateLimitKey(input: {
 export function getLoginRateLimitKeyMetadata(
   key: string,
 ): LoginRateLimitKeyMetadata | undefined {
+  const ipSeparator = ":ip:";
+
+  if (key.startsWith(LOGIN_SOURCE_KEY_PREFIX)) {
+    const body = key.slice(LOGIN_SOURCE_KEY_PREFIX.length);
+    const identifierStart = body.indexOf(":") + 1;
+    const ipStart = body.lastIndexOf(ipSeparator);
+
+    return {
+      surface: "source",
+      identifierHash: hashLoginRateLimitIdentifier(
+        body.slice(identifierStart, ipStart),
+      ),
+      ipHash: hashLoginRateLimitIpAddress(
+        body.slice(ipStart + ipSeparator.length),
+      ),
+      keyVersion: LOGIN_RATE_LIMIT_KEY_VERSION,
+    };
+  }
+
   const keyPrefix = `login:${LOGIN_RATE_LIMIT_KEY_VERSION}:`;
   const ipMarker = ":ip:";
 
