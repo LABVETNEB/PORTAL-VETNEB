@@ -186,7 +186,7 @@ test("POST returns 204 for Reporting API array payload", async () => {
   assert.equal(res.status, 204);
 });
 
-async function postInProduction(body: string) {
+async function postInProduction(body: string, nodeEnv = "production") {
   const env = process.env as Record<string, string | undefined>;
   const previousEnv = env.NODE_ENV;
   const originalWarn = console.warn;
@@ -194,7 +194,7 @@ async function postInProduction(body: string) {
   console.warn = (...args: unknown[]) => {
     lines.push(args.map(String).join(" "));
   };
-  env.NODE_ENV = "production";
+  env.NODE_ENV = nodeEnv;
   try {
     const res = await POST(makeRequest(body, "application/reports+json"));
     return { status: res.status, lines };
@@ -245,6 +245,26 @@ test("POST emits one sanitized aggregate event per violation in a batch", async 
     ]);
     assert.doesNotMatch(line, /secret|alert|private|frag|example\.test/);
   }
+});
+
+test("POST emits timestamped, sanitized JSON per violation outside production", async () => {
+  const { lines } = await postInProduction(
+    JSON.stringify([violation("a.test"), violation("b.test")]),
+    "development",
+  );
+
+  const events = lines.map((line) => JSON.parse(line));
+  assert.deepEqual(
+    events.map((e) => [e.level, e.event, e.blockedUri]),
+    [
+      ["warn", "csp-report", "https://a.test/private/x.js"],
+      ["warn", "csp-report", "https://b.test/private/x.js"],
+    ],
+  );
+  for (const { timestamp } of events) {
+    assert.equal(new Date(timestamp).toISOString(), timestamp);
+  }
+  assert.doesNotMatch(lines.join("\n"), /secret|alert|frag/);
 });
 
 test("POST caps events per batch and reports only the dropped count", async () => {

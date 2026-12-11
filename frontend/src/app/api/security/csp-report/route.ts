@@ -190,7 +190,14 @@ function logReport(body: UnknownRecord): void {
   const sanitized = sanitizeBody(body);
   if (process.env.NODE_ENV !== "production") {
     // Sanitized form only. Never log the raw payload.
-    console.warn("[csp-report]", sanitized);
+    console.warn(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "warn",
+        event: "csp-report",
+        ...sanitized,
+      }),
+    );
   } else {
     console.warn(JSON.stringify(toAggregateEvent(sanitized)));
   }
