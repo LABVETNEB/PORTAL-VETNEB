@@ -3,7 +3,9 @@
 // Same-origin endpoint for browser CSP reports under Report-Only mode.
 //
 // Hard contract:
-//   - POST only. Other methods -> 405.
+//   - POST accepts reports; GET/HEAD expose a minimal liveness probe.
+//   - OPTIONS returns 204 for same-origin/platform probes, without CORS grants.
+//   - Other methods -> 405.
 //   - Accepted Content-Types: application/csp-report, application/reports+json,
 //     application/json (fallback for tests / manual curl).
 //   - Body size limit: 16 KB. Excess -> 413.
@@ -256,12 +258,29 @@ export async function POST(req: Request): Promise<Response> {
   return new Response(null, { status: 204 });
 }
 
+const ALLOW_HEADER = "GET, HEAD, OPTIONS, POST";
+
 function methodNotAllowed(): Response {
-  return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  return new Response(null, {
+    status: 405,
+    headers: { Allow: ALLOW_HEADER },
+  });
+}
+
+function probeHeaders(): Headers {
+  return new Headers({
+    Allow: ALLOW_HEADER,
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+  });
 }
 
 export async function GET(): Promise<Response> {
-  return methodNotAllowed();
+  return new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: probeHeaders(),
+  });
 }
 export async function PUT(): Promise<Response> {
   return methodNotAllowed();
@@ -273,8 +292,16 @@ export async function DELETE(): Promise<Response> {
   return methodNotAllowed();
 }
 export async function OPTIONS(): Promise<Response> {
-  return methodNotAllowed();
+  // Deliberately do not emit Access-Control-Allow-* headers. Same-origin
+  // browser reports do not require CORS; cross-origin callers stay denied.
+  return new Response(null, {
+    status: 204,
+    headers: { Allow: ALLOW_HEADER, "Cache-Control": "no-store" },
+  });
 }
 export async function HEAD(): Promise<Response> {
-  return methodNotAllowed();
+  return new Response(null, {
+    status: 200,
+    headers: probeHeaders(),
+  });
 }
