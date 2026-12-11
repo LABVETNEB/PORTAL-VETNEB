@@ -302,14 +302,24 @@ function setCookies(response: { headers: Record<string, unknown> }): string[] {
 function assertProductionCookie(
   response: { statusCode: number; headers: Record<string, unknown>; body: string },
   name: string,
+  { adminDevice = false } = {},
 ) {
   assert.equal(response.statusCode, 200, response.body);
   const cookies = setCookies(response);
   assert.deepEqual(
     cookies.map((cookie) => cookie.split("=")[0]),
-    [name],
-    "exactly one Set-Cookie, for this surface",
+    adminDevice ? [name, "admin_device_id"] : [name],
+    "exactly one session Set-Cookie, for this surface",
   );
+
+  // H-06: sólo el login admin agrega la cookie de dispositivo, que no es sesión.
+  if (adminDevice) {
+    const device = cookies[1].split(";").map((part) => part.trim());
+    for (const attribute of ["Path=/api", "HttpOnly", "SameSite=Strict", "Secure"]) {
+      assert.ok(device.includes(attribute), cookies[1]);
+    }
+    assert.equal(device.some((part) => part.startsWith("Domain=")), false);
+  }
 
   const [pair, ...attributes] = cookies[0].split(";").map((part) => part.trim());
   assert.ok(pair.startsWith(`${name}=`), pair);
@@ -363,7 +373,9 @@ for (const item of surfaces) {
         headers: { origin: ORIGIN },
         payload: item.payload,
       });
-      assertProductionCookie(login, item.cookie());
+      assertProductionCookie(login, item.cookie(), {
+        adminDevice: item.surface === "admin",
+      });
 
       const logout = await app.inject({
         method: "POST",
@@ -385,7 +397,7 @@ const unified = [
 ] as const;
 
 for (const item of unified) {
-  test(`login unificado ${item.surface}: una sola cookie, la de su superficie`, async () => {
+  test(`login unificado ${item.surface}: una sola sesión, la de su superficie`, async () => {
     const app = await buildApp();
 
     try {
@@ -395,7 +407,9 @@ for (const item of unified) {
         headers: { origin: ORIGIN },
         payload: { identifier: item.identifier, password: item.password },
       });
-      assertProductionCookie(response, item.cookie());
+      assertProductionCookie(response, item.cookie(), {
+        adminDevice: item.surface === "admin",
+      });
     } finally {
       await app.close();
     }

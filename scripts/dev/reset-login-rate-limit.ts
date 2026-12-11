@@ -232,7 +232,22 @@ async function main() {
           ORDER BY reset_at DESC
         `;
 
-    const rows = [...metadataRows];
+    // H-06: contadores por cuenta e IP comunes a todas las superficies.
+    const sourceRows = await sql<{
+      key_hash: string;
+      count: number;
+      reset_at: Date;
+      ip_hash: string | null;
+    }[]>`
+      SELECT key_hash, count, reset_at, ip_hash
+      FROM login_rate_limits
+      WHERE surface = 'source'
+        AND identifier_hash = ${identifierHash}
+        ${ipHash ? sql`AND ip_hash = ${ipHash}` : sql``}
+      ORDER BY reset_at DESC
+    `;
+
+    const rows = [...metadataRows, ...sourceRows];
 
     if (resetsIdentifierCeiling) {
       const ceilingRows = await sql<{
