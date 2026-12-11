@@ -1033,16 +1033,26 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
         rateLimitKey,
         { windowMs: loginRateLimitWindowMs, now: currentTime },
       );
+      const ceiling = {
+        identifier: loginIdentifier,
+        windowMs: loginRateLimitWindowMs,
+        now: currentTime,
+        maxAttempts: loginRateLimitMaxAttempts,
+      };
       chargedEntry = await applyLoginIdentifierCeiling(
         loginRateLimitStore,
         chargedEntry,
-        {
-          identifier: loginIdentifier,
-          windowMs: loginRateLimitWindowMs,
-          now: currentTime,
-          maxAttempts: loginRateLimitMaxAttempts,
-        },
+        ceiling,
       );
+
+      // Con identifier igual a password puede ser cuenta o token: se cobran ambos.
+      if (isUnifiedPayload && loginIdentifier === password) {
+        chargedEntry = await applyLoginIdentifierCeiling(
+          loginRateLimitStore,
+          chargedEntry,
+          { ...ceiling, credentialSpace: "particular_token" },
+        );
+      }
     } catch (error) {
       logError("AUTH_LOGIN_RATE_LIMIT_GET_FAILED", {
         requestId: request.id,

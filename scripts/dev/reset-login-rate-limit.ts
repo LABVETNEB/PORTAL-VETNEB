@@ -38,7 +38,8 @@ function printUsage() {
       "",
       "Default mode is dry-run. Use --force to delete matching rows.",
       "",
-      "The SEC-10 identifier ceiling is shared across ALL surfaces and independent of IP.",
+      "The SEC-10 identifier ceiling is independent of IP and shared by the admin, clinic and unified logins.",
+      "Particular tokens also have their own ceiling, reset with --surface particular or unified.",
       "  - Without --ip-address it is reset together with the per-IP counters.",
       "  - With --ip-address it is kept unless --include-identifier-ceiling is also given.",
     ].join("\n"),
@@ -184,13 +185,22 @@ async function main() {
 
   const resetsIdentifierCeiling =
     !options.ipAddress || options.includeIdentifierCeiling;
-  const ceilingKeyHash = hashRateLimitKey(
-    buildLoginIdentifierCeilingKey(options.identifier),
-  );
+  const ceilingKeyHashes = [
+    hashRateLimitKey(buildLoginIdentifierCeilingKey(options.identifier)),
+  ];
+
+  // El token particular tiene techo propio y también entra por el login unificado.
+  if (options.surface === "particular" || options.surface === "unified") {
+    ceilingKeyHashes.push(
+      hashRateLimitKey(
+        buildLoginIdentifierCeilingKey(options.identifier, "particular_token"),
+      ),
+    );
+  }
 
   console.log(
     resetsIdentifierCeiling
-      ? "Identifier ceiling: INCLUDED (shared by every surface for this identifier, independent of IP)"
+      ? "Identifier ceiling: INCLUDED (independent of IP; account logins share it, the particular token login has its own)"
       : "Identifier ceiling: EXCLUDED (--ip-address limits the reset to that IP; add --include-identifier-ceiling to also clear it)",
   );
 
@@ -233,7 +243,7 @@ async function main() {
       }[]>`
         SELECT key_hash, count, reset_at, ip_hash
         FROM login_rate_limits
-        WHERE key_hash = ${ceilingKeyHash}
+        WHERE key_hash IN ${sql(ceilingKeyHashes)}
       `;
 
       rows.push(...ceilingRows);
@@ -276,7 +286,7 @@ async function main() {
           `count=${row.count}`,
           `reset_at=${row.reset_at.toISOString()}`,
           `ip_hash=${
-            row.key_hash === ceilingKeyHash
+            ceilingKeyHashes.includes(row.key_hash)
               ? "(identifier-ceiling)"
               : row.ip_hash
                 ? previewHash(row.ip_hash)

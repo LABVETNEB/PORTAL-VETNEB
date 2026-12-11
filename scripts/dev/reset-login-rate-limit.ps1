@@ -21,8 +21,8 @@
     metadata segura. Filas legacy previas a la metadata requieren IP exacta.
 
 .PARAMETER IncludeIdentifierCeiling
-    El techo SEC-10 por identificador es compartido por todas las superficies e
-    independiente de la IP. Sin -IpAddress se reinicia junto con los contadores
+    El techo SEC-10 por identificador es independiente de la IP y lo comparten
+    los logins admin, clínica y unificado; el login particular tiene uno propio. Sin -IpAddress se reinicia junto con los contadores
     por IP; con -IpAddress se conserva salvo que se indique este switch.
 
 .PARAMETER Force

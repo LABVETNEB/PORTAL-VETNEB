@@ -125,6 +125,11 @@ test("reset script clears the shared SEC-10 identifier ceiling with its canonica
   const psContent = read(PS_SCRIPT_PATH);
 
   assert.ok(tsContent.includes("buildLoginIdentifierCeilingKey(options.identifier)"));
+  assert.ok(
+    tsContent.includes(
+      'buildLoginIdentifierCeilingKey(options.identifier, "particular_token")',
+    ),
+  );
   assert.ok(tsContent.includes("hashRateLimitKey("));
   assert.ok(tsContent.includes("--include-identifier-ceiling"));
   assert.ok(tsContent.includes("Identifier ceiling: EXCLUDED"));
