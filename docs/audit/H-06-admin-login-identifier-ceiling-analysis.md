@@ -79,9 +79,9 @@ Archivo: `docs/audit/evidence/H-06/login-ceiling-lockout.evidence.test.ts`. Usa 
 reales con constantes reales, store en memoria, reloj inyectado, dependencias sintéticas y sin DB.
 Queda fuera de `pnpm test` a propósito: afirma el comportamiento vulnerable actual.
 
-El archivo **no se versiona**: `AGENTS.md` §4 separa test y documentación, y los casos que protegen la
-corrección ya están en `test/security/security-ip-independent-ceilings.test.ts`. El comando siguiente
-sólo aplica a la copia local sobre la base `23d93210`. Desde la raíz, en PowerShell:
+Se versiona en una PR de tests aparte (`AGENTS.md` §4). Los casos que protegen la corrección están en
+`test/security/security-ip-independent-ceilings.test.ts`. El comando reproduce el fallo sólo sobre la
+base `23d93210`. Desde la raíz, en PowerShell:
 
 ```powershell
 $env:DOTENV_CONFIG_PATH='nonexistent.env'; node --experimental-strip-types --experimental-specifier-resolution=node --test docs/audit/evidence/H-06/login-ceiling-lockout.evidence.test.ts
@@ -256,7 +256,7 @@ Tests existentes ejecutados: `test/security/security-ip-independent-ceilings.tes
 `test/integration/adapters/controllers/login-rate-limit-reset-on-success.test.ts`,
 `test/unit/infrastructure/login-rate-limit.test.ts`, `test/unit/domain/rate-limit-store.test.ts`.
 
-El test de evidencia y este documento son scopes distintos (test y docs); el informe se versiona solo.
+El test de evidencia y este documento son scopes distintos (test y docs); cada uno va en su propia PR.
 
 ## 14. Implementación de H06-1
 
