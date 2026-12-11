@@ -338,14 +338,16 @@ test("POST returns 204 on empty body", async () => {
   assert.equal(res.status, 204);
 });
 
-test("GET returns 405 with Allow: POST", async () => {
-  const res = await GET();
-  assert.equal(res.status, 405);
-  assert.equal(res.headers.get("allow"), "POST");
+test("GET, HEAD and OPTIONS are probe methods that advertise the method contract", async () => {
+  const get = await GET();
+  assert.equal(get.status, 200);
+  assert.equal(get.headers.get("allow"), "GET, HEAD, OPTIONS, POST");
+  assert.equal((await HEAD()).status, 200);
+  assert.equal((await OPTIONS()).status, 204);
 });
 
-test("PUT/PATCH/DELETE/OPTIONS/HEAD return 405", async () => {
-  for (const handler of [PUT, PATCH, DELETE, OPTIONS, HEAD]) {
+test("PUT/PATCH/DELETE return 405", async () => {
+  for (const handler of [PUT, PATCH, DELETE]) {
     const res = await handler();
     assert.equal(res.status, 405);
   }
