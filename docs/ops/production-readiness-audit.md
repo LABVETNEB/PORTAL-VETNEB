@@ -30,7 +30,7 @@ Runbook operativo: `docs/ops/BACKUP_RESTORE_ROLLBACK.md`.
 | Variable | Valor correcto | Observación |
 |---|---|---|
 | `CORS_ORIGIN` | `https://vetneb.com.ar` | Actualizado de staging a producción |
-| `TRUST_PROXY` | `1` | `true` rompe startup — valor numérico requerido en Render |
+| `TRUST_PROXY` | IP/CIDR del proxy (ver `.env.example`) | Desactualizado: `1`/`true` ya no son válidos (Fastify 5.12.1) y rompen el startup |
 | `NEXT_PUBLIC_API_URL` | `https://api.vetneb.com.ar` | Actualizado de staging |
 | `NEXT_PUBLIC_SITE_URL` | `https://vetneb.com.ar` | Actualizado de staging |
 
