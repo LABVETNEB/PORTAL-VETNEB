@@ -290,32 +290,6 @@ if (nodeEnv === "production" && configuredCorsOrigins.length === 0) {
   throw new Error("CORS_ORIGIN es obligatorio cuando NODE_ENV=production");
 }
 
-// SEC-02: en producción el backend exige una fuente explícita de IP de cliente.
-// Sin ella, `request.ip` sería el peer del proxy y el rate limit por IP se
-// volvería un cubo común para todos los usuarios.
-export function assertProductionClientIpTrust(
-  environment: "development" | "test" | "production",
-  sources: { trustProxy?: string; chain?: string; signingSecret?: string },
-): void {
-  if (environment !== "production") return;
-  if (
-    sources.trustProxy !== undefined ||
-    sources.chain !== undefined ||
-    sources.signingSecret !== undefined
-  ) {
-    return;
-  }
-  throw new Error(
-    "NODE_ENV=production exige TRUST_PROXY, TRUST_PROXY_CHAIN o CLIENT_IP_SIGNING_SECRET para resolver la IP de cliente",
-  );
-}
-
-assertProductionClientIpTrust(nodeEnv, {
-  trustProxy: rawEnv.TRUST_PROXY,
-  chain: rawEnv.TRUST_PROXY_CHAIN,
-  signingSecret: rawEnv.CLIENT_IP_SIGNING_SECRET,
-});
-
 const corsOrigins =
   nodeEnv === "production"
     ? configuredCorsOrigins
