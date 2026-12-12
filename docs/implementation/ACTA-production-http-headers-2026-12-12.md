@@ -1,6 +1,6 @@
 # Acta — cabeceras HTTP de producción (2026-12-12)
 
-Estado: **PARCIAL.** Acta documental (docs-only): no modifica código, tests, variables, servicios ni despliegues. Evidencia obtenida con `curl` de solo lectura (R0); sin cookies, tokens, valores de variables ni cuerpos de respuesta.
+Estado: **PARCIAL y PROVISORIA.** Acta documental (docs-only): no modifica código, tests, variables, servicios ni despliegues. Las peticiones fueron `curl` sin autenticación y sin POST; sin cookies, tokens, valores de variables ni cuerpos de respuesta.
 
 ## 1. Alcance de la evidencia
 
@@ -8,7 +8,11 @@ Estado: **PARCIAL.** Acta documental (docs-only): no modifica código, tests, va
 |---|---|
 | Entorno | Producción pública (frontend `www.vetneb.com.ar`, API `api.vetneb.com.ar`) |
 | Fecha de la lectura | 2026-12-12 00:03 UTC |
-| Commit/deploy bajo prueba | No determinado por esta lectura. El endpoint de reportes CSP se comporta como #2063 (`d508626c`), coherente con el deploy `live` registrado en `ACTA-EV-01-production-client-ip-source-2026-12-11.md` |
+| Clasificación | **R3** (AGENTS.md §3.1: recolección de evidencia en producción). Las peticiones eran de lectura (GET, HEAD, OPTIONS), pero el objetivo es producción. |
+| Actor y autorización | Ejecutado por el agente tras el pedido genérico de Nico «Sí, verificá». **No hubo delegación R3 específica** con entorno y target nombrados (§3.2). Es un desvío de proceso, declarado aquí; la evidencia queda **provisoria hasta que Nico la ratifique** |
+| Deploy bajo prueba (frontend) | Servicio `portal-vetneb-frontend-staging` (`srv-d86pc2mgvqtc73dugca0`), deploy `dep-dce8ronb9u1s73cbqnng`, commit `150aea39` (#2065, docs-only), `live` desde 2026-12-11 ~23:59Z, es decir antes de la lectura |
+| Deploy bajo prueba (API) | Servicio `portal-vetneb-backend-staging` (`srv-d86p7jfavr4c73ebb6ug`), deploy `dep-dce4ofrbc2fs73b36r5g`, commit `d508626c` (#2063), `live` en el momento de la lectura |
+| Limitación de la atribución | La correspondencia servicio↔dominio **no está confirmada** (la API de Render no devuelve dominios personalizados; ver sección 4 del acta EV-01). La atribución anterior es la hipótesis de nombres invertidos y solo el dashboard (Custom Domains) puede confirmarla. Mientras no se confirme, las observaciones **no cierran ningún control** |
 | Método | `curl -I` / `curl -i` sin autenticación; sin POST |
 | Resultado | **PARCIAL**: ver sección 5 |
 
@@ -58,6 +62,7 @@ Observación: las respuestas de la API no incluyen `Strict-Transport-Security` n
 
 - **`Set-Cookie` posterior a SEC-14**: requiere una sesión autenticada. Estado **BLOCKED**. Para cerrarlo basta con que Nico inicie sesión y comparta solo nombres y atributos (`HttpOnly`, `Secure`, `SameSite`, `Path`), nunca valores.
 - **Servicio de Render que sirve `api.vetneb.com.ar`**: sin confirmar (ver sección 4 del acta EV-01).
+- **Hallazgo posterior a la lectura**: el deploy de `150aea39` en `portal-vetneb-backend-staging` terminó `update_failed` (`dep-dce8vadbedkc73bid870`, 2026-12-12 00:06:40Z), seguido de `d508626c` aún `live`. El commit incluye #2064, que exige una de las tres variables de fuente de IP; el servicio Starter falla igual que `PORTAL-VETNEB`. No se leyeron sus variables ni su log: la causa es inferida y queda NOT_RUN hasta leerla.
 - **Cabeceras de otras rutas públicas** (`/clinica`, assets estáticos): NOT_RUN.
 
 ## 6. Riesgo residual
