@@ -1149,7 +1149,7 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§15",
     metric: "tests de integración",
     historical: 590,
-    baseline: 615,
+    baseline: 770,
     compute: () =>
       classification.specs
         .filter((spec) => spec.path.startsWith("test/integration/"))
@@ -1157,7 +1157,7 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     resolution: "RECLASSIFIED",
     guard: BAND,
     motive:
-      "El tooling cuenta `test(` de primer nivel por línea (el criterio de §6.1, 4.530); el recuento original de §15 incluía además subtests anidados. Criterio declarado y uniforme en todo este censo.",
+      "El tooling cuenta `test(` de primer nivel por línea (el criterio de §6.1, 4.530); el recuento original de §15 incluía además subtests anidados. Criterio declarado y uniforme en todo este censo. Re-anclaje 615 -> 770: con el baseline 615, main@3bb5056c ya producia 748 tests (tope de la banda 769) y los 22 casos de H-06 en admin-distributed-lockout llevan el valor a 770. Crecimiento intencional: se re-ancla sin ampliar GROWTH_TOLERANCE y sin excluir ningun spec.",
   },
   {
     row: "A0-15-INTEGRATION",

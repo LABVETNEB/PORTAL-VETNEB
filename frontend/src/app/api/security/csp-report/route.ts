@@ -3,7 +3,9 @@
 // Same-origin endpoint for browser CSP reports under Report-Only mode.
 //
 // Hard contract:
-//   - POST only. Other methods -> 405.
+//   - POST accepts reports; GET/HEAD expose a minimal liveness probe.
+//   - OPTIONS returns 204 for same-origin/platform probes, without CORS grants.
+//   - Other methods -> 405.
 //   - Accepted Content-Types: application/csp-report, application/reports+json,
 //     application/json (fallback for tests / manual curl).
 //   - Body size limit: 16 KB. Excess -> 413.
@@ -12,14 +14,16 @@
 //   - Sanitization keeps a whitelist of fields, strips query/hash from URLs,
 //     truncates long strings, and replaces script-sample with "[redacted]".
 //   - Development: the sanitized report may be emitted via console.warn.
-//   - Production: only one aggregate single-line JSON event is emitted via
-//     console.warn (directive, disposition, blocked origin). No document URL,
-//     path, query, fragment, source file, sample or raw body.
+//   - Production: only one aggregate single-line JSON event per violation is
+//     emitted via console.warn (directive, disposition, blocked origin). No
+//     document URL, path, query, fragment, source file, sample or raw body.
+//   - A Reporting API batch is capped; the excess is reported as a count only.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_REPORTS_PER_BATCH = 32;
 const MAX_STRING_LEN = 1024;
 const MAX_DIRECTIVE_LEN = 128;
 const MAX_DISPOSITION_LEN = 32;
@@ -151,9 +155,10 @@ function sanitizeBody(body: UnknownRecord): SanitizedReport {
   };
 }
 
-function pickReportBody(raw: unknown): UnknownRecord | null {
+function pickReportBodies(raw: unknown): UnknownRecord[] {
   // Reporting API: [{ type: 'csp-violation', body: {...} }, ...]
   if (Array.isArray(raw)) {
+    const bodies: UnknownRecord[] = [];
     for (const entry of raw) {
       if (entry && typeof entry === "object") {
         const e = entry as UnknownRecord;
@@ -162,11 +167,11 @@ function pickReportBody(raw: unknown): UnknownRecord | null {
           e["body"] &&
           typeof e["body"] === "object"
         ) {
-          return e["body"] as UnknownRecord;
+          bodies.push(e["body"] as UnknownRecord);
         }
       }
     }
-    return null;
+    return bodies;
   }
 
   // Legacy: { "csp-report": {...} }
@@ -174,13 +179,30 @@ function pickReportBody(raw: unknown): UnknownRecord | null {
     const obj = raw as UnknownRecord;
     const legacy = obj["csp-report"];
     if (legacy && typeof legacy === "object") {
-      return legacy as UnknownRecord;
+      return [legacy as UnknownRecord];
     }
     // Some test clients post the body flat.
-    return obj;
+    return [obj];
   }
 
-  return null;
+  return [];
+}
+
+function logReport(body: UnknownRecord): void {
+  const sanitized = sanitizeBody(body);
+  if (process.env.NODE_ENV !== "production") {
+    // Sanitized form only. Never log the raw payload.
+    console.warn(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "warn",
+        event: "csp-report",
+        ...sanitized,
+      }),
+    );
+  } else {
+    console.warn(JSON.stringify(toAggregateEvent(sanitized)));
+  }
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -218,26 +240,47 @@ export async function POST(req: Request): Promise<Response> {
     return new Response(null, { status: 204 });
   }
 
-  const body = pickReportBody(parsed);
-  if (body) {
-    const sanitized = sanitizeBody(body);
-    if (process.env.NODE_ENV !== "production") {
-      // Sanitized form only. Never log the raw payload.
-      console.warn("[csp-report]", sanitized);
-    } else {
-      console.warn(JSON.stringify(toAggregateEvent(sanitized)));
-    }
+  const bodies = pickReportBodies(parsed);
+  for (const body of bodies.slice(0, MAX_REPORTS_PER_BATCH)) {
+    logReport(body);
+  }
+  if (bodies.length > MAX_REPORTS_PER_BATCH) {
+    console.warn(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "warn",
+        event: "csp-report-batch-truncated",
+        dropped: bodies.length - MAX_REPORTS_PER_BATCH,
+      }),
+    );
   }
 
   return new Response(null, { status: 204 });
 }
 
+const ALLOW_HEADER = "GET, HEAD, OPTIONS, POST";
+
 function methodNotAllowed(): Response {
-  return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  return new Response(null, {
+    status: 405,
+    headers: { Allow: ALLOW_HEADER },
+  });
+}
+
+function probeHeaders(): Headers {
+  return new Headers({
+    Allow: ALLOW_HEADER,
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+  });
 }
 
 export async function GET(): Promise<Response> {
-  return methodNotAllowed();
+  return new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: probeHeaders(),
+  });
 }
 export async function PUT(): Promise<Response> {
   return methodNotAllowed();
@@ -249,8 +292,16 @@ export async function DELETE(): Promise<Response> {
   return methodNotAllowed();
 }
 export async function OPTIONS(): Promise<Response> {
-  return methodNotAllowed();
+  // Deliberately do not emit Access-Control-Allow-* headers. Same-origin
+  // browser reports do not require CORS; cross-origin callers stay denied.
+  return new Response(null, {
+    status: 204,
+    headers: { Allow: ALLOW_HEADER, "Cache-Control": "no-store" },
+  });
 }
 export async function HEAD(): Promise<Response> {
-  return methodNotAllowed();
+  return new Response(null, {
+    status: 200,
+    headers: probeHeaders(),
+  });
 }

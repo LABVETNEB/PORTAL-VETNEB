@@ -2081,7 +2081,7 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
     principals: PARTICULAR_PRINCIPALS,
     particularAuthenticator: true,
     calls: [
-      { callee: "deps.listParticularAuditLog", sink: "read", args: [null, "particular.tokenId"], count: 2 },
+      { callee: "deps.listParticularAuditLog", sink: "read", args: [null, "particular.tokenId", "particular.clinicId"], count: 2 },
       { callee: "deps.buildParticularAuditListFilters", sink: "effect", args: [null], count: 2 },
       { callee: "deps.buildAuditCsv", sink: "effect", args: [null] },
       { callee: "deps.buildParticularAuditCsvFilename", sink: "effect", args: [] },
@@ -3647,8 +3647,14 @@ const ATTACK_MATRIX: readonly AttackCase[] = [
   {
     attack: "particular audit listing filtered by the clinic",
     file: PARTICULAR_AUDIT_ROUTE,
-    edits: [["    const result = await deps.listParticularAuditLog(\n      filters,\n      particular.tokenId,\n    );", "    const result = await deps.listParticularAuditLog(\n      filters,\n      particular.clinicId,\n    );"]],
+    edits: [["    const result = await deps.listParticularAuditLog(\n      filters,\n      particular.tokenId,\n      particular.clinicId,\n    );", "    const result = await deps.listParticularAuditLog(\n      filters,\n      particular.clinicId,\n      particular.clinicId,\n    );"]],
     expected: ["[route-argument] server/routes/particular-audit.fastify.ts deps.listParticularAuditLog: argument 2 must be particular.tokenId (got particular.clinicId)"],
+  },
+  {
+    attack: "particular audit listing scoped by a foreign clinic",
+    file: PARTICULAR_AUDIT_ROUTE,
+    edits: [["    const result = await deps.listParticularAuditLog(\n      filters,\n      particular.tokenId,\n      particular.clinicId,\n    );", "    const result = await deps.listParticularAuditLog(\n      filters,\n      particular.tokenId,\n      particular.tokenId,\n    );"]],
+    expected: ["[route-argument] server/routes/particular-audit.fastify.ts deps.listParticularAuditLog: argument 3 must be particular.clinicId (got particular.tokenId)"],
   },
   {
     attack: "particular notification acknowledgement scoped by clinic",

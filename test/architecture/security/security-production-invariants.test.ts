@@ -53,7 +53,7 @@ test("ENV mantiene cookies de sesión separadas y política productiva segura", 
   assertContains(source, 'cookieSecure: nodeEnv === "production"', file);
   assertContains(
     source,
-    'cookieSameSite: (nodeEnv === "production" ? "none" : "lax")',
+    'cookieSameSite: "lax",',
     file,
   );
 
@@ -674,7 +674,9 @@ test("frontend CSP report route file is at the correct App Router path and expor
   assert.ok(routeSource.length > 0, `${ROUTE_FILE} must exist and be non-empty`);
   assertContains(routeSource, "export async function POST(", ROUTE_FILE);
   assertContains(routeSource, "{ status: 204 }", ROUTE_FILE);
-  assertContains(routeSource, "{ status: 405, headers:", ROUTE_FILE);
+  assertContains(routeSource, "status: 405,", ROUTE_FILE);
+  assertContains(routeSource, "export async function OPTIONS(", ROUTE_FILE);
+  assertNotContains(routeSource, "Access-Control-Allow-Origin", ROUTE_FILE);
 
   // Verify the CSP_REPORT_URI_PATH constant in csp-policy.ts still matches
   // the App Router file path segment. A drift here means the header points

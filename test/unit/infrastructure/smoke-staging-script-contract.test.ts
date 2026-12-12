@@ -106,7 +106,7 @@ test("staging smoke script checks secure cookie flags", () => {
   const source = readSource(SCRIPT_PATH);
 
   assertContains(source, "Secure", "smoke staging script secure cookie marker");
-  assertContains(source, "SameSite=None", "smoke staging script sameSite marker");
+  assertContains(source, "SameSite=Lax", "smoke staging script sameSite marker");
   assertContains(source, "Get-CookieFlagsFromHeaders", "smoke staging cookie flags helper");
 });
 

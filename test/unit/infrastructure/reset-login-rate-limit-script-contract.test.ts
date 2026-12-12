@@ -125,10 +125,21 @@ test("reset script clears the shared SEC-10 identifier ceiling with its canonica
   const psContent = read(PS_SCRIPT_PATH);
 
   assert.ok(tsContent.includes("buildLoginIdentifierCeilingKey(options.identifier)"));
+  assert.ok(
+    tsContent.includes(
+      'buildLoginIdentifierCeilingKey(options.identifier, "particular_token")',
+    ),
+  );
   assert.ok(tsContent.includes("hashRateLimitKey("));
   assert.ok(tsContent.includes("--include-identifier-ceiling"));
   assert.ok(tsContent.includes("Identifier ceiling: EXCLUDED"));
   assert.ok(tsContent.includes("Identifier ceiling: INCLUDED"));
   assert.ok(psContent.includes("IncludeIdentifierCeiling"));
   assert.ok(psContent.includes("--include-identifier-ceiling"));
+});
+
+test("reset script includes the per-account source counters", () => {
+  const source = read(TS_SCRIPT_PATH);
+
+  assert.match(source, /WHERE surface = 'source'\s+AND identifier_hash =/);
 });

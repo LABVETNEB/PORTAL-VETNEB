@@ -128,14 +128,14 @@ function Get-CookieFlagsFromHeaders {
     return [pscustomobject]@{
       HasSetCookie = $false
       HasSecure = $false
-      HasSameSiteNone = $false
+      HasSameSiteLax = $false
     }
   }
 
   return [pscustomobject]@{
     HasSetCookie = $true
     HasSecure = [bool]($setCookie -match "(?i)\bSecure\b")
-    HasSameSiteNone = [bool]($setCookie -match "(?i)SameSite=None")
+    HasSameSiteLax = [bool]($setCookie -match "(?i)SameSite=Lax")
   }
 }
 
@@ -546,8 +546,8 @@ if ($hasAdminCreds) {
     Add-CheckResult -Name "Admin login (/api/admin/auth/login)" -Status "FAIL" -Required $true -Detail ("Esperado HTTP 200. " + $adminLogin.Error)
   } else {
     $cookieFlags = Get-CookieFlagsFromHeaders -Headers $adminLogin.Headers
-    $cookieDetail = "setCookie=" + ($(if ($cookieFlags.HasSetCookie) { "present" } else { "missing" })) + " secure=" + ($(if ($cookieFlags.HasSecure) { "yes" } else { "no" })) + " sameSiteNone=" + ($(if ($cookieFlags.HasSameSiteNone) { "yes" } else { "no" }))
-    $cookieFlagsValid = (-not $ExpectedSecureCookieFlags) -or ($cookieFlags.HasSecure -and $cookieFlags.HasSameSiteNone)
+    $cookieDetail = "setCookie=" + ($(if ($cookieFlags.HasSetCookie) { "present" } else { "missing" })) + " secure=" + ($(if ($cookieFlags.HasSecure) { "yes" } else { "no" })) + " sameSiteLax=" + ($(if ($cookieFlags.HasSameSiteLax) { "yes" } else { "no" }))
+    $cookieFlagsValid = (-not $ExpectedSecureCookieFlags) -or ($cookieFlags.HasSecure -and $cookieFlags.HasSameSiteLax)
 
     if (-not $cookieFlagsValid) {
       Add-CheckResult -Name "Admin login (/api/admin/auth/login)" -Status "FAIL" -Required $true -Detail ("HTTP 200 pero flags de cookie invalidos ($cookieDetail)")
@@ -644,8 +644,8 @@ if ($hasClinicCreds) {
     Add-CheckResult -Name "Clinic login (/api/auth/login)" -Status "FAIL" -Required $true -Detail ("Esperado HTTP 200. " + $clinicLogin.Error)
   } else {
     $clinicCookieFlags = Get-CookieFlagsFromHeaders -Headers $clinicLogin.Headers
-    $clinicCookieDetail = "setCookie=" + ($(if ($clinicCookieFlags.HasSetCookie) { "present" } else { "missing" })) + " secure=" + ($(if ($clinicCookieFlags.HasSecure) { "yes" } else { "no" })) + " sameSiteNone=" + ($(if ($clinicCookieFlags.HasSameSiteNone) { "yes" } else { "no" }))
-    $clinicCookieFlagsValid = (-not $ExpectedSecureCookieFlags) -or ($clinicCookieFlags.HasSecure -and $clinicCookieFlags.HasSameSiteNone)
+    $clinicCookieDetail = "setCookie=" + ($(if ($clinicCookieFlags.HasSetCookie) { "present" } else { "missing" })) + " secure=" + ($(if ($clinicCookieFlags.HasSecure) { "yes" } else { "no" })) + " sameSiteLax=" + ($(if ($clinicCookieFlags.HasSameSiteLax) { "yes" } else { "no" }))
+    $clinicCookieFlagsValid = (-not $ExpectedSecureCookieFlags) -or ($clinicCookieFlags.HasSecure -and $clinicCookieFlags.HasSameSiteLax)
 
     if (-not $clinicCookieFlagsValid) {
       Add-CheckResult -Name "Clinic login (/api/auth/login)" -Status "FAIL" -Required $true -Detail ("HTTP 200 pero flags de cookie invalidos ($clinicCookieDetail)")
