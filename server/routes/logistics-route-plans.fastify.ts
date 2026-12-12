@@ -95,6 +95,7 @@ export type LogisticsRoutePlansNativeRoutesOptions = {
   updateClinicScopedRouteStop?: (
     id: number,
     clinicId: number,
+    routePlanId: number,
     input: UpdateRouteStopInput,
   ) => Promise<RouteStop | null | undefined>;
   transitionClinicScopedRoutePlanStatus?: (
@@ -353,30 +354,6 @@ function parsePositiveIntegerField(
   return { value: parsed };
 }
 
-function parsePositiveIntegerOrNullField(
-  value: unknown,
-  fieldName: string,
-): { value?: number | null; error?: string } {
-  if (value == null || value === "") {
-    return { value: null };
-  }
-
-  const parsed =
-    typeof value === "number"
-      ? value
-      : typeof value === "string"
-        ? Number(value)
-        : Number.NaN;
-
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    return {
-      error: `${fieldName} debe ser un entero positivo`,
-    };
-  }
-
-  return { value: parsed };
-}
-
 function parseDateField(
   value: unknown,
   fieldName: string,
@@ -488,6 +465,7 @@ function parseRouteStopStatus(
 function buildCreateRoutePlanInput(
   body: unknown,
   clinicId: number,
+  createdById: number,
 ): { input?: CreateRoutePlanInput; error?: string } {
   if (!isRecord(body)) {
     return { error: "Body invalido" };
@@ -535,15 +513,6 @@ function buildCreateRoutePlanInput(
     return { error: totalPlannedMin.error };
   }
 
-  const createdById = parsePositiveIntegerOrNullField(
-    body.createdById,
-    "createdById",
-  );
-
-  if (createdById.error) {
-    return { error: createdById.error };
-  }
-
   return {
     input: {
       clinicId,
@@ -554,7 +523,7 @@ function buildCreateRoutePlanInput(
       totalPlannedKm: totalPlannedKm.value,
       totalPlannedMin: totalPlannedMin.value,
       createdByType: "clinic",
-      createdById: createdById.value,
+      createdById,
     },
   };
 }
@@ -1553,7 +1522,11 @@ export const logisticsRoutePlansNativeRoutes: FastifyPluginAsync<
       return reply;
     }
 
-    const parsed = buildCreateRoutePlanInput(request.body, auth.clinicId);
+    const parsed = buildCreateRoutePlanInput(
+      request.body,
+      auth.clinicId,
+      auth.id,
+    );
 
     if (!parsed.input) {
       return reply.code(400).send({
@@ -1955,10 +1928,11 @@ export const logisticsRoutePlansNativeRoutes: FastifyPluginAsync<
     const routeStop = await routeStopsWrite.updateRouteStop(
       routeStopId,
       auth.clinicId,
+      routePlanId,
       parsed.input,
     );
 
-    if (!routeStop || routeStop.routePlanId !== routePlanId) {
+    if (!routeStop) {
       return reply.code(404).send({
         success: false,
         error: "Parada de ruta no encontrada",
