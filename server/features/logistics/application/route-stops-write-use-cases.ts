@@ -7,6 +7,7 @@ export type RouteStopsWriteUseCases<TRouteStop, TCreateInput, TUpdateInput> = {
   updateRouteStop: (
     id: number,
     clinicId: number,
+    routePlanId: number,
     input: TUpdateInput,
   ) => Promise<TRouteStop | null | undefined>;
 };
@@ -22,7 +23,7 @@ export function createRouteStopsWriteUseCases<TRouteStop, TCreateInput, TUpdateI
   return {
     createRouteStop: (input) =>
       repository.createRouteStopForClinicRoutePlan(input),
-    updateRouteStop: (id, clinicId, input) =>
-      repository.updateClinicScopedRouteStop(id, clinicId, input),
+    updateRouteStop: (id, clinicId, routePlanId, input) =>
+      repository.updateClinicScopedRouteStop(id, clinicId, routePlanId, input),
   };
 }

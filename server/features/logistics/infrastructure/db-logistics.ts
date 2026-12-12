@@ -740,6 +740,7 @@ export async function listRouteStopsForClinicRoutePlan(
 export async function updateClinicScopedRouteStop(
   id: number,
   clinicId: number,
+  routePlanId: number,
   input: UpdateRouteStopInput,
 ): Promise<RouteStop | undefined> {
   return db.transaction(async (tx) => {
@@ -753,6 +754,7 @@ export async function updateClinicScopedRouteStop(
       .where(
         and(
           eq(routeStops.id, id),
+          eq(routeStops.routePlanId, routePlanId),
           eq(routePlans.clinicId, clinicId),
         ),
       )
