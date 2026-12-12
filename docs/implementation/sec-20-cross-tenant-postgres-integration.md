@@ -107,3 +107,44 @@ No apareció otro defecto de aislamiento en las superficies cubiertas.
   clínica y tipo de actor.
 - La base local tiene historia previa (no está migrada desde cero); CI migra desde cero.
 - No hay RLS: el aislamiento probado es el aplicativo.
+
+## Ampliación 2026-12-12 — logística, avatar y escrituras admin
+
+Scope: test-only. Base `8f52eddf`. Archivo nuevo:
+`test/integration/app/cross-tenant-logistics-postgres-isolation.fastify.test.ts`, con las mismas
+condiciones de la prueba original (app y PostgreSQL reales, sólo Storage y email reemplazados, DB
+local `portal_vetneb_ci`, datos sintéticos).
+
+| Superficie | Cubierto localmente |
+|---|---|
+| Logística | Visitas, ubicación, ventanas, planes, métricas, paradas, ciclo de vida, plan heurístico, eventos y SLA: lecturas acotadas y mutaciones ajenas sin efecto |
+| Avatar | Subida y borrado con selectores ajenos afectan sólo al perfil de la sesión |
+| Admin | Informe o token de otra clínica rechazado en particular tokens, report access tokens y seguimientos |
+
+| Gate | Estado |
+|---|---|
+| Test dirigido (DB local) | PASSED (6) |
+| Mutante: quitar `clinicId` de `getClinicScopedRoutePlan` | Detectado; archivo restaurado |
+
+No apareció ningún cruce entre clínicas. Observaciones leídas en código, internas a una clínica y
+no corregidas aquí:
+
+- `PATCH /api/logistics/route-plans/:routePlanId/stops/:routeStopId` actualiza la parada antes de
+  comprobar que pertenezca al plan de la URL: con otro plan propio responde 404 pero ya escribió.
+- `POST /api/logistics/route-plans` toma `createdById` del body; la autoría declarada no se valida
+  contra la sesión.
+
+Sigue sin cambios: staging y producción (R3) BLOCKED; no hay RLS.
+
+Validaciones de la ampliación (la suite completa se corrió con el archivo nuevo simulado como
+trackeado, sin `git add`, y con la firma de commits desactivada sólo en el proceso de test):
+
+| Gate | Estado |
+|---|---|
+| `pnpm typecheck`, `pnpm typecheck:test`, `pnpm build` | PASSED |
+| Suite completa (`test/**/*.test.ts`) | PASSED (6241 pass, 0 fail, 1 skip) |
+| Backend CI | NOT_RUN (sin push) |
+
+Una corrida anterior de la suite falló en `global-search-states-postgres` C10 por un deadlock de
+PostgreSQL entre archivos que comparten la base; esa prueba pasa sola (9/9) y la corrida siguiente
+pasó completa. Queda como posible intermitencia.
