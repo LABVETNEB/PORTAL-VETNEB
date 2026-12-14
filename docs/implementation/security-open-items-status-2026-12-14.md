@@ -8,7 +8,7 @@ todo lo que describe sale del código en `main` (`0927a6b1`) o de actas ya regis
 | Bloque | Estado | Qué falta | Quién destraba |
 |---|---|---|---|
 | A. CSP | En observación | Cumplir la ventana (no antes del 2026-12-25 14:48Z), analizar, luego 15b y 15c | Tiempo; la captura diaria está programada |
-| B. Bucket y RLS | Bucket verificado; RLS BLOCKED | Los criterios de §3 | Delegación R3 de Nico |
+| B. Bucket y RLS | BLOCKED | Confirmar el proyecto del servicio activo (§2) y los criterios de §3 | Delegación R3 de Nico |
 | C. MFA y ciclo de vida | Pendiente | Decisiones D1–D12 del [ADR](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md) | Nico |
 | D. Aislamiento entre clínicas | Local cubierto | Smoke CT-01..CT-16 en un entorno nombrado (§5) | Delegación R3 de Nico |
 | E. Verificación productiva | Pendiente | Observar los valores de §4 | Delegación R3 de Nico |
@@ -32,18 +32,20 @@ navegador real, así que cero eventos no demuestra que no haya violaciones.
 - **Brecha (SEC-18):** si el bucket ya existe, `ensureStorageBucketExists` no comprueba que sea
   privado. Comprobarlo es un cambio de backend (R2) que no está autorizado.
 
-EV-02 se observó el 2026-12-14: el bucket `reports` es privado, sin policies de Storage y con RLS
-activado en `storage.objects`. Detalle en el [acta EV-02](ACTA-EV-02-storage-bucket-privacy-2026-12-14.md).
+El 2026-12-14 se leyó el único proyecto de la cuenta: el bucket `reports` es privado, sin policies
+de Storage y con RLS activado en `storage.objects`. **EV-02 sigue BLOCKED** porque no se confirmó que
+el backend `live` use ese proyecto y ese bucket. Detalle en el
+[acta EV-02](ACTA-EV-02-storage-bucket-privacy-2026-12-14.md).
 
 ## 3. Criterios de entrada del piloto RLS (ADR §21)
 
-Solo el ownership está cumplido. El piloto sigue bloqueado.
+Ninguno está cumplido. El piloto sigue bloqueado.
 
 | Criterio | Estado | Precondición o motivo |
 |---|---|---|
 | Rol PostgreSQL efectivo verificado | NOT_RUN | Lectura sobre la base real |
 | Rol tenant `NOBYPASSRLS` | BLOCKED | No está definido; depende de las lecturas previas |
-| Ownership de tablas conocido | PASSED | `postgres` en las 36 ([acta](ACTA-supabase-public-rls-grants-2026-12-14.md)) |
+| Ownership de tablas conocido | BLOCKED | Observado `postgres` en las 36 del proyecto leído ([acta](ACTA-supabase-public-rls-grants-2026-12-14.md)); falta confirmar que sea el del servicio |
 | Pooler identificado | NOT_RUN | Lectura de la configuración real |
 | Transacciones compatibles | NOT_RUN | Depende del pooler |
 | Entorno no productivo controlado | BLOCKED | No hay uno confirmado |
@@ -84,7 +86,8 @@ ejecutarlo hacen falta:
 
 ## 6. Orden recomendado
 
-1. Aviso en el arranque si el bucket existente es público (cierra la brecha de §2).
-2. Decidir D1 del ADR de MFA.
-3. Nombrar o crear el entorno no productivo (destraba D y gran parte de §3).
-4. A partir del 2026-12-25, veredicto CSP y decisión sobre PR-SEC-15b.
+1. Confirmar qué proyecto y bucket usa el backend `live` (cierra EV-02).
+2. Aviso en el arranque si el bucket existente es público (cierra la brecha de §2).
+3. Decidir D1 del ADR de MFA.
+4. Nombrar o crear el entorno no productivo (destraba D y gran parte de §3).
+5. A partir del 2026-12-25, veredicto CSP y decisión sobre PR-SEC-15b.

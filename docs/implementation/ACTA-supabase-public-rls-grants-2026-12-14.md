@@ -1,13 +1,13 @@
 # Acta — RLS y permisos de `public` en Supabase (2026-12-14)
 
-Estado: **PASSED** para acceso de `anon` y `authenticated` a filas. No certifica aislamiento por
-clínica. Acta documental: no modifica datos, schema, roles ni permisos.
+Estado: **PASSED** para acceso de `anon` y `authenticated` a filas en el proyecto leído. No se
+confirmó que el backend `live` use ese proyecto, ni certifica aislamiento por clínica. Acta documental: no modifica datos, schema, roles ni permisos.
 
 ## 1. Alcance de la evidencia
 
 | Campo | Valor |
 |---|---|
-| Entorno | Supabase de producción; identificador omitido por ser repositorio público |
+| Entorno | Único proyecto Supabase de la cuenta; identificador omitido por ser repositorio público |
 | Actor y autorización | Agente, con delegación de Nico «Sí, revisalas» a la pregunta de revisar por lectura el RLS y los permisos de las tablas públicas |
 | Fecha de la lectura | 2026-12-14 12:52:13 UTC |
 | Backend `live` | commit `9f4983c1` (#2070), deploy `dep-dcemvoc9v7es73bna94g` |
@@ -44,6 +44,8 @@ No se observaron vistas, vistas materializadas ni tablas foráneas en `public`.
 
 ## 5. No verificado
 
+- Que el backend `live` use el proyecto leído (ver el
+  [acta EV-02](ACTA-EV-02-storage-bucket-privacy-2026-12-14.md)).
 - Rol efectivo de la conexión del backend y pooler: **NOT_RUN**.
 - Schemas distintos de `public` y `storage`: **NOT_RUN**.
 - Prueba por HTTP con la clave anónima: **NOT_RUN**.
