@@ -2,6 +2,8 @@
 
 Estado: **EV-01 FAILED.** Acta documental (docs-only): no modifica código, tests, variables, servicios ni despliegues. Sin valores de variables, secretos, cookies ni cabeceras.
 
+Actualización 2026-12-12: el servicio productivo quedó identificado y el FAILED está medido sobre él (sección 8). Las secciones 1 a 6 se conservan como se escribieron.
+
 Bloqueo que cierra: PR #2064 (SEC-02, squash `096dfd41`) declaró «No desplegar hasta que EV-01 confirme que el backend de producción tiene al menos una de las tres variables (solo nombres)». Esta acta registra que **no las tiene**.
 
 ## 1. Alcance de la evidencia
@@ -69,3 +71,24 @@ Base: `PR-SEC-10-E4-TRUST-BOUNDARY-ANALYSIS.md`, `PR-SEC-10-signed-client-ip.md`
 ## 7. Rollback de esta acta
 
 Revert del commit documental. Sin migraciones, datos ni configuración.
+
+## 8. Adenda 2026-12-12 — servicio productivo confirmado
+
+Resuelve la discrepancia abierta en la sección 4. Lectura delegada por Nico («Sí, revisalo»); sin POST, sin cambios en servicios, variables ni despliegues, sin abrir la página de variables y sin copiar valores, cookies, IP ni cuerpos.
+
+**Conclusión:** la API de producción es `portal-vetneb-backend-staging` (`srv-d86p7jfavr4c73ebb6ug`), aunque su nombre diga «staging». `PORTAL-VETNEB` no sirve `api.vetneb.com.ar`.
+
+| Evidencia (2026-12-12 UTC) | Observación |
+|---|---|
+| DNS público | `api.vetneb.com.ar` es CNAME de `portal-vetneb-backend-staging.onrender.com`; `www.vetneb.com.ar`, de `portal-vetneb-frontend-staging.onrender.com` |
+| Panel de Render, Settings del backend | `api.vetneb.com.ar` figura en el servicio; el panel lo ubica en el entorno `Production` del proyecto |
+| Log de aplicación de `srv-d86p7jfavr4c73ebb6ug` | 00:03:35Z, `HEAD /api/auth/me` con 401, coincidente con la lectura del [acta de cabeceras](ACTA-production-http-headers-2026-12-12.md). Ningún request registrado en `srv-d7p5d457vvec73buii70` entre 00:02Z y 00:05Z |
+| Mismo log, al desplegar `150aea39` (incluye #2064) | 00:06:39Z y 00:06:52Z, nivel `error`: `NODE_ENV=production exige TRUST_PROXY, TRUST_PROXY_CHAIN o CLIENT_IP_SIGNING_SECRET para resolver la IP de cliente` |
+
+Consecuencias:
+
+- **EV-01 FAILED también en el servicio productivo:** en runtime no tiene ninguna de las tres variables. La consecuencia 1 de la sección 4 queda cerrada.
+- Deploy servido al leer (15:15Z): `dep-dcem85tg1s2s738v25p0`, commit `f7e97aad` (#2069), `live`. #2064 está revertido por #2068.
+- SEC-02 sigue abierto. Las opciones de la sección 5 no cambian: identificar el servicio no aporta una fuente de IP validada.
+
+No verificado: variables del frontend, grupos de entorno vinculados y el propósito de los servicios `vetneb-api-stg` y `vetneb-web-stg` que hoy lista el workspace.
