@@ -8,7 +8,7 @@ todo lo que describe sale del código en `main` (`0927a6b1`) o de actas ya regis
 | Bloque | Estado | Qué falta | Quién destraba |
 |---|---|---|---|
 | A. CSP | En observación | Cumplir la ventana (no antes del 2026-12-25 14:48Z), analizar, luego 15b y 15c | Tiempo; la captura diaria está programada |
-| B. Bucket y RLS | BLOCKED | Confirmar el proyecto del servicio activo (§2) y los criterios de §3 | Delegación R3 de Nico |
+| B. Bucket y RLS | EV-02 cerrado; RLS BLOCKED | Los criterios de §3 | Delegación R3 de Nico |
 | C. MFA y ciclo de vida | Pendiente | Decisiones D1–D12 del [ADR](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md) | Nico |
 | D. Aislamiento entre clínicas | Local cubierto | Smoke CT-01..CT-16 en un entorno nombrado (§5) | Delegación R3 de Nico |
 | E. Verificación productiva | Pendiente | Observar los valores de §4 | Delegación R3 de Nico |
@@ -32,10 +32,9 @@ navegador real, así que cero eventos no demuestra que no haya violaciones.
 - **Brecha (SEC-18):** si el bucket ya existe, `ensureStorageBucketExists` no comprueba que sea
   privado. Comprobarlo es un cambio de backend (R2) que no está autorizado.
 
-El 2026-12-14 se leyó el único proyecto de la cuenta: el bucket `reports` es privado, sin policies
-de Storage y con RLS activado en `storage.objects`. **EV-02 sigue BLOCKED** porque no se confirmó que
-el backend `live` use ese proyecto y ese bucket. Detalle en el
-[acta EV-02](ACTA-EV-02-storage-bucket-privacy-2026-12-14.md).
+El 2026-12-14 se observó que el bucket `reports` es privado, sin policies de Storage y con RLS
+activado en `storage.objects`, y que el backend `live` lo consulta al arrancar. **EV-02 PASSED**.
+Detalle y límites en el [acta EV-02](ACTA-EV-02-storage-bucket-privacy-2026-12-14.md).
 
 ## 3. Criterios de entrada del piloto RLS (ADR §21)
 
@@ -86,8 +85,8 @@ ejecutarlo hacen falta:
 
 ## 6. Orden recomendado
 
-1. Confirmar qué proyecto y bucket usa el backend `live` (cierra EV-02).
-2. Aviso en el arranque si el bucket existente es público (cierra la brecha de §2).
+1. Aviso en el arranque si el bucket existente es público (cierra la brecha de §2).
+2. Decidir si `PORTAL-VETNEB`, que no sirve el dominio, debe seguir activo con acceso a Storage.
 3. Decidir D1 del ADR de MFA.
 4. Nombrar o crear el entorno no productivo (destraba D y gran parte de §3).
 5. A partir del 2026-12-25, veredicto CSP y decisión sobre PR-SEC-15b.
