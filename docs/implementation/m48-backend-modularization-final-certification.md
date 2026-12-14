@@ -322,15 +322,17 @@ H-06-D2 (tope agregado de dispositivos, nonce estable, reemisión al cambiar la 
 
 H-06-D2 (sello de la cookie verificado antes de leer la base) lleva `server/lib` de 6.338 a 6.351. Total 251/52.737 → 251/52.750.
 
+Corrección de alcance intra-clínica en Logistics (la actualización de una parada exige el plan de la URL antes de escribir, y `createdById` de un plan se deriva de la sesión) lleva `server/features` de 20.054 a 20.058 (Logistics 46/4.238 → 46/4.242) y `server/routes` de 22.534 a 22.508. Total 251/52.750 → 251/52.728.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 163 | 20.054 |
-| `server/routes` | 38 | 22.534 |
+| `server/features` | 163 | 20.058 |
+| `server/routes` | 38 | 22.508 |
 | `server/lib` | 37 | 6.351 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **251** | **52.750** |
+| **Total `server`** | **251** | **52.728** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -352,7 +354,7 @@ porque ésa es su topología proporcional documentada.
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
 | Clinics | 10 | 2.764 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
-| Logistics | 46 | 4.238 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
+| Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
 | Particular Access | 13 | 1.155 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
 | Public Professionals | 8 | 1.150 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |

@@ -15,6 +15,7 @@ export type LogisticsRouteStopsWriteRepository<
   updateClinicScopedRouteStop: (
     id: number,
     clinicId: number,
+    routePlanId: number,
     input: TUpdateInput,
   ) => Promise<TRouteStop | null | undefined>;
 };
