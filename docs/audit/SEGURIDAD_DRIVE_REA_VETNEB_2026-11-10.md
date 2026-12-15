@@ -178,3 +178,49 @@ Otros trabajos identificados: CSP efectiva (PR autónomo), endurecimiento de sub
 | Commit/PR/merge en GitHub | NOT_RUN | No se ejecutaron escrituras remotas. |
 
 **Conclusión:** auditoría experimental REA + Drive declarada cerrada con **5 PASSED / 3 PARTIAL / 2 BLOCKED / 0 FAILED**, dentro del alcance indicado. La auditoría comparativa de VETNEB identifica riesgos y una hoja de ruta, **sin implementación ni validación productiva**.
+
+## 11. Reconciliación de §8 con `main` (2026-12-15)
+
+Continuación documental. Contrasta los hallazgos de §8.2 con `main@a59e98ad`. La numeración
+`SEC-xx` es la de [AUDITORIA_SEGURIDAD_CAJA_BLANCA_ROADMAP_2026-11-11.md](AUDITORIA_SEGURIDAD_CAJA_BLANCA_ROADMAP_2026-11-11.md),
+que absorbió y reclasificó los `V-xx` de este informe. Es lectura estática: no hay evidencia
+runtime y ninguna fila equivale a verificación productiva.
+
+Columna «Base»: **código** = leído en el árbol actual; **commit** = inferido del título y los
+archivos del PR fusionado, sin releer el código.
+
+| Hallazgo de §8.2 | SEC | Estado en `main` | Base |
+|---|---|---|---|
+| V-01 revocación al cambiar contraseña | SEC-01 | Cerrado: `changeClinicUserPasswordAndRevokeOtherSessions` y `changeAdminPasswordAndRevokeOtherSessions` | código |
+| V-02 / V-13 auditoría | SEC-07 | Cerrado en eventos de particular y logout (#2029); log de particular acotado a sus eventos (#2057). `writeAuditLog` presente en las rutas de particular (7 usos) y clínica (10) | código + commit |
+| V-03 `TRUST_PROXY` | SEC-02 | **Abierto.** `ENV.trustProxy` cae a `false` sin `TRUST_PROXY`/`TRUST_PROXY_CHAIN`; `registerSignedClientIp` sólo actúa con `CLIENT_IP_SIGNING_SECRET` y, si falta, `request.ip` no cambia. El guard que exigía una de las tres variables en producción (#2064) hizo fallar el deploy y se revirtió (#2068); ya no existe en `env.ts`. EV-01 FAILED, acotado al deploy observado: el 2026-12-12 el log de arranque del intento de desplegar `150aea39` (que incluía #2064) en `portal-vetneb-backend-staging`, servicio de `api.vetneb.com.ar`, mostró que no tenía ninguna de las tres variables. Tras el revert el servicio quedó `live` en `f7e97aad` y las variables no se releyeron: su configuración actual no está verificada. La IP firmada no basta: el proxy de Next sólo firma con `CLIENT_IP_EDGE_CIDRS`, sin validar (E4 bloqueado); `TRUST_PROXY_CHAIN` exige rangos edge publicados que Render no garantiza. Postura aceptada: los topes críticos de login no dependen de la IP (#2010); permanecen el bucket compartido por IP y la atribución degradada en audit. Cierre: obtener una fuente de IP validada (E4) y reponer el fail-fast | código + acta |
+| CSP | SEC-11 | **Abierto, en observación.** `buildReportOnlyCsp` emite sólo `Content-Security-Policy-Report-Only` con `'unsafe-inline'` y `'unsafe-eval'` en `script-src`; `next.config.ts` no pasa nonce, así que no hay nonce efectivo. Declara `frame-ancestors 'none'`, `object-src 'none'` y `default-src 'self'`, pero nada se aplica. El sink `/api/security/csp-report` emite un evento agregado por violación (directiva, disposición, origen bloqueado; sin URL, ruta ni muestra; #2046, #2062). El acta de cabeceras del 2026-12-12 confirma en producción Report-Only sin `Content-Security-Policy`. Ventana de 14 días desde 2026-12-11 14:48Z: PR-SEC-15b no antes del 2026-12-25 14:48Z. Cero eventos no prueba ausencia de violaciones: no hay control positivo desde un navegador real | código + acta |
+| Caché de informes públicos | SEC-04 | Cerrado: hook `onRequest` fija `cache-control: no-store` en todas las respuestas del plugin (#2024) | código |
+| URLs firmadas / revocación | SEC-10 | Acotado: `SIGNED_URL_MAX_EXPIRES_IN_SECONDS = 900` validado en `env.ts` (#2028); vencimiento obligatorio del token público (#2045). Una URL ya emitida sigue vigente hasta expirar, por diseño | código + commit |
+| V-12 tokens de particular | SEC-03 | Cerrado: `expires_at`/`revoked_at` (#2047); login y sesión comprueban ambos campos (#2048); migración 0032 aplicada en producción (#2051) | código + commit |
+| V-14 orden de subida | SEC-09 | Cerrado: `runReportPersistence` agrupa en una transacción el bloqueo del token, el informe, el vínculo, el seguimiento, la notificación y el audit; si falla, `compensateUnpersistedUpload` borra el objeto sólo si la ruta es exacta y no está referenciada, y ante commit ambiguo relee por `storagePath`. Los casos `preserved_*` dejan el objeto a propósito y se registran. Inventario de huérfanos de sólo lectura para admin (#2030–#2035) | código |
+| V-15 / V-16 bucket y RLS | SEC-18 | **Parcial.** `ensureStorageBucketExists` registra `STORAGE_BUCKET_NOT_PRIVATE` (warn) si el bucket existente tiene `public !== false`, y continúa sin corregirlo ni abortar; si no existe lo crea con `public: false`. No hay alerta sobre ese evento. EV-02 PASSED el 2026-12-14 para el bucket `reports`: `public=false`, sin policies de Storage y RLS activa en `storage.objects`; la correspondencia con el backend live es temporal, no por identificador. Sin `file_size_limit` ni `allowed_mime_types` en el bucket (la validación vive en la app). No se probó acceso anónimo por HTTP. **RLS de `public` sigue BLOQUEADA** por §14 | código + acta |
+| V-18 JSON-LD | SEC-17 | Cerrado: los `dangerouslySetInnerHTML` JSON-LD usan `serializeJsonLd` (#2026) | código |
+| Cookies `SameSite=None` | SEC-12 | Cerrado: `cookieSameSite: "lax"` | código |
+| Fail-open de rate limit y logs no-op | SEC-06 | Cerrado: 0 usos de `request.log.`/`app.log.` en `server/`; login de clínica, admin y particular responde 503 con `Retry-After` si el store de rate limit falla | código |
+| Errores PostgreSQL con mensaje crudo | SEC-05 | Cerrado: los SQLSTATE 23505/23503/22P02/42703 responden el mensaje fijo `Solicitud inválida` (#2023) | código |
+| Confianza en MIME declarado | SEC-15 | Cerrado: `supabase.ts` rechaza con 400 si `detectDocumentMime` no coincide con el MIME declarado (#2044) | código |
+| `/` y `/health` | SEC-16 | Cerrado: `GET /` responde sólo `success` y `service`; `/health` y `/api/health` sólo `success` y `status` (allowlist, #2027). El detalle (`checks`, `uptimeSeconds`, latencia) vive en `/api/admin/system/health`, que autentica admin. Las sondas públicas siguen revelando si la app está degradada; no es un hallazgo | código |
+| Sesión sin vencimiento / inactividad | SEC-14 / SEC-13 | `expiresAt` nulo ⇒ expirada (`session-expiry.ts`); tope de `SESSION_TTL_HOURS` e inactividad admin (#2000) | código |
+| MFA y estado «deshabilitado» | SEC-13 | **Parcial.** Hecho: tope de `SESSION_TTL_HOURS`, timeout de inactividad admin (`ADMIN_SESSION_IDLE_TIMEOUT_MINUTES`), expiración nula ⇒ inválida (#2000) y el bloqueo distribuido del admin (H-06, #2061; era la D12). **No existe**: MFA (sin `server/features/admin-mfa/`, sin referencias a TOTP/MFA en `server/` ni en `drizzle/schema.ts`) ni estado «deshabilitado» en `admin_users`, `clinic_users` ni `clinics`. El ADR PR-SEC-19 está *Proposed*; D1–D11 siguen sin decidir (la recomendación de D7 es sesión admin de 8 h) | código + ADR |
+
+### 11.1. Pendientes del experimento Drive
+
+Sin cambios respecto de §10: E1 y E5 necesitan una segunda identidad; E6 necesita captura de
+valores con redacción previa; E7 y E9 siguen PARTIAL. Los equivalentes en VETNEB (valores de
+cookies, vigencia de URLs y tokens, cabeceras, IP de cliente) están en §4 de
+[security-open-items-status-2026-12-14.md](../implementation/security-open-items-status-2026-12-14.md)
+y requieren delegación R3.
+
+### 11.2. Estado de validaciones de esta sección
+
+| Control | Estado |
+|---|---|
+| Lectura estática de código y `git log` | PASSED (sólo lectura) |
+| Tests, `pnpm audit`, E2E | NOT_RUN (docs-only) |
+| Evidencia runtime de staging/producción | BLOCKED (sin delegación R3) |
