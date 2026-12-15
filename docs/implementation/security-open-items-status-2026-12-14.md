@@ -29,8 +29,9 @@ navegador real, así que cero eventos no demuestra que no haya violaciones.
 - La vigencia de las URLs firmadas tiene un máximo de 900 s, validado al arrancar.
 - El repositorio no contiene policies de `storage.objects` ni usa `getPublicUrl`.
 - Si el bucket no existe, el arranque lo crea privado.
-- **Brecha (SEC-18):** si el bucket ya existe, `ensureStorageBucketExists` no comprueba que sea
-  privado. Comprobarlo es un cambio de backend (R2) que no está autorizado.
+- **SEC-18:** si el bucket ya existe y no es privado, el arranque registra
+  `STORAGE_BUCKET_NOT_PRIVATE` (nivel `warn`) y continúa; no lo corrige. No hay alertas sobre ese
+  evento. Ver [PR-SEC-18](PR-SEC-18-storage-bucket-public-warning.md).
 
 El 2026-12-14 se observó que el bucket `reports` es privado, sin policies de Storage y con RLS
 activado en `storage.objects`, y que el backend `live` lo consulta al arrancar. **EV-02 PASSED**.
@@ -85,8 +86,7 @@ ejecutarlo hacen falta:
 
 ## 6. Orden recomendado
 
-1. Aviso en el arranque si el bucket existente es público (cierra la brecha de §2).
-2. Decidir si `PORTAL-VETNEB`, que no sirve el dominio, debe seguir activo con acceso a Storage.
-3. Decidir D1 del ADR de MFA.
-4. Nombrar o crear el entorno no productivo (destraba D y gran parte de §3).
-5. A partir del 2026-12-25, veredicto CSP y decisión sobre PR-SEC-15b.
+1. Decidir si `PORTAL-VETNEB`, que no sirve el dominio, debe seguir activo con acceso a Storage.
+2. Decidir D1 del ADR de MFA.
+3. Nombrar o crear el entorno no productivo (destraba D y gran parte de §3).
+4. A partir del 2026-12-25, veredicto CSP y decisión sobre PR-SEC-15b.

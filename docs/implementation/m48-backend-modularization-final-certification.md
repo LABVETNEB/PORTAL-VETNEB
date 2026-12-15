@@ -324,15 +324,17 @@ H-06-D2 (sello de la cookie verificado antes de leer la base) lleva `server/lib`
 
 Corrección de alcance intra-clínica en Logistics (la actualización de una parada exige el plan de la URL antes de escribir, y `createdById` de un plan se deriva de la sesión) lleva `server/features` de 20.054 a 20.058 (Logistics 46/4.238 → 46/4.242) y `server/routes` de 22.534 a 22.508. Total 251/52.750 → 251/52.728.
 
+PR-SEC-18 (aviso de arranque si el bucket de Storage existente no es privado, en `server/lib/supabase.ts`) lleva `server/lib` de 6.351 a 6.357. Total 251/52.728 → 251/52.734.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 163 | 20.058 |
 | `server/routes` | 38 | 22.508 |
-| `server/lib` | 37 | 6.351 |
+| `server/lib` | 37 | 6.357 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **251** | **52.728** |
+| **Total `server`** | **251** | **52.734** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
