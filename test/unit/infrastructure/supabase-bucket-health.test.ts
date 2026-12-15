@@ -56,6 +56,44 @@ test("ensureStorageBucketExists devuelve bucket existente sin crear uno nuevo", 
   assert.equal(createBucketCalls, 0);
 });
 
+test("ensureStorageBucketExists avisa si el bucket existente es público y no aborta", async () => {
+  const publicBucket = {
+    id: "bucket-id",
+    name: "reports",
+    owner: "",
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+    public: true,
+  };
+
+  const { storage } = createStoragePortFake({
+    getBucket: async () => ({ data: publicBucket, error: null }),
+  });
+
+  const originalWarn = console.warn;
+  const warnings: string[] = [];
+  console.warn = (line: unknown) => {
+    warnings.push(String(line));
+  };
+
+  let result: unknown;
+
+  try {
+    result = await ensureStorageBucketExists(storage);
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  assert.deepEqual(result, publicBucket);
+  assert.deepEqual(
+    warnings.map((line) => {
+      const { level, event } = JSON.parse(line);
+      return { level, event };
+    }),
+    [{ level: "warn", event: "STORAGE_BUCKET_NOT_PRIVATE" }],
+  );
+});
+
 test("ensureStorageBucketExists crea bucket cuando no existe", async () => {
   let capturedCreateBucketName: string | null = null;
   let capturedCreateBucketOptions: unknown = null;
