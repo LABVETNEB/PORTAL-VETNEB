@@ -27,7 +27,7 @@ Tabla sin secretos para configurar el runtime backend:
 
 | Variable | Estado release | Default runtime | Fuente/uso |
 |---|---|---:|---|
-| `NODE_ENV` | Obligatoria en prod | `development` | Activa cookies `Secure` y `SameSite=None` cuando vale `production`. |
+| `NODE_ENV` | Obligatoria en prod | `development` | Activa cookies `Secure` cuando vale `production`; `SameSite=Lax` en todos los entornos. |
 | `PORT` | Opcional si el proveedor la inyecta | `3000` | Puerto Fastify. |
 | `SUPABASE_URL` | Obligatoria | - | URL del proyecto Supabase productivo. |
 | `SUPABASE_ANON_KEY` | Obligatoria | - | Key anon; no sustituye la service role. |
@@ -276,7 +276,7 @@ Orden operativo staging -> produccion:
    aprobada y operador identificado.
 10. Desplegar backend productivo y confirmar `/health` con DB y Storage `up`.
 11. Desplegar frontend productivo y confirmar dominio, canonical, sitemap y
-   cookies cross-site.
+   cookies de sesion.
 12. Ejecutar smoke post-deploy y mantener monitoreo de errores durante las
    primeras 24 horas.
 
@@ -291,7 +291,7 @@ pnpm db:migrate
 ## 5. CORS, dominio, HTTPS y cookies
 
 El backend usa `CORS_ORIGIN` para origenes permitidos y, con
-`NODE_ENV=production`, las cookies salen con `Secure` y `SameSite=None`.
+`NODE_ENV=production`, las cookies salen con `Secure` y `SameSite=Lax`.
 
 - [ ] `[BLOCKER]` Dominio frontend productivo resuelve por HTTPS.
 - [ ] `[BLOCKER]` Backend productivo resuelve por HTTPS.

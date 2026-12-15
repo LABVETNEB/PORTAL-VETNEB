@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { ENV } from "./env.ts";
+import { logWarn } from "./logger.ts";
 
 export const ALLOWED_MIME_TYPES = [
   "application/pdf",
@@ -96,6 +97,11 @@ export async function ensureStorageBucketExists(
     await storage.getBucket(ENV.supabaseStorageBucket);
 
   if (!getBucketError && existingBucket) {
+    // SEC-18: solo aviso; no aborta el arranque ni modifica el bucket.
+    if (existingBucket.public !== false) {
+      logWarn("STORAGE_BUCKET_NOT_PRIVATE");
+    }
+
     return existingBucket;
   }
 

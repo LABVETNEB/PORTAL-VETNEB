@@ -125,8 +125,9 @@ test("particularAuditNativeRoutes expone GET / con scope por token particular", 
     listParticularAuditLog: async (
       filters: Record<string, unknown>,
       particularTokenId: number,
+      clinicId: number,
     ) => {
-      calls.push({ filters, particularTokenId });
+      calls.push({ filters, particularTokenId, clinicId });
       return {
         items: [createAuditItem()],
         total: 1,
@@ -147,6 +148,7 @@ test("particularAuditNativeRoutes expone GET / con scope por token particular", 
     assert.deepEqual(calls, [
       {
         particularTokenId: 7,
+        clinicId: 3,
         filters: {
           event: "report.public_accessed",
           actorType: undefined,
@@ -188,8 +190,9 @@ test("particularAuditNativeRoutes exporta GET /export.csv con scope por token pa
     listParticularAuditLog: async (
       filters: Record<string, unknown>,
       particularTokenId: number,
+      clinicId: number,
     ) => {
-      calls.push({ filters, particularTokenId });
+      calls.push({ filters, particularTokenId, clinicId });
       return {
         items: [createAuditItem()],
         total: 1,
@@ -216,6 +219,7 @@ test("particularAuditNativeRoutes exporta GET /export.csv con scope por token pa
     assert.deepEqual(calls, [
       {
         particularTokenId: 7,
+        clinicId: 3,
         filters: {
           event: undefined,
           actorType: undefined,

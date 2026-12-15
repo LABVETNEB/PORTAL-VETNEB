@@ -453,7 +453,7 @@ if (-not $SetCookie) {
 }
 if (-not $SetCookie) { throw "Login clinic no devolvio Set-Cookie" }
 if ($SetCookie -notmatch "Secure") { throw "Cookie clinic sin Secure" }
-if ($SetCookie -notmatch "SameSite=None") { throw "Cookie clinic sin SameSite=None" }
+if ($SetCookie -notmatch "SameSite=Lax") { throw "Cookie clinic sin SameSite=Lax" }
 ```
 
 Fallback por navegador si el release exige validacion visual:
@@ -464,7 +464,7 @@ Start-Process "$FrontendUrl/login"
 
 En el navegador, iniciar sesion con la misma cuenta de clinica. Revisar en
 DevTools > Network que `POST /api/auth/login` responda 200, reciba `Set-Cookie`
-con `Secure` y `SameSite=None`, y que las llamadas posteriores usen cookies.
+con `Secure` y `SameSite=Lax`, y que las llamadas posteriores usen cookies.
 
 ## 7. Validaciones clinic autenticadas
 
@@ -626,7 +626,7 @@ Validacion en DevTools:
 2. Network: `POST /api/auth/login` debe responder 200.
 3. Response headers: `access-control-allow-origin` debe ser exactamente
    `$FrontendUrl`; `access-control-allow-credentials` debe ser `true`.
-4. Set-Cookie: debe incluir `Secure`, `SameSite=None`, `HttpOnly` y el nombre
+4. Set-Cookie: debe incluir `Secure`, `SameSite=Lax`, `HttpOnly` y el nombre
    de cookie clinic esperado.
 5. Application > Cookies: la cookie queda disponible para el dominio correcto.
 6. Ejecutar en Console, ajustando solo el backend publico:

@@ -72,10 +72,7 @@ test("ENV expone un contrato base consistente", () => {
   assert.equal(ENV.databaseUrl.length > 0, true);
 
   assert.equal(ENV.cookieSecure, ENV.isProduction);
-  assert.equal(
-    ENV.cookieSameSite,
-    ENV.isProduction ? "none" : "lax",
-  );
+  assert.equal(ENV.cookieSameSite, "lax");
 });
 
 test("ENV expone colecciones limpias y strings no vacíos donde corresponde", () => {

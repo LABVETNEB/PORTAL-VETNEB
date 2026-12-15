@@ -17,7 +17,12 @@ function createRepositoryStub(behavior: {
   error?: Error;
 }) {
   const createCalls: StubCreateInput[] = [];
-  const updateCalls: Array<{ id: number; clinicId: number; input: StubUpdateInput }> = [];
+  const updateCalls: Array<{
+    id: number;
+    clinicId: number;
+    routePlanId: number;
+    input: StubUpdateInput;
+  }> = [];
 
   const repository: LogisticsRouteStopsWriteRepository<
     StubRouteStop,
@@ -30,8 +35,8 @@ function createRepositoryStub(behavior: {
         ? Promise.reject(behavior.error)
         : Promise.resolve(behavior.created ?? null);
     },
-    updateClinicScopedRouteStop: (id, clinicId, input) => {
-      updateCalls.push({ id, clinicId, input });
+    updateClinicScopedRouteStop: (id, clinicId, routePlanId, input) => {
+      updateCalls.push({ id, clinicId, routePlanId, input });
       return behavior.error
         ? Promise.reject(behavior.error)
         : Promise.resolve(behavior.updated ?? null);
@@ -67,17 +72,18 @@ test("createRouteStop propaga null del puerto sin transformarlo", async () => {
   assert.equal(result, null);
 });
 
-test("updateRouteStop reenvía id, clinicId e input por identidad, delega una vez y devuelve por identidad", async () => {
+test("updateRouteStop reenvía id, clinicId, routePlanId e input por identidad, delega una vez y devuelve por identidad", async () => {
   const input: StubUpdateInput = { sequence: 3, status: "done" };
   const updated: StubRouteStop = { id: 5, routePlanId: 42, sequence: 3 };
   const { repository, updateCalls } = createRepositoryStub({ updated });
   const useCases = createRouteStopsWriteUseCases(repository);
 
-  const result = await useCases.updateRouteStop(5, 7, input);
+  const result = await useCases.updateRouteStop(5, 7, 42, input);
 
   assert.equal(updateCalls.length, 1);
   assert.equal(updateCalls[0].id, 5);
   assert.equal(updateCalls[0].clinicId, 7);
+  assert.equal(updateCalls[0].routePlanId, 42);
   assert.strictEqual(updateCalls[0].input, input);
   assert.strictEqual(result, updated);
 });
@@ -86,7 +92,7 @@ test("updateRouteStop propaga null del puerto sin transformarlo", async () => {
   const { repository } = createRepositoryStub({ updated: null });
   const useCases = createRouteStopsWriteUseCases(repository);
 
-  const result = await useCases.updateRouteStop(404, 7, {});
+  const result = await useCases.updateRouteStop(404, 7, 42, {});
 
   assert.equal(result, null);
 });
@@ -98,7 +104,7 @@ test("las escrituras de stop propagan el error original del puerto por identidad
 
   for (const invoke of [
     () => useCases.createRouteStop({ routePlanId: 42, clinicId: 7, fieldVisitId: 55 }),
-    () => useCases.updateRouteStop(5, 7, {}),
+    () => useCases.updateRouteStop(5, 7, 42, {}),
   ]) {
     let caught: unknown;
     await assert.rejects(invoke(), (error: unknown) => {

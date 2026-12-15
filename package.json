@@ -32,7 +32,7 @@
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "multer": "^2.4.0",
-    "nodemailer": "^10.6.2",
+    "nodemailer": "^10.6.4",
     "postgres": "^4.2.0",
     "zod": "^4.6.7"
   },
@@ -47,7 +47,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "17.15.0",
-    "js-yaml": "5.5.0",
+    "js-yaml": "5.5.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }

@@ -22,6 +22,7 @@ import {
   buildLoginRateLimitUnavailableResponse,
   applyLoginIdentifierCeiling,
   buildLoginRateLimitKey,
+  buildLoginSourceKey,
   buildMissingCredentialsLoginRateLimitKey,
   getLoginRateLimitKeyMetadata,
   LOGIN_RATE_LIMIT_EXPOSED_HEADERS,
@@ -29,6 +30,11 @@ import {
   LOGIN_RATE_LIMIT_UNAVAILABLE_RETRY_SECONDS,
   LOGIN_RATE_LIMIT_WINDOW_MS,
 } from "../lib/login-rate-limit.ts";
+import {
+  buildAdminDeviceCookie,
+  chargeAdminDeviceAttempt,
+  resolveAdminDevice,
+} from "../lib/admin-login-device.ts";
 import {
   createMemoryRateLimitStore,
   createPersistentRateLimitStore,
@@ -596,30 +602,56 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
       });
     }
 
+    const device = await resolveAdminDevice({
+      cookieHeader: request.headers.cookie,
+      findAdmin: () => deps.getAdminUserByUsername(username),
+      now: currentTime,
+    });
     const rateLimitKey = buildLoginRateLimitKey({
       surface: "admin",
       identifier: username,
       ipAddress: request.ip || null,
     });
+    let resetKeys = [
+      rateLimitKey,
+      buildLoginSourceKey({
+        identifier: username,
+        ipAddress: request.ip || null,
+      }),
+    ];
 
     let chargedEntry: RateLimitEntry;
 
     try {
-      chargedEntry = await consumeRateLimitAttempt(
-        loginRateLimitStore,
-        rateLimitKey,
-        { windowMs: loginRateLimitWindowMs, now: currentTime },
-      );
-      chargedEntry = await applyLoginIdentifierCeiling(
-        loginRateLimitStore,
-        chargedEntry,
-        {
-          identifier: username,
-          windowMs: loginRateLimitWindowMs,
-          now: currentTime,
-          maxAttempts: loginRateLimitMaxAttempts,
-        },
-      );
+      const trusted = device
+        ? await chargeAdminDeviceAttempt(loginRateLimitStore, device, {
+            windowMs: loginRateLimitWindowMs,
+            now: currentTime,
+            maxAttempts: loginRateLimitMaxAttempts,
+          })
+        : null;
+
+      if (trusted) {
+        chargedEntry = trusted.entry;
+        resetKeys = [trusted.deviceKey];
+      } else {
+        chargedEntry = await consumeRateLimitAttempt(
+          loginRateLimitStore,
+          rateLimitKey,
+          { windowMs: loginRateLimitWindowMs, now: currentTime },
+        );
+        chargedEntry = await applyLoginIdentifierCeiling(
+          loginRateLimitStore,
+          chargedEntry,
+          {
+            identifier: username,
+            ipAddress: request.ip || null,
+            windowMs: loginRateLimitWindowMs,
+            now: currentTime,
+            maxAttempts: loginRateLimitMaxAttempts,
+          },
+        );
+      }
     } catch (error) {
       logError("ADMIN_LOGIN_RATE_LIMIT_GET_FAILED", {
         requestId: request.id,
@@ -671,7 +703,9 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
     const markSuccess = async () => {
       if (loginRateLimitStore.delete) {
         try {
-          await loginRateLimitStore.delete(rateLimitKey);
+          for (const key of resetKeys) {
+            await loginRateLimitStore.delete(key);
+          }
         } catch (error) {
           logWarn("ADMIN_LOGIN_RATE_LIMIT_RESET_FAILED", {
             requestId: request.id,
@@ -752,7 +786,10 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
       },
     });
 
-    reply.header("set-cookie", buildAdminSessionCookie(token));
+    reply.header("set-cookie", [
+      buildAdminSessionCookie(token),
+      buildAdminDeviceCookie(admin, currentTime, device?.nonce),
+    ]);
     await markSuccess();
 
     return reply.code(200).send({
@@ -917,6 +954,12 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
       return sendPasswordChangeRejected(reply);
     }
 
+    // Se reconoce con la credencial vigente, antes de reemplazarla.
+    const device = await resolveAdminDevice({
+      cookieHeader: request.headers.cookie,
+      findAdmin: async () => adminUser,
+      now: currentTime,
+    });
     const newPasswordHash = await deps.hashPassword(request.body.newPassword);
 
     let revocation: { revokedSessionCount: number } | null;
@@ -957,6 +1000,18 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
         adminUserId: admin.id,
       },
     });
+
+    // El cambio invalida las cookies previas: este dispositivo conserva la suya.
+    if (device) {
+      reply.header(
+        "set-cookie",
+        buildAdminDeviceCookie(
+          { id: admin.id, passwordHash: newPasswordHash },
+          currentTime,
+          device.nonce,
+        ),
+      );
+    }
 
     await markSuccess();
 

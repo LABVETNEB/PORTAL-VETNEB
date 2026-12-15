@@ -390,11 +390,12 @@ export async function listAuditLog(filters: AuditListFilters) {
 export async function listParticularAuditLog(
   filters: AuditListFilters,
   particularTokenId: number,
+  clinicId: number,
 ) {
   const columnsPresent = await getAuditLogColumns();
   const scopedFilters: AuditListFilters = {
     ...filters,
-    clinicId: undefined,
+    clinicId,
     actorAdminUserId: undefined,
     actorClinicUserId: undefined,
     actorReportAccessTokenId: undefined,
@@ -403,13 +404,12 @@ export async function listParticularAuditLog(
   const { whereSql: baseWhereSql, values: baseValues } =
     buildAuditLogWhere(scopedFilters);
 
-  const scopePlaceholder = baseValues.length + 1;
-  const scopeClause =
-    `("actor_report_access_token_id" = $${scopePlaceholder} or "target_report_access_token_id" = $${scopePlaceholder + 1})`;
-  const whereSql = baseWhereSql
-    ? `${baseWhereSql} and ${scopeClause}`
-    : `where ${scopeClause}`;
-  const values = [...baseValues, particularTokenId, particularTokenId];
+  // Particular events carry their token id only in metadata; the report access
+  // token columns belong to a different id sequence.
+  const whereSql =
+    `${baseWhereSql} and "actor_type" = 'particular_token'` +
+    ` and "metadata"->>'particularTokenId' = $${baseValues.length + 1}`;
+  const values = [...baseValues, String(particularTokenId)];
 
   const selectAction = buildOptionalSelect(columnsPresent, "action", "null::text");
   const selectEntity = buildOptionalSelect(columnsPresent, "entity", "null::text");

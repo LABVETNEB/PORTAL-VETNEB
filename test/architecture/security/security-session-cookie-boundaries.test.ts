@@ -137,7 +137,7 @@ function assertCookieSerializationContract(files: readonly string[]) {
 
 // TEST-GLOBAL-04: expected policy fixed by this contract, never parsed from env.ts.
 const EXPECTED_SESSION_COOKIE_ENV_POLICY = {
-  production: { cookieSecure: true, cookieSameSite: "none" },
+  production: { cookieSecure: true, cookieSameSite: "lax" },
   development: { cookieSecure: false, cookieSameSite: "lax" },
   test: { cookieSecure: false, cookieSameSite: "lax" },
 } as const;
@@ -411,7 +411,7 @@ test("env keeps session cookie names separated and production policy secure", ()
   assertContains(envSource, "adminCookieName: ADMIN_SESSION_COOKIE_NAME", "admin cookie env");
   assertContains(envSource, "particularCookieName: resolveParticularSessionCookieName(", "particular cookie env");
   assertContains(envSource, 'cookieSecure: nodeEnv === "production"', "cookie secure env");
-  assertContains(envSource, 'cookieSameSite: (nodeEnv === "production" ? "none" : "lax")', "cookie sameSite env");
+  assertContains(envSource, 'cookieSameSite: "lax",', "cookie sameSite env");
   assert.deepEqual(evaluateSessionCookieEnvironmentPolicy(envSource), []);
 });
 
@@ -427,7 +427,7 @@ test("env session cookie policy evaluator is semantic, not textual", () => {
   );
   assert.deepEqual(
     evaluateSessionCookieEnvironmentPolicy(
-      replaceOnce(envSource, '(nodeEnv === "production" ? "none" : "lax")', '(nodeEnv !== "production" ? "lax" : "none")'),
+      replaceOnce(envSource, 'cookieSameSite: "lax",', 'cookieSameSite: (nodeEnv !== "production" ? "lax" : "lax"),'),
     ),
     [],
   );
@@ -436,7 +436,7 @@ test("env session cookie policy evaluator is semantic, not textual", () => {
 test("env session cookie policy mutations turn the evaluator red", () => {
   const envSource = readEnvSource();
   const secureLine = 'cookieSecure: nodeEnv === "production",';
-  const sameSiteTernary = '(nodeEnv === "production" ? "none" : "lax")';
+  const sameSiteLine = 'cookieSameSite: "lax",';
   const mutations = [
     {
       name: "secure disabled",
@@ -461,21 +461,21 @@ test("env session cookie policy mutations turn the evaluator red", () => {
       expected: ["env ENV.cookieSecure must be true when NODE_ENV=production, got false"],
     },
     {
-      name: "sameSite lax in production",
-      target: sameSiteTernary,
-      replacement: '(nodeEnv === "production" ? "lax" : "lax")',
-      expected: ['env ENV.cookieSameSite must be "none" when NODE_ENV=production, got "lax"'],
+      name: "sameSite none in production",
+      target: sameSiteLine,
+      replacement: 'cookieSameSite: (nodeEnv === "production" ? "none" : "lax"),',
+      expected: ['env ENV.cookieSameSite must be "lax" when NODE_ENV=production, got "none"'],
     },
     {
       name: "sameSite strict in production",
-      target: sameSiteTernary,
-      replacement: '(nodeEnv === "production" ? "strict" : "lax")',
-      expected: ['env ENV.cookieSameSite must be "none" when NODE_ENV=production, got "strict"'],
+      target: sameSiteLine,
+      replacement: 'cookieSameSite: (nodeEnv === "production" ? "strict" : "lax"),',
+      expected: ['env ENV.cookieSameSite must be "lax" when NODE_ENV=production, got "strict"'],
     },
     {
       name: "sameSite none outside production",
-      target: sameSiteTernary,
-      replacement: '(nodeEnv === "production" ? "none" : "none")',
+      target: sameSiteLine,
+      replacement: 'cookieSameSite: (nodeEnv === "production" ? "lax" : "none"),',
       expected: [
         'env ENV.cookieSameSite must be "lax" when NODE_ENV=development, got "none"',
         'env ENV.cookieSameSite must be "lax" when NODE_ENV=test, got "none"',
@@ -483,8 +483,8 @@ test("env session cookie policy mutations turn the evaluator red", () => {
     },
     {
       name: "sameSite strict outside production",
-      target: sameSiteTernary,
-      replacement: '(nodeEnv === "production" ? "none" : "strict")',
+      target: sameSiteLine,
+      replacement: 'cookieSameSite: (nodeEnv === "production" ? "lax" : "strict"),',
       expected: [
         'env ENV.cookieSameSite must be "lax" when NODE_ENV=development, got "strict"',
         'env ENV.cookieSameSite must be "lax" when NODE_ENV=test, got "strict"',
@@ -572,7 +572,7 @@ test("env session cookie policy evaluator fails closed on unevaluable structure"
   );
   assert.deepEqual(
     evaluateSessionCookieEnvironmentPolicy(
-      replaceOnce(envSource, '(nodeEnv === "production" ? "none" : "lax")', '(nodeEnv ? "none" : "lax")'),
+      replaceOnce(envSource, 'cookieSameSite: "lax",', 'cookieSameSite: (nodeEnv ? "none" : "lax"),'),
     ),
     ["env ENV.cookieSameSite expression is not evaluable"],
   );

@@ -310,15 +310,31 @@ PR-SEC-17 (validación de firma de contenido en `uploadReport` de `server/lib/su
 
 PR-SEC-11b (vencimiento y revocación explícitos del token de particular: `isParticularTokenExpired` en `server/lib/session-expiry.ts`, su uso en los cinco puntos de login y sesión viva de `server/routes`, y `expiresAt` al emitir y `revokedAt` al revocar en el repositorio de Particular Access) lleva `server/lib` de 36/6.113 a 36/6.128, `server/routes` de 38/22.373 a 38/22.384 y `server/features` de 20.048 a 20.054 (Particular Access 13/1.149 → 13/1.155). Total 250/52.345 → 250/52.377.
 
+PR-SEC-14 (`SameSite=Lax` único en `server/lib/env.ts`) lleva `server/lib` de 36/6.128 a 36/6.126; el resto no cambia. Total 250/52.377 → 250/52.375.
+
+PR-SEC-20-F1 (la auditoría de particular se acota por clínica: tipo y argumento `clinicId` en `server/routes/particular-audit.fastify.ts`) lleva `server/routes` de 38/22.384 a 38/22.387; el resto no cambia. Total 250/52.375 → 250/52.378.
+
+H-06 (el tope por identificador sólo cobra intentos que pasan el límite por IP, en `server/lib/login-rate-limit.ts`, y los tokens particulares usan un espacio de claves propio, en `server/routes/particular-auth.fastify.ts` y `server/routes/auth.fastify.ts`) lleva `server/lib` de 36/6.126 a 36/6.140 y `server/routes` de 38/22.387 a 38/22.398. Total 250/52.378 → 250/52.403.
+
+H-06 (contador por cuenta e IP común a las tres puertas de login y dispositivo administrativo conocido; módulo nuevo `server/lib/admin-login-device.ts`, cambios en `server/lib/login-rate-limit.ts` y en las rutas `auth`, `admin-auth` y `particular-auth`) lleva `server/lib` de 36/6.140 a 37/6.296 y `server/routes` de 38/22.398 a 38/22.471. Total 250/52.403 → 251/52.632.
+
+H-06-D2 (tope agregado de dispositivos, nonce estable, reemisión al cambiar la contraseña y camino estricto antes de probar otras cuentas) lleva `server/lib` de 6.296 a 6.338 y `server/routes` de 22.471 a 22.534. Total 251/52.632 → 251/52.737.
+
+H-06-D2 (sello de la cookie verificado antes de leer la base) lleva `server/lib` de 6.338 a 6.351. Total 251/52.737 → 251/52.750.
+
+Corrección de alcance intra-clínica en Logistics (la actualización de una parada exige el plan de la URL antes de escribir, y `createdById` de un plan se deriva de la sesión) lleva `server/features` de 20.054 a 20.058 (Logistics 46/4.238 → 46/4.242) y `server/routes` de 22.534 a 22.508. Total 251/52.750 → 251/52.728.
+
+PR-SEC-18 (aviso de arranque si el bucket de Storage existente no es privado, en `server/lib/supabase.ts`) lleva `server/lib` de 6.351 a 6.357. Total 251/52.728 → 251/52.734.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 163 | 20.054 |
-| `server/routes` | 38 | 22.384 |
-| `server/lib` | 36 | 6.128 |
+| `server/features` | 163 | 20.058 |
+| `server/routes` | 38 | 22.508 |
+| `server/lib` | 37 | 6.357 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.382 |
 | otros | 0 | 0 |
-| **Total `server`** | **250** | **52.377** |
+| **Total `server`** | **251** | **52.734** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -328,7 +344,7 @@ features.
 
 - Features: 10.
 - Rutas productivas `*.fastify.ts`: 37.
-- Módulos `server/lib` raíz: 26.
+- Módulos `server/lib` raíz: 27.
 - Módulos `server/lib/http`: 3.
 
 ## 8. Inventario y topología por feature
@@ -340,7 +356,7 @@ porque ésa es su topología proporcional documentada.
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
 | Clinics | 10 | 2.764 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
-| Logistics | 46 | 4.238 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
+| Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
 | Particular Access | 13 | 1.155 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
 | Public Professionals | 8 | 1.150 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |

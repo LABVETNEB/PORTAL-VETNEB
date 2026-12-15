@@ -64,6 +64,7 @@ export type ParticularAuditNativeRoutesOptions = {
   listParticularAuditLog?: (
     filters: AdminAuditListFilters,
     particularTokenId: number,
+    clinicId: number,
   ) => Promise<AuditListResult>;
   buildParticularAuditListFilters?: (
     query: Record<string, unknown>,
@@ -396,6 +397,7 @@ export const particularAuditNativeRoutes: FastifyPluginAsync<
     const result = await deps.listParticularAuditLog(
       exportFilters,
       particular.tokenId,
+      particular.clinicId,
     );
 
     if (result.total > PARTICULAR_AUDIT_CSV_EXPORT_MAX_ROWS) {
@@ -445,6 +447,7 @@ export const particularAuditNativeRoutes: FastifyPluginAsync<
     const result = await deps.listParticularAuditLog(
       filters,
       particular.tokenId,
+      particular.clinicId,
     );
 
     return reply.code(200).send({

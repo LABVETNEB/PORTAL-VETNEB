@@ -20,6 +20,7 @@ import {
   buildLoginRateLimitUnavailableResponse,
   applyLoginIdentifierCeiling,
   buildLoginRateLimitKey,
+  buildLoginSourceKey,
   buildMissingCredentialsLoginRateLimitKey,
   getLoginRateLimitKeyMetadata,
   LOGIN_RATE_LIMIT_EXPOSED_HEADERS,
@@ -716,6 +717,8 @@ export const particularAuthNativeRoutes: FastifyPluginAsync<
         chargedEntry,
         {
           identifier: providedToken,
+          ipAddress: request.ip || null,
+          credentialSpace: "particular_token",
           windowMs: loginRateLimitWindowMs,
           now: currentTime,
           maxAttempts: loginRateLimitMaxAttempts,
@@ -771,6 +774,13 @@ export const particularAuthNativeRoutes: FastifyPluginAsync<
       if (loginRateLimitStore.delete) {
         try {
           await loginRateLimitStore.delete(rateLimitKey);
+          await loginRateLimitStore.delete(
+            buildLoginSourceKey({
+              identifier: providedToken,
+              ipAddress: request.ip || null,
+              credentialSpace: "particular_token",
+            }),
+          );
         } catch (error) {
           logWarn("PARTICULAR_LOGIN_RATE_LIMIT_RESET_FAILED", {
             requestId: request.id,
