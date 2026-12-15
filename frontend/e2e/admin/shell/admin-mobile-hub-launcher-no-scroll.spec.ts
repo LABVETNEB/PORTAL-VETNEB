@@ -158,7 +158,7 @@ for (const viewport of [
       page.locator('[data-dashboard-navigation-rail="admin"], [data-dashboard-navigation-drawer="admin"]').filter({ visible: true }),
     ).toHaveCount(1);
     await expect(page.locator('[data-dashboard-navigation-item="home"]').filter({ visible: true })).toHaveCount(0);
-    await expect(page.locator('[data-dashboard-mobile-nav="admin"]').filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator('[data-dashboard-mobile-nav="admin"]')).toBeHidden();
     await expect(page.locator('[data-admin-mobile-hub-launcher="true"]')).toBeHidden();
     await expect(page.getByText("Seleccione un módulo para acceder a sus funciones.", { exact: true })).toBeHidden();
   });
