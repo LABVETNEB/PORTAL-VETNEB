@@ -205,7 +205,8 @@ function logReport(body: UnknownRecord): void {
   }
 }
 
-// Stops reading as soon as the limit is crossed: content-length may be absent.
+// Buffers up to the limit (content-length may be absent) and discards the rest.
+// Never cancel: Next's listener-fed request stream would still enqueue and throw.
 async function readBodyWithinLimit(req: Request): Promise<string | null> {
   if (!req.body) return "";
   const reader = req.body.getReader();
@@ -216,11 +217,12 @@ async function readBodyWithinLimit(req: Request): Promise<string | null> {
     if (done) break;
     total += value.byteLength;
     if (total > MAX_BODY_BYTES) {
-      await reader.cancel().catch(() => undefined);
-      return null;
+      chunks.length = 0;
+    } else {
+      chunks.push(value);
     }
-    chunks.push(value);
   }
+  if (total > MAX_BODY_BYTES) return null;
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
