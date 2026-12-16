@@ -31,7 +31,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
     [
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
-      "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     ],
   ],
@@ -40,7 +40,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
     [
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
-      "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     ],
   ],
@@ -49,7 +49,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
     [
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
-      "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     ],
@@ -58,7 +58,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
     ".github/workflows/pr-governance.yml",
     [
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-      "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
     ],
   ],
   [
@@ -67,7 +67,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
-      "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
     ],
   ],
@@ -75,7 +75,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
     ".github/workflows/visual-regression-manual.yml",
     [
       "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-      "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
       "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
@@ -93,12 +93,12 @@ const mutableActionReferences = [
 
 const canonicalWorkflowDigests = new Map<string, string>([
   [".github/workflows/app-version-force-update.yml", "25c69fb58364b709395f0ee920560845a83941eeb86efdd759a69af5f880d701"],
-  [".github/workflows/backend-ci.yml", "8b164a86a82a5661dc5fa6de6e35a255881afe836e2490de23cbf88fa6178d04"],
-  [".github/workflows/e2e-completeness.yml", "0d1713619d3ac59dd8f686a7ce66a702326116ebb0e903fe1bbf977a4e7d97d1"],
-  [".github/workflows/frontend-ci.yml", "102a97a4fefa6942766907b73608165d2071b2ce418b29cdb833ccc682f82e33"],
-  [".github/workflows/pr-governance.yml", "461c358ea8e6db8393f77ec3f68401083e58b24352a4fb211d1e937bff6a7531"],
-  [".github/workflows/qga-governance.yml", "121b96212d8dc517aa26f41acae4c3855bea1d39f88cb451f6cac1c8f78732a5"],
-  [".github/workflows/visual-regression-manual.yml", "ea13acfeb13786cb52109288fe4807116dc0982ff9dc104ee3694f6c5c4010a6"],
+  [".github/workflows/backend-ci.yml", "dcbe9a8dbd7cca2f5bf4273c018654c336148ba9d140d9b41e75acf0dd1c2453"],
+  [".github/workflows/e2e-completeness.yml", "465f83e3a0b6bfcc8599220a34ed9f111ae61b5a67e2dc6107003957b25986b4"],
+  [".github/workflows/frontend-ci.yml", "173be9d9e4918c7f5b170992dd965baae9ca3d114dc1bf79275432993d3bb9f8"],
+  [".github/workflows/pr-governance.yml", "a4753f1cf844e980b88a8404eafc4b201d9d1011c26ac70c7682008aaf72c3ef"],
+  [".github/workflows/qga-governance.yml", "51ed271ed3ab093d073bad0076e2197465230c283df453175f7eeb405be9e7dc"],
+  [".github/workflows/visual-regression-manual.yml", "b0d181046a845fd3920d7dc7180f3db3ed41417e6202cfb8439a199dd267a3bb"],
 ]);
 
 function workflowDigest(source: string): string {
