@@ -319,22 +319,38 @@ test("POST returns 413 when actual body length > 16 KB", async () => {
   assert.equal(res.status, 413);
 });
 
-test("POST stops reading a body without content-length once it exceeds 16 KB", async () => {
-  let pulled = 0;
+test("POST answers 413 before the body ends and discards the rest without cancelling", async () => {
+  // Models a listener-fed request stream: chunks keep arriving after the limit.
+  let sent = 0;
   let cancelled = false;
-  const body = new ReadableStream<Uint8Array>(
-    {
-      pull(controller) {
-        pulled += 1;
-        controller.enqueue(new Uint8Array(4 * 1024));
-        if (pulled === 64) controller.close();
-      },
-      cancel() {
-        cancelled = true;
-      },
+  let enqueueError: unknown = null;
+  let finish: () => void = () => {};
+  const sourceDone = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const push = () => {
+        try {
+          if (sent === 16) {
+            controller.close();
+            finish();
+            return;
+          }
+          sent += 1;
+          controller.enqueue(new Uint8Array(4 * 1024));
+          setImmediate(push);
+        } catch (error) {
+          enqueueError = error;
+          finish();
+        }
+      };
+      setImmediate(push);
     },
-    { highWaterMark: 0 },
-  );
+    cancel() {
+      cancelled = true;
+    },
+  });
 
   const res = await POST(
     new Request("http://localhost/api/security/csp-report", {
@@ -344,10 +360,14 @@ test("POST stops reading a body without content-length once it exceeds 16 KB", a
       duplex: "half",
     } as RequestInit),
   );
+  const sentAtResponse = sent;
+  await sourceDone;
 
   assert.equal(res.status, 413);
-  assert.equal(cancelled, true);
-  assert.equal(pulled, 5);
+  assert.ok(sentAtResponse < 16, `answered after ${sentAtResponse} chunks`);
+  assert.equal(enqueueError, null);
+  assert.equal(cancelled, false);
+  assert.equal(sent, 16);
 });
 
 test("POST measures the actual body limit in UTF-8 bytes", async () => {
