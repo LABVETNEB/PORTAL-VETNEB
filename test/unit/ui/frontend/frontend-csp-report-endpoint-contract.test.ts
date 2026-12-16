@@ -319,6 +319,37 @@ test("POST returns 413 when actual body length > 16 KB", async () => {
   assert.equal(res.status, 413);
 });
 
+test("POST stops reading a body without content-length once it exceeds 16 KB", async () => {
+  let pulled = 0;
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new Uint8Array(4 * 1024));
+        if (pulled === 64) controller.close();
+      },
+      cancel() {
+        cancelled = true;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+
+  const res = await POST(
+    new Request("http://localhost/api/security/csp-report", {
+      method: "POST",
+      headers: { "content-type": "application/csp-report" },
+      body,
+      duplex: "half",
+    } as RequestInit),
+  );
+
+  assert.equal(res.status, 413);
+  assert.equal(cancelled, true);
+  assert.equal(pulled, 5);
+});
+
 test("POST measures the actual body limit in UTF-8 bytes", async () => {
   const big = JSON.stringify({ "csp-report": { x: "á".repeat(9 * 1024) } });
   assert.ok(big.length < 16 * 1024);

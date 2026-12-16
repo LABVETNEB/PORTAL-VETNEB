@@ -205,6 +205,25 @@ function logReport(body: UnknownRecord): void {
   }
 }
 
+// Stops reading as soon as the limit is crossed: content-length may be absent.
+async function readBodyWithinLimit(req: Request): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
 export async function POST(req: Request): Promise<Response> {
   const baseType = extractBaseContentType(req.headers.get("content-type"));
   if (!ACCEPTED_CONTENT_TYPES.has(baseType)) {
@@ -219,15 +238,15 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
-  let raw: string;
+  let raw: string | null;
   try {
-    raw = await req.text();
+    raw = await readBodyWithinLimit(req);
   } catch {
     // Unreadable body: swallow silently (avoid leaking parser internals).
     return new Response(null, { status: 204 });
   }
 
-  if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) {
+  if (raw === null) {
     return new Response(null, { status: 413 });
   }
 
