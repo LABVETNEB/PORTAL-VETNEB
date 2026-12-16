@@ -205,7 +205,15 @@ function logReport(body: UnknownRecord): void {
   }
 }
 
-// Buffers up to the limit (content-length may be absent) and discards the rest.
+type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
+
+async function discardRemaining(reader: BodyReader): Promise<void> {
+  while (!(await reader.read()).done) {
+    // Dropped on purpose.
+  }
+}
+
+// Stops at the limit (content-length may be absent) so 413 is not held back.
 // Never cancel: Next's listener-fed request stream would still enqueue and throw.
 async function readBodyWithinLimit(req: Request): Promise<string | null> {
   if (!req.body) return "";
@@ -217,12 +225,11 @@ async function readBodyWithinLimit(req: Request): Promise<string | null> {
     if (done) break;
     total += value.byteLength;
     if (total > MAX_BODY_BYTES) {
-      chunks.length = 0;
-    } else {
-      chunks.push(value);
+      void discardRemaining(reader).catch(() => undefined);
+      return null;
     }
+    chunks.push(value);
   }
-  if (total > MAX_BODY_BYTES) return null;
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
 

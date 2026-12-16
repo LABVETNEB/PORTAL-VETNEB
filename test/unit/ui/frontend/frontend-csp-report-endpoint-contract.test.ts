@@ -319,7 +319,7 @@ test("POST returns 413 when actual body length > 16 KB", async () => {
   assert.equal(res.status, 413);
 });
 
-test("POST discards the rest of an oversized body without cancelling its source", async () => {
+test("POST answers 413 before the body ends and discards the rest without cancelling", async () => {
   // Models a listener-fed request stream: chunks keep arriving after the limit.
   let sent = 0;
   let cancelled = false;
@@ -360,9 +360,11 @@ test("POST discards the rest of an oversized body without cancelling its source"
       duplex: "half",
     } as RequestInit),
   );
+  const sentAtResponse = sent;
   await sourceDone;
 
   assert.equal(res.status, 413);
+  assert.ok(sentAtResponse < 16, `answered after ${sentAtResponse} chunks`);
   assert.equal(enqueueError, null);
   assert.equal(cancelled, false);
   assert.equal(sent, 16);
