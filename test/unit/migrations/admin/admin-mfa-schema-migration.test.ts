@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { readSourceFile } from "../../../helpers/tracked-source-files.ts";
 
@@ -31,7 +30,6 @@ function sqlStatements(source: string) {
 }
 
 test("0033 es aditiva: sin DROP, DELETE, UPDATE ni cambios de tipo sobre datos existentes", () => {
-  assert.ok(existsSync(migrationPath), "falta 0033_admin_mfa_schema.sql");
   const sql = sqlStatements(readText(migrationPath));
 
   assert.doesNotMatch(sql, /\bDROP\b/i);
