@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -537,6 +538,64 @@ export const activeSessions = pgTable(
   }),
 );
 
+export const ADMIN_AUTH_CHALLENGE_PURPOSES = [
+  "login",
+  "register",
+  "step_up",
+  "recovery",
+  "operator_enrollment",
+] as const;
+export type AdminAuthChallengePurpose =
+  (typeof ADMIN_AUTH_CHALLENGE_PURPOSES)[number];
+
+export const adminMfaCredentials = pgTable(
+  "admin_mfa_credentials",
+  {
+    id: serial("id").primaryKey(),
+    adminUserId: integer("admin_user_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    credentialId: text("credential_id").notNull().unique(),
+    publicKey: text("public_key").notNull(),
+    signCount: bigint("sign_count", { mode: "number" }).default(0).notNull(),
+    transports: varchar("transports", { length: 120 }),
+    backupEligible: boolean("backup_eligible").default(false).notNull(),
+    backupState: boolean("backup_state").default(false).notNull(),
+    label: varchar("label", { length: 100 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    lastUsedAt: timestamp("last_used_at", { mode: "date" }),
+    revokedAt: timestamp("revoked_at", { mode: "date" }),
+  },
+  (table) => ({
+    adminUserIdIdx: index("admin_mfa_credentials_admin_user_id_idx").on(
+      table.adminUserId,
+    ),
+    signCountCheck: check(
+      "admin_mfa_credentials_sign_count_check",
+      sql`${table.signCount} >= 0 AND ${table.signCount} <= 4294967295`,
+    ),
+  }),
+);
+
+export const adminMfaRecoveryCodes = pgTable(
+  "admin_mfa_recovery_codes",
+  {
+    id: serial("id").primaryKey(),
+    adminUserId: integer("admin_user_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    codeDigest: varchar("code_digest", { length: 64 }).notNull().unique(),
+    batchId: uuid("batch_id").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    usedAt: timestamp("used_at", { mode: "date" }),
+  },
+  (table) => ({
+    adminUserIdIdx: index("admin_mfa_recovery_codes_admin_user_id_idx").on(
+      table.adminUserId,
+    ),
+  }),
+);
+
 export const adminSessions = pgTable(
   "admin_sessions",
   {
@@ -547,12 +606,56 @@ export const adminSessions = pgTable(
     tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
     lastAccess: timestamp("last_access", { mode: "date" }),
     expiresAt: timestamp("expires_at", { mode: "date" }),
+    mfaVerifiedAt: timestamp("mfa_verified_at", { mode: "date" }),
+    mfaCredentialId: integer("mfa_credential_id").references(
+      () => adminMfaCredentials.id,
+      { onDelete: "set null" },
+    ),
+    stepUpAt: timestamp("step_up_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   },
   (table) => ({
     tokenHashIdx: index("admin_sessions_token_hash_idx").on(table.tokenHash),
     adminUserIdIdx: index("admin_sessions_admin_user_id_idx").on(
       table.adminUserId,
+    ),
+  }),
+);
+
+export const adminAuthChallenges = pgTable(
+  "admin_auth_challenges",
+  {
+    id: serial("id").primaryKey(),
+    tokenDigest: varchar("token_digest", { length: 64 }).notNull().unique(),
+    adminUserId: integer("admin_user_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    purpose: varchar("purpose", { length: 24 })
+      .$type<AdminAuthChallengePurpose>()
+      .notNull(),
+    challenge: text("challenge").notNull(),
+    sessionId: integer("session_id").references(() => adminSessions.id, {
+      onDelete: "cascade",
+    }),
+    attempts: integer("attempts").default(0).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+    consumedAt: timestamp("consumed_at", { mode: "date" }),
+  },
+  (table) => ({
+    adminUserIdIdx: index("admin_auth_challenges_admin_user_id_idx").on(
+      table.adminUserId,
+    ),
+    expiresAtIdx: index("admin_auth_challenges_expires_at_idx").on(
+      table.expiresAt,
+    ),
+    purposeCheck: check(
+      "admin_auth_challenges_purpose_check",
+      sql`${table.purpose} IN ('login', 'register', 'step_up', 'recovery', 'operator_enrollment')`,
+    ),
+    attemptsCheck: check(
+      "admin_auth_challenges_attempts_check",
+      sql`${table.attempts} >= 0`,
     ),
   }),
 );
@@ -1195,6 +1298,12 @@ export type NewActiveSession = InferInsertModel<typeof activeSessions>;
 
 export type AdminSession = InferSelectModel<typeof adminSessions>;
 export type NewAdminSession = InferInsertModel<typeof adminSessions>;
+export type AdminMfaCredential = InferSelectModel<typeof adminMfaCredentials>;
+export type NewAdminMfaCredential = InferInsertModel<typeof adminMfaCredentials>;
+export type AdminMfaRecoveryCode = InferSelectModel<typeof adminMfaRecoveryCodes>;
+export type NewAdminMfaRecoveryCode = InferInsertModel<typeof adminMfaRecoveryCodes>;
+export type AdminAuthChallenge = InferSelectModel<typeof adminAuthChallenges>;
+export type NewAdminAuthChallenge = InferInsertModel<typeof adminAuthChallenges>;
 
 export type ParticularToken = InferSelectModel<typeof particularTokens>;
 export type NewParticularToken = InferInsertModel<typeof particularTokens>;
