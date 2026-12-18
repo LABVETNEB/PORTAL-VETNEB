@@ -207,7 +207,7 @@ archivos del PR fusionado, sin releer el código.
 | Confianza en MIME declarado | SEC-15 | Cerrado: `supabase.ts` rechaza con 400 si `detectDocumentMime` no coincide con el MIME declarado (#2044) | código |
 | `/` y `/health` | SEC-16 | Cerrado: `GET /` responde sólo `success` y `service`; `/health` y `/api/health` sólo `success` y `status` (allowlist, #2027). El detalle (`checks`, `uptimeSeconds`, latencia) vive en `/api/admin/system/health`, que autentica admin. Las sondas públicas siguen revelando si la app está degradada; no es un hallazgo | código |
 | Sesión sin vencimiento / inactividad | SEC-14 / SEC-13 | `expiresAt` nulo ⇒ expirada (`session-expiry.ts`); tope de `SESSION_TTL_HOURS` e inactividad admin (#2000) | código |
-| MFA y estado «deshabilitado» | SEC-13 | **Parcial.** Hecho: tope de `SESSION_TTL_HOURS`, timeout de inactividad admin (`ADMIN_SESSION_IDLE_TIMEOUT_MINUTES`), expiración nula ⇒ inválida (#2000) y el bloqueo distribuido del admin (H-06, #2061; era la D12). **No existe**: MFA (sin `server/features/admin-mfa/`, sin referencias a TOTP/MFA en `server/` ni en `drizzle/schema.ts`) ni estado «deshabilitado» en `admin_users`, `clinic_users` ni `clinics`. El ADR PR-SEC-19 está *Proposed*; D1–D11 siguen sin decidir (la recomendación de D7 es sesión admin de 8 h) | código + ADR |
+| MFA y estado «deshabilitado» | SEC-13 | **Parcial.** Hecho: tope de `SESSION_TTL_HOURS`, timeout de inactividad admin (`ADMIN_SESSION_IDLE_TIMEOUT_MINUTES`), expiración nula ⇒ inválida (#2000) y el bloqueo distribuido del admin (H-06, #2061; era la D12). Base de datos de MFA declarada por PR-SEC-19b (#2080, migración 0033; ver §11.3). **No existe**: integración de MFA en runtime (sin `server/features/admin-mfa/`; `server/` y `frontend/src/` no referencian las tablas ni las columnas MFA) ni estado «deshabilitado» en `admin_users`, `clinic_users` ni `clinics`. El ADR PR-SEC-19 está *Proposed*; según PR-SEC-19b, D1–D3 se decidieron para esa fase y faltan D7–D11 (la recomendación de D7 es sesión admin de 8 h) | código + ADR (releído en `74fb4f7a`) |
 
 ### 11.1. Pendientes del experimento Drive
 
@@ -224,3 +224,37 @@ y requieren delegación R3.
 | Lectura estática de código y `git log` | PASSED (sólo lectura) |
 | Tests, `pnpm audit`, E2E | NOT_RUN (docs-only) |
 | Evidencia runtime de staging/producción | BLOCKED (sin delegación R3) |
+
+### 11.3. SEC-13 tras PR #2080 y control operativo de despliegue
+
+Actualiza sólo la fila SEC-13 de §11, contra `main@74fb4f7a`. El resto de la tabla conserva su
+contraste contra `a59e98ad`.
+
+[PR #2080](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2080) (PR-SEC-19b, fusionado el
+2026-12-17 como `9402cc3f`;
+[documento de implementación](../implementation/PR-SEC-19b-admin-mfa-schema.md)) agregó en
+`drizzle/schema.ts` y en la
+[migración 0033](../../drizzle/migrations/0033_admin_mfa_schema.sql):
+
+- tablas `admin_mfa_credentials`, `admin_mfa_recovery_codes` y `admin_auth_challenges`;
+- columnas `mfa_verified_at`, `mfa_credential_id` y `step_up_at` en `admin_sessions`.
+
+**SEC-13 sigue Parcial:** es sólo schema; ningún flujo pide ni verifica un segundo factor.
+
+**Aplicación de 0033.** El PR no aplicó la migración, y su documento declara que no se ejecutó contra
+ninguna base. Nico informó después una aplicación manual en Supabase. No tiene acta versionada ni se
+verificó para esta actualización: no constituye evidencia productiva ni dice nada sobre otras bases
+(`AGENTS.md` §17).
+
+**Control operativo nuevo: orden entre migración y despliegue.** No es un hallazgo `V-xx` ni `SEC-xx`
+ni modifica ninguna clasificación. Origen informado por Nico, sin acta versionada: al fusionar #2080,
+Render desplegó sin migrar y el login admin falló, porque las consultas a `admin_sessions` incluyen
+las columnas nuevas. Regla: aplicar los cambios aditivos de schema antes de fusionar. Una verificación
+automática en el build está en preparación y **no está en `main` ni activada en Render**; mientras
+tanto el control es manual.
+
+| Control | Estado |
+|---|---|
+| Lectura estática de código y metadatos del PR #2080 | PASSED (sólo lectura) |
+| Tests, `pnpm audit`, E2E | NOT_RUN (docs-only) |
+| Verificación de la migración 0033 en bases reales | NOT_RUN |
