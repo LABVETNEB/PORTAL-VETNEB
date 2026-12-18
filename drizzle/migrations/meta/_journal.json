@@ -232,6 +232,13 @@
                         "when":  1777136400000,
                         "tag":  "0032_particular_tokens_expiry_revocation",
                         "breakpoints":  true
+                    },
+                    {
+                        "idx":  33,
+                        "version":  "7",
+                        "when":  1777140000000,
+                        "tag":  "0033_admin_mfa_schema",
+                        "breakpoints":  true
                     }
                 ]
 }
