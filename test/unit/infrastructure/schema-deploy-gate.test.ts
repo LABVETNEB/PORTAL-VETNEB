@@ -6,6 +6,7 @@ import {
   collectExpectedColumns,
   findMissingColumns,
   runSchemaGate,
+  TABLE_RELKINDS,
   type SchemaColumn,
   type SchemaGateDeps,
 } from "../../../scripts/db/verify-deployed-schema.ts";
@@ -114,4 +115,8 @@ test("GATE-10: an empty schema does not pass as compatible", async () => {
   const { code } = await run({ expected: [] });
 
   assert.equal(code, 1);
+});
+
+test("GATE-11: views and foreign relations do not count as tables", () => {
+  assert.deepEqual(TABLE_RELKINDS, ["r", "p"]);
 });

@@ -16,6 +16,7 @@ la base (`pg_catalog`). Solo lee. Usa la misma URL que el backend: `SUPABASE_DB_
 | `enforce` | el build falla; Render mantiene el deploy anterior |
 | otro valor | el build falla |
 
+Solo cuentan tablas (también particionadas): una vista con el mismo nombre se informa como faltante.
 No cubre tipos, constraints, índices, RLS ni grants. No detecta cambios hechos en la base después del build.
 
 ## Activación (manual, por servicio)
@@ -33,11 +34,13 @@ El control no hace nada hasta que se agrega al build command en Render:
 
 ## Proceso para cambios de schema
 
-1. Cambios aditivos: aplicar el SQL en cada base **antes** de fusionar. Las tablas nuevas se crean con RLS
+1. Antes de aplicar SQL en una base real: documentar el rollback y probarlo en un entorno sin datos reales
+   (`AGENTS.md` §14). Sin rollback probado, no se aplica.
+2. Cambios aditivos: aplicar el SQL en cada base **antes** de fusionar. Las tablas nuevas se crean con RLS
    activa.
-2. Borrados y renombres: desplegar primero el código que ya no los usa y borrar después. El gate no cubre
+3. Borrados y renombres: desplegar primero el código que ya no los usa y borrar después. El gate no cubre
    este caso.
-3. No ejecutar `db:migrate` contra producción: su historial Drizzle está desalineado.
+4. No ejecutar `db:migrate` contra producción: su historial Drizzle está desalineado.
 
 Aplicar SQL en una base real es una operación R3 (`AGENTS.md` §3.1) y requiere autorización específica.
 

@@ -10,6 +10,8 @@ import * as schema from "../../drizzle/schema.ts";
 
 const QUERY_TIMEOUT_MS = 20_000;
 const LOG_PREFIX = "[schema-gate]";
+// Ordinary and partitioned tables: a view cannot stand in for a table.
+export const TABLE_RELKINDS = ["r", "p"];
 
 export type SchemaColumn = { schema: string; table: string; column: string };
 export type SchemaCheckMode = "report" | "enforce";
@@ -133,7 +135,7 @@ async function readCatalogColumns(
       join pg_catalog.pg_class c on c.oid = a.attrelid
       join pg_catalog.pg_namespace n on n.oid = c.relnamespace
       where n.nspname in ${sql(schemas)}
-        and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and c.relkind in ${sql(TABLE_RELKINDS)}
         and a.attnum > 0
         and not a.attisdropped
     `;
