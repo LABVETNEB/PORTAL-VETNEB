@@ -168,18 +168,20 @@ function memoryRepository() {
       credentials.find((item) => item.id === input.id)!.signCount =
         input.signCount;
     },
-    async countChallengesSince(adminUserId, since) {
-      return challenges.filter(
-        (item) => item.adminUserId === adminUserId && item.createdAt >= since,
-      ).length;
-    },
-    async createChallenge(challenge) {
+    async createChallengeWithinLimit(challenge, limit) {
+      const recent = challenges.filter(
+        (item) =>
+          item.adminUserId === challenge.adminUserId &&
+          item.createdAt >= limit.since,
+      );
+      if (recent.length >= limit.max) return false;
       challenges.push({
         ...challenge,
         id: challenges.length + 1,
         attempts: 0,
         consumedAt: null,
       });
+      return true;
     },
     async findLiveChallenge(input) {
       return (
@@ -456,4 +458,19 @@ test("el segundo factor por HTTP crea la sesión marcada como verificada", async
   assert.deepEqual(sessions[0].mfaVerifiedAt, new Date(now));
   assert.equal(sessions[0].mfaCredentialId, 1);
   await app.close();
+});
+
+test("logins simultáneos no superan el cupo de desafíos", async () => {
+  const now = Date.now();
+  const { service } = await enrolled(now);
+
+  const starts = await Promise.all(
+    Array.from({ length: 15 }, () => service.startLogin(ADMIN.id, now)),
+  );
+
+  // El enrolamiento ya consumió un lugar de la ventana.
+  assert.deepEqual(
+    starts.map((start) => start.status).sort(),
+    [...Array(9).fill("challenge"), ...Array(6).fill("limited")],
+  );
 });

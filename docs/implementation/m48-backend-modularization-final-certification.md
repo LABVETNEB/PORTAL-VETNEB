@@ -326,17 +326,17 @@ Corrección de alcance intra-clínica en Logistics (la actualización de una par
 
 PR-SEC-18 (aviso de arranque si el bucket de Storage existente no es privado, en `server/lib/supabase.ts`) lleva `server/lib` de 6.351 a 6.357. Total 251/52.728 → 251/52.734.
 
-PR-SEC-19c-2 (MFA admin: feature nueva `server/features/admin-mfa`, ruta `server/routes/admin-mfa.fastify.ts`, helper `server/lib/admin-mfa-cookie.ts`, paso de segundo factor en los logins `auth` y `admin-auth`, variables WebAuthn en `server/lib/env.ts`) lleva `server/features` de 163/20.058 a 166/20.567, `server/routes` de 38/22.508 a 39/23.090, `server/lib` de 37/6.357 a 38/6.401 y la raíz `server/*.ts` de 10/3.382 a 10/3.396. Total 251/52.734 → 256/53.883.
+PR-SEC-19c-2 (MFA admin: feature nueva `server/features/admin-mfa`, ruta `server/routes/admin-mfa.fastify.ts`, helper `server/lib/admin-mfa-cookie.ts`, paso de segundo factor en los logins `auth` y `admin-auth`, variables WebAuthn en `server/lib/env.ts`) lleva `server/features` de 163/20.058 a 166/20.580, `server/routes` de 38/22.508 a 39/23.090, `server/lib` de 37/6.357 a 38/6.401 y la raíz `server/*.ts` de 10/3.382 a 10/3.396. Total 251/52.734 → 256/53.896.
 
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 166 | 20.567 |
+| `server/features` | 166 | 20.580 |
 | `server/routes` | 39 | 23.090 |
 | `server/lib` | 38 | 6.401 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.396 |
 | otros | 0 | 0 |
-| **Total `server`** | **256** | **53.883** |
+| **Total `server`** | **256** | **53.896** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -356,7 +356,7 @@ porque ésa es su topología proporcional documentada.
 
 | Feature | Archivos | LOC | Capas/directorios reales | Barrel raíz | Entrantes | Salientes | Closeout |
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
-| Admin MFA | 3 | 509 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
+| Admin MFA | 3 | 522 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
 | Clinics | 10 | 2.764 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |

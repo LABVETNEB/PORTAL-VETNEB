@@ -53,16 +53,19 @@ export type AdminMfaRepository = {
     backupState: boolean;
     usedAt: Date;
   }): Promise<void>;
-  countChallengesSince(adminUserId: number, since: Date): Promise<number>;
-  createChallenge(challenge: {
-    tokenDigest: string;
-    adminUserId: number;
-    purpose: ChallengePurpose;
-    challenge: string;
-    sessionId: number | null;
-    createdAt: Date;
-    expiresAt: Date;
-  }): Promise<void>;
+  // Cuenta e inserta como una sola operación; false si el cupo está agotado.
+  createChallengeWithinLimit(
+    challenge: {
+      tokenDigest: string;
+      adminUserId: number;
+      purpose: ChallengePurpose;
+      challenge: string;
+      sessionId: number | null;
+      createdAt: Date;
+      expiresAt: Date;
+    },
+    limit: { since: Date; max: number },
+  ): Promise<boolean>;
   findLiveChallenge(input: {
     tokenDigest: string;
     purpose: ChallengePurpose;
@@ -111,29 +114,26 @@ export function createAdminMfaService(deps: {
     sessionId: number | null;
     now: number;
   }): Promise<{ token: string; challenge: string } | null> {
-    const recent = await repository.countChallengesSince(
-      input.adminUserId,
-      new Date(input.now - ADMIN_MFA_CHALLENGE_WINDOW_MS),
-    );
-
-    if (recent >= ADMIN_MFA_MAX_CHALLENGES_PER_WINDOW) {
-      return null;
-    }
-
     const token = randomBytes(32).toString("base64url");
     const challenge = randomBytes(32).toString("base64url");
 
-    await repository.createChallenge({
-      tokenDigest: digest(token),
-      adminUserId: input.adminUserId,
-      purpose: input.purpose,
-      challenge,
-      sessionId: input.sessionId,
-      createdAt: new Date(input.now),
-      expiresAt: new Date(input.now + ADMIN_MFA_CHALLENGE_TTL_MS),
-    });
+    const created = await repository.createChallengeWithinLimit(
+      {
+        tokenDigest: digest(token),
+        adminUserId: input.adminUserId,
+        purpose: input.purpose,
+        challenge,
+        sessionId: input.sessionId,
+        createdAt: new Date(input.now),
+        expiresAt: new Date(input.now + ADMIN_MFA_CHALLENGE_TTL_MS),
+      },
+      {
+        since: new Date(input.now - ADMIN_MFA_CHALLENGE_WINDOW_MS),
+        max: ADMIN_MFA_MAX_CHALLENGES_PER_WINDOW,
+      },
+    );
 
-    return { token, challenge };
+    return created ? { token, challenge } : null;
   }
 
   function findChallenge(token: string, purpose: ChallengePurpose, now: number) {

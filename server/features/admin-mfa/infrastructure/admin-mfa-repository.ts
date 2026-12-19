@@ -4,6 +4,7 @@ import { db } from "../../../db.ts";
 import {
   adminAuthChallenges,
   adminMfaCredentials,
+  adminUsers,
 } from "../../../../drizzle/schema.ts";
 import type { AdminMfaRepository } from "../application/admin-mfa-service.ts";
 
@@ -50,22 +51,34 @@ export const adminMfaRepository: AdminMfaRepository = {
       .where(eq(adminMfaCredentials.id, input.id));
   },
 
-  async countChallengesSince(adminUserId, since) {
-    const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(adminAuthChallenges)
-      .where(
-        and(
-          eq(adminAuthChallenges.adminUserId, adminUserId),
-          gte(adminAuthChallenges.createdAt, since),
-        ),
-      );
+  // El bloqueo de la fila del admin serializa conteo e inserción: sin él, dos
+  // logins simultáneos leen el mismo total y superan el cupo.
+  async createChallengeWithinLimit(challenge, limit) {
+    return db.transaction(async (tx) => {
+      await tx
+        .select({ id: adminUsers.id })
+        .from(adminUsers)
+        .where(eq(adminUsers.id, challenge.adminUserId))
+        .for("no key update");
 
-    return rows[0]?.count ?? 0;
-  },
+      const rows = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(adminAuthChallenges)
+        .where(
+          and(
+            eq(adminAuthChallenges.adminUserId, challenge.adminUserId),
+            gte(adminAuthChallenges.createdAt, limit.since),
+          ),
+        );
 
-  async createChallenge(challenge) {
-    await db.insert(adminAuthChallenges).values(challenge);
+      if ((rows[0]?.count ?? 0) >= limit.max) {
+        return false;
+      }
+
+      await tx.insert(adminAuthChallenges).values(challenge);
+
+      return true;
+    });
   },
 
   async findLiveChallenge(input) {
