@@ -24,6 +24,7 @@ const programAuditFile =
   "docs/audit/backend-enterprise-modularization-program-audit.md";
 
 const expectedFeatures = [
+  "admin-mfa",
   "clinics",
   "global-search",
   "logistics",
@@ -37,6 +38,7 @@ const expectedFeatures = [
 ] as const;
 
 const expectedMatrix: Record<string, string[]> = {
+  "admin-mfa": [],
   clinics: ["public-professionals"],
   "global-search": [],
   logistics: [],
@@ -598,7 +600,7 @@ test("M45 auto-descubre el inventario canónico de features", () => {
   // +1 (GLOBAL-SEARCH-QUERY-ENGINE): global-search/domain/global-search-query.ts.
   // +1 (SEC-09): reports/composition/report-upload-persistence-composition.ts.
   // +1 (SEC-09): particular-access/infrastructure/particular-access-transactional-repository.ts.
-  assert.equal(census.sourceFileCount, 163);
+  assert.equal(census.sourceFileCount, 166);
 });
 
 test("M45 resuelve todos los imports relativos de features", () => {

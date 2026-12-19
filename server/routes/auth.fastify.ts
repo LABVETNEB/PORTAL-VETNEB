@@ -32,6 +32,8 @@ import {
   chargeAdminDeviceAttempt,
   resolveAdminDevice,
 } from "../lib/admin-login-device.ts";
+import { buildAdminMfaCookie } from "../lib/admin-mfa-cookie.ts";
+import type { AdminMfaService } from "../features/admin-mfa/index.ts";
 import {
   createMemoryRateLimitStore,
   createPersistentRateLimitStore,
@@ -139,7 +141,7 @@ type LoginFailedAttemptReason =
   | "rate_limited";
 
 type RecordLoginFailedAttemptInput = {
-  surface: "clinic";
+  surface: "admin" | "clinic";
   username?: string | null;
   reason: LoginFailedAttemptReason;
   ipAddress?: string | null;
@@ -153,6 +155,7 @@ type AuthenticatedAdminCandidate = {
   role: "admin";
   redirectTo: string;
   setCookie: string[];
+  mfa?: "challenge" | "unavailable" | "limited";
 };
 
 type AuthenticatedClinicCandidate = {
@@ -181,6 +184,7 @@ type UnifiedAuthenticatedCandidate =
   | AuthenticatedParticularCandidate;
 
 type AuthNativeRoutesFields = {
+  adminMfa?: Pick<AdminMfaService, "startLogin">;
   createActiveSession?: (input: {
     clinicUserId: number;
     tokenHash: string;
@@ -318,7 +322,9 @@ type NativeAuthDeps = Required<
     | "writeAuditLog"
     | "recordLoginFailedAttempt"
   >
->;
+> & {
+  adminMfa?: Pick<AdminMfaService, "startLogin">;
+};
 type NativeAuthDefaultDeps = NativeAuthDeps & {
   loginRateLimitStore: RateLimitStore;
 };
@@ -337,7 +343,10 @@ async function loadDefaultDeps(): Promise<NativeAuthDefaultDeps> {
       const getAdminUserByIdentifier = async (identifier: string) =>
         (await db.getAdminUserByIdentifier(identifier)) ?? null;
 
+      const mfa = await import("../features/admin-mfa/index.ts");
+
       return {
+        adminMfa: mfa.createDefaultAdminMfaService(),
         createActiveSession: db.createActiveSession,
         deleteActiveSession: db.deleteActiveSession,
         getActiveSessionByToken: db.getActiveSessionByToken,
@@ -586,6 +595,7 @@ async function authenticateAdminCandidate(
     password: string;
     currentTime: number;
     deviceNonce?: string;
+    onAccountMatched: () => void;
   },
 ): Promise<AuthenticatedAdminCandidate | null> {
   const admin = await deps.getAdminUserByIdentifier(input.identifier);
@@ -594,10 +604,25 @@ async function authenticateAdminCandidate(
     return null;
   }
 
+  input.onAccountMatched();
+
   const valid = await deps.verifyPassword(input.password, admin.passwordHash);
 
   if (!valid.valid) {
     return null;
+  }
+
+  const mfa = await deps.adminMfa?.startLogin(admin.id, input.currentTime);
+
+  // Contraseña admin correcta con MFA termina la resolución acá.
+  if (mfa && mfa.status !== "not_required") {
+    return {
+      role: "admin",
+      redirectTo: resolveRoleRedirect("admin"),
+      setCookie:
+        mfa.status === "challenge" ? [buildAdminMfaCookie(mfa.token)] : [],
+      mfa: mfa.status,
+    };
   }
 
   const token = deps.generateSessionToken();
@@ -804,6 +829,7 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
   const defaultDeps = hasAllInjectedDeps ? undefined : await loadDefaultDeps();
 
   const deps: NativeAuthDeps = {
+    adminMfa: options.adminMfa ?? defaultDeps?.adminMfa,
     createActiveSession:
       options.createActiveSession ?? defaultDeps!.createActiveSession,
     deleteActiveSession:
@@ -961,13 +987,18 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
     const password =
       typeof request.body?.password === "string" ? request.body.password : "";
 
+    let matchedAdminAccount = false;
+
     const recordFailedLoginAttempt = async (input: {
       username?: string | null;
       reason: LoginFailedAttemptReason;
     }) => {
+      // Un fallo contra una cuenta admin por el login unificado es admin.
+      const surface = matchedAdminAccount ? "admin" : "clinic";
+
       try {
         await deps.recordLoginFailedAttempt({
-          surface: "clinic",
+          surface,
           username: input.username?.trim() || null,
           reason: input.reason,
           ipAddress: request.ip || null,
@@ -1197,6 +1228,9 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
             password,
             currentTime,
             deviceNonce: device?.nonce,
+            onAccountMatched: () => {
+              matchedAdminAccount = true;
+            },
           }),
         () =>
           authenticateClinicCandidate(request, deps, {
@@ -1233,6 +1267,20 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
 
         if (!candidate) {
           continue;
+        }
+
+        if (candidate.role === "admin" && candidate.mfa) {
+          if (candidate.mfa !== "challenge") {
+            return reply.code(candidate.mfa === "limited" ? 429 : 503).send({
+              success: false,
+              error: "Verificación no disponible",
+            });
+          }
+
+          reply.header("set-cookie", candidate.setCookie);
+          await markSuccess();
+
+          return reply.code(200).send({ success: true, mfaRequired: true });
         }
 
         reply.header("set-cookie", candidate.setCookie);

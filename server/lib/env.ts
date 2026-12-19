@@ -226,6 +226,8 @@ const envSchema = z.object({
       .max(ADMIN_SESSION_IDLE_TIMEOUT_MAX_MINUTES)
       .optional(),
   ),
+  WEBAUTHN_RP_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  WEBAUTHN_ORIGINS: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   SMTP_HOST: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   SMTP_PORT: z.coerce.number().int().positive().optional(),
   SMTP_SECURE: z.preprocess(parseBooleanishEnv, z.boolean().optional()),
@@ -315,6 +317,13 @@ const gmailApiEnabled = Boolean(
 const appVersion =
   rawEnv.APP_VERSION ?? rawEnv.RENDER_GIT_COMMIT ?? "development";
 
+// Opcionales a propósito: el servicio arranca sin ellas y sólo las exige MFA.
+const webauthnOrigins = parseDelimitedList(rawEnv.WEBAUTHN_ORIGINS);
+const webauthn =
+  rawEnv.WEBAUTHN_RP_ID && webauthnOrigins.length > 0
+    ? { rpId: rawEnv.WEBAUTHN_RP_ID, origins: webauthnOrigins }
+    : null;
+
 export const ENV = {
   nodeEnv,
   isDevelopment: nodeEnv === "development",
@@ -337,6 +346,7 @@ export const ENV = {
   ),
   corsOrigins,
   publicSiteUrl,
+  webauthn,
   trustProxy: resolvedTrustProxy,
   clientIpSigningSecret: rawEnv.CLIENT_IP_SIGNING_SECRET,
   cookieSecure: nodeEnv === "production",

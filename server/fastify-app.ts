@@ -17,6 +17,10 @@ import {
   type AdminAuthNativeRoutesOptions,
 } from "./routes/admin-auth.fastify.ts";
 import {
+  adminMfaNativeRoutes,
+  type AdminMfaNativeRoutesOptions,
+} from "./routes/admin-mfa.fastify.ts";
+import {
   adminClinicsNativeRoutes,
   type AdminClinicsNativeRoutesOptions,
 } from "./routes/admin-clinics.fastify.ts";
@@ -376,6 +380,7 @@ export type CreateFastifyAppOptions = {
   appVersionRoutes?: AppVersionNativeRoutesOptions;
   adminAuditRoutes?: AdminAuditNativeRoutesOptions;
   adminAuthRoutes?: AdminAuthNativeRoutesOptions;
+  adminMfaRoutes?: AdminMfaNativeRoutesOptions;
   adminClinicsRoutes?: AdminClinicsNativeRoutesOptions;
   adminFailedLoginAlertsRoutes?: AdminFailedLoginAlertsNativeRoutesOptions;
   adminPricingRoutes?: AdminPricingNativeRoutesOptions;
@@ -575,6 +580,11 @@ export async function createFastifyApp(
   await app.register(adminAuthNativeRoutes, {
     prefix: "/api/admin/auth",
     ...(options.adminAuthRoutes ?? {}),
+  });
+
+  await app.register(adminMfaNativeRoutes, {
+    prefix: "/api/admin/auth/mfa",
+    ...(options.adminMfaRoutes ?? {}),
   });
 
   await app.register(adminClinicsNativeRoutes, {

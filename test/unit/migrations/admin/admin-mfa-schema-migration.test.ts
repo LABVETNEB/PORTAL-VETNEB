@@ -151,17 +151,19 @@ test("drizzle/schema.ts refleja las tablas y columnas de 0033", () => {
   assert.match(schema, /ADMIN_AUTH_CHALLENGE_PURPOSES/);
 });
 
-test("0033 no introdujo lecturas ni escrituras en el backend (schema-only)", () => {
+test("0033: las tablas MFA sólo se acceden desde el repositorio admin-mfa", () => {
   const files = [
     "server/db.ts",
     "server/routes/admin-auth.fastify.ts",
     "server/routes/auth.fastify.ts",
+    "server/routes/admin-mfa.fastify.ts",
     "server/lib/fastify-admin-auth.ts",
+    "server/features/admin-mfa/application/admin-mfa-service.ts",
   ];
 
   for (const file of files) {
     const source = readText(resolve(process.cwd(), file));
     assert.doesNotMatch(source, /adminMfaCredentials|adminMfaRecoveryCodes|adminAuthChallenges/, file);
-    assert.doesNotMatch(source, /mfaVerifiedAt|mfaCredentialId|stepUpAt/, file);
+    assert.doesNotMatch(source, /stepUpAt/, file);
   }
 });

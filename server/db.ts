@@ -577,6 +577,8 @@ export async function createAdminSession(session: {
   adminUserId: number;
   tokenHash: string;
   expiresAt: Date;
+  mfaVerifiedAt?: Date;
+  mfaCredentialId?: number;
 }) {
   const result = await db
     .insert(adminSessions)
@@ -584,6 +586,8 @@ export async function createAdminSession(session: {
       adminUserId: session.adminUserId,
       tokenHash: session.tokenHash,
       expiresAt: session.expiresAt,
+      mfaVerifiedAt: session.mfaVerifiedAt,
+      mfaCredentialId: session.mfaCredentialId,
       lastAccess: new Date(),
     })
     .returning();
