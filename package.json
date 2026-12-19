@@ -26,6 +26,7 @@
     "validate:local:schema": "pnpm validate:local && pnpm schema:verify"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
     "@supabase/supabase-js": "^2.120.0",
     "argon2": "^0.45.3",
     "dotenv": "^18.0.10",
