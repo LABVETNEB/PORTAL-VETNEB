@@ -35,6 +35,8 @@ import {
   chargeAdminDeviceAttempt,
   resolveAdminDevice,
 } from "../lib/admin-login-device.ts";
+import { buildAdminMfaCookie } from "../lib/admin-mfa-cookie.ts";
+import type { AdminMfaService } from "../features/admin-mfa/index.ts";
 import {
   createMemoryRateLimitStore,
   createPersistentRateLimitStore,
@@ -101,6 +103,7 @@ type RecordLoginFailedAttemptInput = {
 };
 
 export type AdminAuthNativeRoutesOptions = {
+  adminMfa?: Pick<AdminMfaService, "startLogin">;
   createAdminSession?: (input: {
     adminUserId: number;
     tokenHash: string;
@@ -172,6 +175,7 @@ type NativeAdminAuthDeps = Required<
 >;
 
 type NativeAdminAuthDefaultDeps = NativeAdminAuthDeps & {
+  adminMfa: Pick<AdminMfaService, "startLogin">;
   loginRateLimitStore: RateLimitStore;
 };
 
@@ -183,8 +187,10 @@ async function loadDefaultDeps(): Promise<NativeAdminAuthDefaultDeps> {
       const db = await import("../db.ts");
       const authSecurity = await import("../lib/auth-security.ts");
       const audit = await import("../lib/audit.ts");
+      const mfa = await import("../features/admin-mfa/index.ts");
 
       return {
+        adminMfa: mfa.createDefaultAdminMfaService(),
         createAdminSession: db.createAdminSession,
         deleteAdminSession: db.deleteAdminSession,
         getAdminSessionByToken: db.getAdminSessionByToken,
@@ -451,6 +457,7 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
       (async () => undefined),
   };
 
+  const adminMfa = options.adminMfa ?? defaultDeps?.adminMfa;
   const now = options.now ?? (() => Date.now());
   const loginRateLimitWindowMs =
     options.loginRateLimitWindowMs ?? LOGIN_RATE_LIMIT_WINDOW_MS;
@@ -759,6 +766,29 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
         success: false,
         error: "Credenciales inválidas",
       });
+    }
+
+    const mfa = await adminMfa?.startLogin(admin.id, currentTime);
+
+    if (mfa?.status === "unavailable") {
+      return reply.code(503).send({
+        success: false,
+        error: "Verificación no disponible",
+      });
+    }
+
+    if (mfa?.status === "limited") {
+      return reply.code(429).send({
+        success: false,
+        error: "Demasiados intentos de verificación",
+      });
+    }
+
+    if (mfa?.status === "challenge") {
+      reply.header("set-cookie", buildAdminMfaCookie(mfa.token));
+      await markSuccess();
+
+      return reply.code(200).send({ success: true, mfaRequired: true });
     }
 
     const token = deps.generateSessionToken();

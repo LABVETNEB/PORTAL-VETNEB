@@ -107,6 +107,7 @@ const expectedCorsRuntimeConsumers = [
   "server/routes/admin-clinics.fastify.ts",
   "server/routes/admin-failed-login-alerts.fastify.ts",
   "server/routes/admin-global-search.fastify.ts",
+  "server/routes/admin-mfa.fastify.ts",
   "server/routes/admin-particular-tokens.fastify.ts",
   "server/routes/admin-pricing.fastify.ts",
   "server/routes/admin-report-access-tokens.fastify.ts",
@@ -426,7 +427,7 @@ test("M46 congela consumidores canónicos y elimina imports legacy", () => {
   assert.deepEqual(legacyLiterals.sort(), []);
 });
 
-test("M46 retiene cors-headers con sus 33 consumidores runtime exactos", () => {
+test("M46 retiene cors-headers con sus 34 consumidores runtime exactos", () => {
   const consumers = walkTsFiles("server")
     .filter((file) =>
       listImportSites(file).some(
