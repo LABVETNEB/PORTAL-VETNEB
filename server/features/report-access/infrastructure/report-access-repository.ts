@@ -1,10 +1,12 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../../db.ts";
 import {
+  clinics,
   reportAccessTokens,
   reports,
   type NewReportAccessToken,
 } from "../../../../drizzle/schema.ts";
+import { clinicAllowsThirdPartyAccessSql } from "../../../lib/clinic-disable-policy.ts";
 import { normalizeListPagination } from "../../../lib/list-pagination.ts";
 import { assertReportAccessTokenExpiry } from "../domain/index.ts";
 
@@ -106,7 +108,11 @@ export async function getReportAccessTokenWithReportByTokenHash(tokenHash: strin
       eq(reportAccessTokens.reportId, reports.id),
       eq(reportAccessTokens.clinicId, reports.clinicId),
     ))
-    .where(eq(reportAccessTokens.tokenHash, tokenHash))
+    .innerJoin(clinics, eq(clinics.id, reportAccessTokens.clinicId))
+    .where(and(
+      eq(reportAccessTokens.tokenHash, tokenHash),
+      clinicAllowsThirdPartyAccessSql,
+    ))
     .limit(1);
   return result[0];
 }
