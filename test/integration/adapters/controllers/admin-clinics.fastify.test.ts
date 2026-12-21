@@ -873,9 +873,9 @@ const { ADMIN_CLINICS_SORT_KEYS, ADMIN_CLINICS_SORT_DIRECTIONS } = await import(
 type ClinicsListQueryParams = NonNullable<Parameters<typeof buildAdminClinicsListQuery>[0]>;
 
 const LEGACY_CLINICS_LIST_SQL =
-  'select "id", "name", "contact_email", "contact_phone", "created_at", "updated_at" from "clinics" order by "clinics"."name" asc, "clinics"."id" asc limit $1';
+  'select "id", "name", "contact_email", "contact_phone", "created_at", "updated_at", "disabled_at", "disabled_reason_code" from "clinics" order by "clinics"."name" asc, "clinics"."id" asc limit $1';
 const LEGACY_CLINICS_SEARCH_SQL =
-  'select "id", "name", "contact_email", "contact_phone", "created_at", "updated_at" from "clinics" where ("clinics"."name" ilike $1 or "clinics"."contact_email" ilike $2) order by "clinics"."name" asc, "clinics"."id" asc limit $3 offset $4';
+  'select "id", "name", "contact_email", "contact_phone", "created_at", "updated_at", "disabled_at", "disabled_reason_code" from "clinics" where ("clinics"."name" ilike $1 or "clinics"."contact_email" ilike $2) order by "clinics"."name" asc, "clinics"."id" asc limit $3 offset $4';
 
 function clinicsListSql(params: ClinicsListQueryParams) {
   const query = buildAdminClinicsListQuery(params);
