@@ -88,10 +88,13 @@ async function loadDefaultDeps(): Promise<AdminMfaNativeRoutesDeps> {
   const authSecurity = await import("../lib/auth-security.ts");
   const audit = await import("../lib/audit.ts");
   const feature = await import("../features/admin-mfa/index.ts");
+  const repository = await import(
+    "../features/admin-mfa/infrastructure/admin-mfa-repository.ts"
+  );
 
   return {
     adminMfa: feature.createDefaultAdminMfaService(),
-    createAdminSession: db.createAdminSession,
+    createAdminSession: repository.createAdminSessionForActiveCredential,
     deleteAdminSession: db.deleteAdminSession,
     getAdminSessionByToken: db.getAdminSessionByToken,
     getAdminUserById: db.getAdminUserById,
@@ -356,13 +359,25 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       currentTime + ENV.sessionTtlHours * 60 * 60 * 1000,
     );
 
-    await deps.createAdminSession({
+    const session = await deps.createAdminSession({
       adminUserId: admin.id,
       tokenHash: deps.hashSessionToken(token),
       expiresAt,
       mfaVerifiedAt: new Date(currentTime),
       mfaCredentialId: verified.credentialRowId,
     });
+
+    // La credencial se revocó entre la verificación y la sesión.
+    if (session === null) {
+      await writeAudit(
+        request,
+        AUDIT_EVENTS.ADMIN_MFA_FAILED,
+        challenge.adminUserId,
+      );
+
+      return reject(reply, 401, "Verificación fallida");
+    }
+
     await releaseAttempts(request, limitKey);
     await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_VERIFIED, admin.id, {
       credentialRowId: verified.credentialRowId,

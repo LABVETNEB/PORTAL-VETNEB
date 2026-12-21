@@ -63,6 +63,50 @@ async function replaceCodesWithin(
 
 class RecoveryRollback extends Error {}
 
+// Crea la sesión bajo el mismo bloqueo de cuenta que usan la revocación y la
+// recuperación: un login ya verificado no sobrevive a la revocación de su
+// credencial. Devuelve null si la credencial ya no está activa.
+export async function createAdminSessionForActiveCredential(session: {
+  adminUserId: number;
+  tokenHash: string;
+  expiresAt: Date;
+  mfaVerifiedAt: Date;
+  mfaCredentialId: number;
+}) {
+  return db.transaction(async (tx) => {
+    await lockAdmin(tx, session.adminUserId);
+
+    const active = await tx
+      .select({ id: adminMfaCredentials.id })
+      .from(adminMfaCredentials)
+      .where(
+        and(
+          eq(adminMfaCredentials.id, session.mfaCredentialId),
+          eq(adminMfaCredentials.adminUserId, session.adminUserId),
+          isNull(adminMfaCredentials.revokedAt),
+        ),
+      );
+
+    if (active.length === 0) {
+      return null;
+    }
+
+    const rows = await tx
+      .insert(adminSessions)
+      .values({
+        adminUserId: session.adminUserId,
+        tokenHash: session.tokenHash,
+        expiresAt: session.expiresAt,
+        mfaVerifiedAt: session.mfaVerifiedAt,
+        mfaCredentialId: session.mfaCredentialId,
+        lastAccess: new Date(),
+      })
+      .returning();
+
+    return rows[0] ?? null;
+  });
+}
+
 export const adminMfaRepository: AdminMfaRepository = {
   async countUnusedRecoveryCodes(adminUserId) {
     const rows = await db
