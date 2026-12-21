@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminMfaChallenge } from "@/components/public/AdminMfaChallenge";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { loginUnified, RateLimitError } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
@@ -71,6 +72,7 @@ export function LoginContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rateLimitCooldown, setRateLimitCooldown] = useState(0);
+  const [isMfaPending, setIsMfaPending] = useState(false);
 
   useEffect(() => {
     if (requestedSurface === "particular") {
@@ -112,6 +114,12 @@ export function LoginContent() {
       });
 
       setRateLimitCooldown(0);
+
+      if ("mfaRequired" in response) {
+        setPassword("");
+        setIsMfaPending(true);
+        return;
+      }
 
       const safeNextPath = getSafeNextPath(searchParams.get("next"));
       const destination =
@@ -179,6 +187,21 @@ export function LoginContent() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {isMfaPending ? (
+              <AdminMfaChallenge
+                onVerified={() => {
+                  const nextPath = getSafeNextPath(searchParams.get("next"));
+
+                  router.replace(
+                    nextPath.startsWith(ROUTES.dashboardAdmin)
+                      ? nextPath
+                      : ROUTES.dashboardAdmin,
+                  );
+                  router.refresh();
+                }}
+                onRestart={() => setIsMfaPending(false)}
+              />
+            ) : (
             <form
               className="space-y-4"
               aria-label="Formulario de inicio de sesión"
@@ -262,6 +285,7 @@ export function LoginContent() {
                 {clinicSubmitLabel}
               </Button>
             </form>
+            )}
 
             <div className="mt-6 rounded-lg border border-vetneb-cyan/25 bg-vetneb-cyan/10 px-4 py-3 text-center">
               <p className="text-sm text-muted-foreground">

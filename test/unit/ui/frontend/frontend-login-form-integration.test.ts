@@ -125,8 +125,9 @@ test("API client exposes unified login contract against backend auth endpoint", 
 
   assert.ok(source.includes("export async function loginUnified("));
   assert.ok(source.includes("credentials: UnifiedLoginCredentials,"));
-  assert.ok(source.includes("Promise<UnifiedLoginResponse>"));
-  assert.ok(source.includes('return apiFetch<UnifiedLoginResponse>("/api/auth/login", {'));
+  assert.ok(source.includes("Promise<UnifiedLoginResponse | UnifiedLoginMfaResponse>"));
+  assert.ok(source.includes("apiFetch<UnifiedLoginResponse | UnifiedLoginMfaResponse>("));
+  assert.ok(source.includes('"/api/auth/login",'));
   assert.ok(source.includes('method: "POST",'));
   assert.ok(source.includes("body: JSON.stringify(credentials),"));
 });
