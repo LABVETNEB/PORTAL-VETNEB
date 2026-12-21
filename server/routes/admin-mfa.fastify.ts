@@ -88,10 +88,13 @@ async function loadDefaultDeps(): Promise<AdminMfaNativeRoutesDeps> {
   const authSecurity = await import("../lib/auth-security.ts");
   const audit = await import("../lib/audit.ts");
   const feature = await import("../features/admin-mfa/index.ts");
+  const repository = await import(
+    "../features/admin-mfa/infrastructure/admin-mfa-repository.ts"
+  );
 
   return {
     adminMfa: feature.createDefaultAdminMfaService(),
-    createAdminSession: db.createAdminSession,
+    createAdminSession: repository.createAdminSessionForActiveCredential,
     deleteAdminSession: db.deleteAdminSession,
     getAdminSessionByToken: db.getAdminSessionByToken,
     getAdminUserById: db.getAdminUserById,
@@ -167,6 +170,10 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
     request: FastifyRequest,
     reply: FastifyReply,
     identifier: string,
+    limit: { max: number; windowMs: number } = {
+      max: LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
+      windowMs: LOGIN_RATE_LIMIT_WINDOW_MS,
+    },
   ): Promise<string | null> {
     const key = buildLoginRateLimitKey({
       surface: "admin",
@@ -177,11 +184,11 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
 
     try {
       const entry = await consumeRateLimitAttempt(deps.rateLimitStore, key, {
-        windowMs: LOGIN_RATE_LIMIT_WINDOW_MS,
+        windowMs: limit.windowMs,
         now: currentTime,
       });
 
-      if (entry.count > LOGIN_RATE_LIMIT_MAX_ATTEMPTS) {
+      if (entry.count > limit.max) {
         reply.code(429).send(
           buildLoginRateLimitResponse({
             resetAt: entry.resetAt,
@@ -272,14 +279,16 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
 
   // Agregar un segundo autenticador exige haber usado uno hace poco: la
   // contraseña sola no alcanza para sumar factores a una cuenta ya protegida.
-  async function canEnroll(adminUserId: number, session: SessionRecord) {
-    const credentials = await deps.adminMfa.listCredentials(adminUserId);
+  function hasRecentMfa(session: SessionRecord) {
     const verifiedAt = session.mfaVerifiedAt?.getTime();
 
-    return (
-      credentials.length === 0 ||
-      (verifiedAt !== undefined && now() - verifiedAt <= RECENT_MFA_MS)
-    );
+    return verifiedAt !== undefined && now() - verifiedAt <= RECENT_MFA_MS;
+  }
+
+  async function canEnroll(adminUserId: number, session: SessionRecord) {
+    const credentials = await deps.adminMfa.listCredentials(adminUserId);
+
+    return credentials.length === 0 || hasRecentMfa(session);
   }
 
   async function findLogin(request: FastifyRequest) {
@@ -350,13 +359,25 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       currentTime + ENV.sessionTtlHours * 60 * 60 * 1000,
     );
 
-    await deps.createAdminSession({
+    const session = await deps.createAdminSession({
       adminUserId: admin.id,
       tokenHash: deps.hashSessionToken(token),
       expiresAt,
       mfaVerifiedAt: new Date(currentTime),
       mfaCredentialId: verified.credentialRowId,
     });
+
+    // La credencial se revocó entre la verificación y la sesión.
+    if (session === null) {
+      await writeAudit(
+        request,
+        AUDIT_EVENTS.ADMIN_MFA_FAILED,
+        challenge.adminUserId,
+      );
+
+      return reject(reply, 401, "Verificación fallida");
+    }
+
     await releaseAttempts(request, limitKey);
     await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_VERIFIED, admin.id, {
       credentialRowId: verified.credentialRowId,
@@ -499,6 +520,172 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
     });
     reply.header("set-cookie", buildAdminMfaCookie("", 0));
 
-    return reply.code(201).send({ success: true });
+    // Con el segundo autenticador se entregan, una sola vez, los códigos.
+    const recoveryCodes = await deps.adminMfa.issueInitialRecoveryCodes(
+      auth.admin.id,
+      now(),
+    );
+
+    return reply.code(201).send({
+      success: true,
+      ...(recoveryCodes ? { recoveryCodes } : {}),
+    });
+  });
+
+  app.post<{ Params: { id: string } }>(
+    "/credentials/:id/revoke",
+    async (request, reply) => {
+      const auth = await authenticate(request, reply);
+
+      if (!auth) {
+        return reply;
+      }
+
+      const credentialRowId = Number(request.params.id);
+
+      if (!Number.isSafeInteger(credentialRowId) || credentialRowId < 1) {
+        return reject(reply, 400, "Credencial inválida");
+      }
+
+      if (!hasRecentMfa(auth.session)) {
+        return reject(reply, 403, "Iniciá sesión con tu autenticador");
+      }
+
+      const outcome = await deps.adminMfa.revokeCredential({
+        adminUserId: auth.admin.id,
+        credentialRowId,
+        now: now(),
+      });
+
+      if (outcome === "not_found") {
+        return reject(reply, 404, "Credencial no encontrada");
+      }
+
+      if (outcome === "last_credential") {
+        return reject(reply, 409, "No se puede revocar la última credencial");
+      }
+
+      await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_REVOKED, auth.admin.id, {
+        credentialRowId,
+      });
+
+      return reply.code(200).send({ success: true });
+    },
+  );
+
+  app.post("/recovery-codes", async (request, reply) => {
+    const auth = await authenticate(request, reply);
+
+    if (!auth) {
+      return reply;
+    }
+
+    const credentials = await deps.adminMfa.listCredentials(auth.admin.id);
+
+    if (credentials.length === 0 || !hasRecentMfa(auth.session)) {
+      return reject(reply, 403, "Iniciá sesión con tu autenticador");
+    }
+
+    const recoveryCodes = await deps.adminMfa.regenerateRecoveryCodes(
+      auth.admin.id,
+      now(),
+    );
+
+    await writeAudit(
+      request,
+      AUDIT_EVENTS.ADMIN_MFA_RECOVERY_REGENERATED,
+      auth.admin.id,
+    );
+
+    return reply.code(200).send({ success: true, recoveryCodes });
+  });
+
+  // El desafío de login prueba la contraseña; el código reemplaza al
+  // autenticador perdido sólo para registrar uno nuevo, nunca da sesión.
+  app.post("/recovery", async (request, reply) => {
+    const challenge = await findLogin(request);
+
+    if (!challenge) {
+      return reject(reply, 401, "Verificación expirada");
+    }
+
+    const limitKey = await chargeAttempt(
+      request,
+      reply,
+      `mfa-recovery:${challenge.adminUserId}`,
+      { max: 5, windowMs: 60 * 60 * 1000 },
+    );
+
+    if (!limitKey) {
+      return reply;
+    }
+
+    const admin = await deps.getAdminUserById(challenge.adminUserId);
+    const started = admin
+      ? await deps.adminMfa.startRecovery({
+          challenge,
+          username: admin.username,
+          code: readBody(request).code,
+          now: now(),
+        })
+      : null;
+
+    if (!admin || !started) {
+      await writeAudit(
+        request,
+        AUDIT_EVENTS.ADMIN_MFA_FAILED,
+        challenge.adminUserId,
+        { method: "recovery_code" },
+      );
+
+      return reject(reply, 401, "Código inválido");
+    }
+
+    await writeAudit(
+      request,
+      AUDIT_EVENTS.ADMIN_MFA_RECOVERY_USED,
+      challenge.adminUserId,
+    );
+    reply.header("set-cookie", buildAdminMfaCookie(started.token));
+
+    return reply.code(200).send({ success: true, options: started.options });
+  });
+
+  app.post("/recovery/verify", async (request, reply) => {
+    const token = readAdminMfaCookie(request.headers.cookie);
+    const challenge = token
+      ? await deps.adminMfa.findRecoveryChallenge(token, now())
+      : null;
+    const body = readBody(request);
+    const label =
+      typeof body.label === "string" ? body.label.trim().slice(0, 100) : "";
+
+    if (!challenge || !label) {
+      return reject(reply, 401, "Verificación expirada");
+    }
+
+    const completed = await deps.adminMfa.completeRecovery({
+      challenge,
+      response: body.response as never,
+      label,
+      now: now(),
+    });
+
+    if (!completed) {
+      return reject(reply, 400, "Registro inválido");
+    }
+
+    await writeAudit(
+      request,
+      AUDIT_EVENTS.ADMIN_MFA_ENROLLED,
+      challenge.adminUserId,
+      { viaRecovery: true },
+    );
+    reply.header("set-cookie", buildAdminMfaCookie("", 0));
+
+    // Sin sesión: las anteriores se revocaron, hay que iniciar de nuevo.
+    return reply
+      .code(201)
+      .send({ success: true, recoveryCodes: completed.recoveryCodes });
   });
 };

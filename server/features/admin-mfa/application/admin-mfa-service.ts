@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import {
   generateAuthenticationOptions,
@@ -14,8 +14,9 @@ export const ADMIN_MFA_CHALLENGE_MAX_ATTEMPTS = 5;
 export const ADMIN_MFA_CHALLENGE_WINDOW_MS = 15 * 60 * 1000;
 export const ADMIN_MFA_MAX_CHALLENGES_PER_WINDOW = 10;
 export const ADMIN_MFA_MAX_CREDENTIALS = 10;
+export const ADMIN_MFA_RECOVERY_CODE_COUNT = 10;
 
-type ChallengePurpose = "login" | "register";
+type ChallengePurpose = "login" | "register" | "recovery";
 
 export type AdminMfaCredentialRecord = {
   id: number;
@@ -73,6 +74,34 @@ export type AdminMfaRepository = {
     maxAttempts: number;
   }): Promise<AdminMfaChallengeRecord | null>;
   registerChallengeAttempt(id: number, maxAttempts: number): Promise<boolean>;
+  countUnusedRecoveryCodes(adminUserId: number): Promise<number>;
+  // Reemplaza el lote: los códigos sin usar del lote anterior quedan inválidos.
+  replaceRecoveryCodes(input: {
+    adminUserId: number;
+    digests: string[];
+    batchId: string;
+    now: Date;
+  }): Promise<void>;
+  // Atómico: sólo un consumo concurrente del mismo código gana.
+  consumeRecoveryCode(
+    adminUserId: number,
+    digest: string,
+    now: Date,
+  ): Promise<boolean>;
+  revokeCredential(input: {
+    adminUserId: number;
+    credentialRowId: number;
+    now: Date;
+  }): Promise<"revoked" | "not_found" | "last_credential">;
+  // Revoca credenciales y sesiones, inserta la nueva y regenera los códigos en
+  // una sola transacción.
+  completeRecovery(input: {
+    adminUserId: number;
+    credential: Parameters<AdminMfaRepository["insertCredential"]>[0];
+    digests: string[];
+    batchId: string;
+    now: Date;
+  }): Promise<number | null>;
   consumeChallenge(id: number, consumedAt: Date): Promise<boolean>;
 };
 
@@ -89,6 +118,21 @@ export type AdminMfaLoginStart =
 
 function digest(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+function newRecoveryCode(): string {
+  return randomBytes(16).toString("hex").match(/.{4}/g)!.join("-");
+}
+
+function recoveryDigest(code: unknown): string | null {
+  const normalized =
+    typeof code === "string" ? code.toLowerCase().replace(/[^0-9a-f]/g, "") : "";
+
+  return normalized.length === 32
+    ? createHash("sha256")
+        .update(`admin-mfa-recovery\n${normalized}`)
+        .digest("hex")
+    : null;
 }
 
 function toBytes(value: string) {
@@ -143,6 +187,113 @@ export function createAdminMfaService(deps: {
       now: new Date(now),
       maxAttempts: ADMIN_MFA_CHALLENGE_MAX_ATTEMPTS,
     });
+  }
+
+  async function openRegistration(input: {
+    adminUserId: number;
+    username: string;
+    purpose: "register" | "recovery";
+    sessionId: number | null;
+    exclude: AdminMfaCredentialRecord[];
+    now: number;
+  }) {
+    if (!relyingParty) {
+      return null;
+    }
+
+    const opened = await openChallenge({
+      adminUserId: input.adminUserId,
+      purpose: input.purpose,
+      sessionId: input.sessionId,
+      now: input.now,
+    });
+
+    if (!opened) {
+      return null;
+    }
+
+    const options = await generateRegistrationOptions({
+      rpName: "Portal VETNEB",
+      rpID: relyingParty.rpId,
+      userName: input.username,
+      userID: new Uint8Array(Buffer.from(`admin:${input.adminUserId}`)),
+      challenge: toBytes(opened.challenge),
+      attestationType: "none",
+      excludeCredentials: input.exclude.map(toDescriptor),
+      authenticatorSelection: {
+        residentKey: "preferred",
+        userVerification: "required",
+      },
+    });
+
+    return { token: opened.token, options };
+  }
+
+  // Gasta un intento, verifica la atestación y consume el desafío.
+  async function verifyNewCredential(
+    challenge: AdminMfaChallengeRecord,
+    response: RegistrationResponseJSON | undefined,
+    now: number,
+  ) {
+    if (
+      !relyingParty ||
+      !response ||
+      !(await repository.registerChallengeAttempt(
+        challenge.id,
+        ADMIN_MFA_CHALLENGE_MAX_ATTEMPTS,
+      ))
+    ) {
+      return null;
+    }
+
+    let verification;
+
+    try {
+      verification = await verifyRegistrationResponse({
+        response,
+        expectedChallenge: challenge.challenge,
+        expectedOrigin: [...relyingParty.origins],
+        expectedRPID: relyingParty.rpId,
+        requireUserVerification: true,
+      });
+    } catch {
+      return null;
+    }
+
+    if (
+      !verification.verified ||
+      !(await repository.consumeChallenge(challenge.id, new Date(now)))
+    ) {
+      return null;
+    }
+
+    const { credential, credentialDeviceType, credentialBackedUp } =
+      verification.registrationInfo;
+
+    return {
+      credentialId: credential.id,
+      publicKey: Buffer.from(credential.publicKey).toString("base64url"),
+      signCount: credential.counter,
+      transports: credential.transports?.join(",").slice(0, 120) ?? null,
+      backupEligible: credentialDeviceType === "multiDevice",
+      backupState: credentialBackedUp,
+    };
+  }
+
+  async function replaceCodes(adminUserId: number, now: number) {
+    const codes = Array.from(
+      { length: ADMIN_MFA_RECOVERY_CODE_COUNT },
+      newRecoveryCode,
+    );
+
+    await repository.replaceRecoveryCodes({
+      adminUserId,
+      digests: codes.map((code) => recoveryDigest(code)!),
+      batchId: randomUUID(),
+      now: new Date(now),
+    });
+
+    return codes;
   }
 
   return {
@@ -279,32 +430,14 @@ export function createAdminMfaService(deps: {
         return null;
       }
 
-      const opened = await openChallenge({
+      return openRegistration({
         adminUserId: input.adminUserId,
+        username: input.username,
         purpose: "register",
         sessionId: input.sessionId,
+        exclude: credentials,
         now: input.now,
       });
-
-      if (!opened) {
-        return null;
-      }
-
-      const options = await generateRegistrationOptions({
-        rpName: "Portal VETNEB",
-        rpID: relyingParty.rpId,
-        userName: input.username,
-        userID: new Uint8Array(Buffer.from(`admin:${input.adminUserId}`)),
-        challenge: toBytes(opened.challenge),
-        attestationType: "none",
-        excludeCredentials: credentials.map(toDescriptor),
-        authenticatorSelection: {
-          residentKey: "preferred",
-          userVerification: "required",
-        },
-      });
-
-      return { token: opened.token, options };
     },
 
     async verifyRegistration(input: {
@@ -318,54 +451,132 @@ export function createAdminMfaService(deps: {
       const challenge = await findChallenge(input.token, "register", input.now);
 
       if (
-        !relyingParty ||
         !challenge ||
         challenge.adminUserId !== input.adminUserId ||
-        challenge.sessionId !== input.sessionId ||
-        !(await repository.registerChallengeAttempt(
-          challenge.id,
-          ADMIN_MFA_CHALLENGE_MAX_ATTEMPTS,
-        )) ||
-        !input.response
+        challenge.sessionId !== input.sessionId
       ) {
         return null;
       }
 
-      let verification;
+      const credential = await verifyNewCredential(
+        challenge,
+        input.response,
+        input.now,
+      );
 
-      try {
-        verification = await verifyRegistrationResponse({
-          response: input.response,
-          expectedChallenge: challenge.challenge,
-          expectedOrigin: [...relyingParty.origins],
-          expectedRPID: relyingParty.rpId,
-          requireUserVerification: true,
-        });
-      } catch {
+      if (!credential) {
         return null;
       }
 
-      if (
-        !verification.verified ||
-        !(await repository.consumeChallenge(challenge.id, new Date(input.now)))
-      ) {
-        return null;
-      }
-
-      const { credential, credentialDeviceType, credentialBackedUp } =
-        verification.registrationInfo;
       const credentialRowId = await repository.insertCredential({
+        ...credential,
         adminUserId: input.adminUserId,
-        credentialId: credential.id,
-        publicKey: Buffer.from(credential.publicKey).toString("base64url"),
-        signCount: credential.counter,
-        transports: credential.transports?.join(",").slice(0, 120) ?? null,
-        backupEligible: credentialDeviceType === "multiDevice",
-        backupState: credentialBackedUp,
         label: input.label,
       });
 
       return credentialRowId === null ? null : { credentialRowId };
+    },
+
+    // Con dos autenticadores y sin códigos vigentes se emite el primer lote.
+    async issueInitialRecoveryCodes(adminUserId: number, now: number) {
+      const credentials = await repository.listActiveCredentials(adminUserId);
+
+      if (
+        credentials.length < 2 ||
+        (await repository.countUnusedRecoveryCodes(adminUserId)) > 0
+      ) {
+        return null;
+      }
+
+      return replaceCodes(adminUserId, now);
+    },
+
+    regenerateRecoveryCodes: (adminUserId: number, now: number) =>
+      replaceCodes(adminUserId, now),
+
+    revokeCredential: (input: {
+      adminUserId: number;
+      credentialRowId: number;
+      now: number;
+    }) =>
+      repository.revokeCredential({
+        adminUserId: input.adminUserId,
+        credentialRowId: input.credentialRowId,
+        now: new Date(input.now),
+      }),
+
+    // Gasta el código y entrega las opciones de registro de un autenticador
+    // nuevo. No otorga sesión: la contraseña ya se probó en el login.
+    async startRecovery(input: {
+      challenge: AdminMfaChallengeRecord;
+      username: string;
+      code: unknown;
+      now: number;
+    }) {
+      const digest = recoveryDigest(input.code);
+
+      if (
+        !relyingParty ||
+        !digest ||
+        !(await repository.consumeChallenge(
+          input.challenge.id,
+          new Date(input.now),
+        )) ||
+        !(await repository.consumeRecoveryCode(
+          input.challenge.adminUserId,
+          digest,
+          new Date(input.now),
+        ))
+      ) {
+        return null;
+      }
+
+      return openRegistration({
+        adminUserId: input.challenge.adminUserId,
+        username: input.username,
+        purpose: "recovery",
+        sessionId: null,
+        exclude: [],
+        now: input.now,
+      });
+    },
+
+    findRecoveryChallenge: (token: string, now: number) =>
+      findChallenge(token, "recovery", now),
+
+    async completeRecovery(input: {
+      challenge: AdminMfaChallengeRecord;
+      response: RegistrationResponseJSON | undefined;
+      label: string;
+      now: number;
+    }): Promise<{ recoveryCodes: string[] } | null> {
+      const credential = await verifyNewCredential(
+        input.challenge,
+        input.response,
+        input.now,
+      );
+
+      if (!credential) {
+        return null;
+      }
+
+      const codes = Array.from(
+        { length: ADMIN_MFA_RECOVERY_CODE_COUNT },
+        newRecoveryCode,
+      );
+      const stored = await repository.completeRecovery({
+        adminUserId: input.challenge.adminUserId,
+        credential: {
+          ...credential,
+          adminUserId: input.challenge.adminUserId,
+          label: input.label,
+        },
+        digests: codes.map((code) => recoveryDigest(code)!),
+        batchId: randomUUID(),
+        now: new Date(input.now),
+      });
+
+      return stored === null ? null : { recoveryCodes: codes };
     },
   };
 }

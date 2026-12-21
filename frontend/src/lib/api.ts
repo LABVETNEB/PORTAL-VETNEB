@@ -23,6 +23,9 @@ import type {
   LoginCredentials,
   UnifiedLoginCredentials,
   UnifiedLoginResponse,
+  UnifiedLoginMfaResponse,
+  AdminMfaOptionsResponse,
+  AdminMfaRecoveryCodesResponse,
   ParticularAuthResponse,
   ParticularLoginCredentials,
   DashboardStats,
@@ -398,10 +401,48 @@ export async function loginClinic(
 
 export async function loginUnified(
   credentials: UnifiedLoginCredentials,
-): Promise<UnifiedLoginResponse> {
-  return apiFetch<UnifiedLoginResponse>("/api/auth/login", {
+): Promise<UnifiedLoginResponse | UnifiedLoginMfaResponse> {
+  return apiFetch<UnifiedLoginResponse | UnifiedLoginMfaResponse>(
+    "/api/auth/login",
+    {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    },
+  );
+}
+
+const ADMIN_MFA_PATH = "/api/admin/auth/mfa";
+
+function postAdminMfa<T>(path: string, body: unknown = {}): Promise<T> {
+  return apiFetch<T>(`${ADMIN_MFA_PATH}${path}`, {
     method: "POST",
-    body: JSON.stringify(credentials),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function requestAdminMfaLoginOptions(): Promise<AdminMfaOptionsResponse> {
+  return postAdminMfa<AdminMfaOptionsResponse>("/login/options");
+}
+
+export async function verifyAdminMfaLogin(
+  response: unknown,
+): Promise<{ success: true }> {
+  return postAdminMfa<{ success: true }>("/login/verify", { response });
+}
+
+export async function startAdminMfaRecovery(
+  code: string,
+): Promise<AdminMfaOptionsResponse> {
+  return postAdminMfa<AdminMfaOptionsResponse>("/recovery", { code });
+}
+
+export async function completeAdminMfaRecovery(
+  response: unknown,
+  label: string,
+): Promise<AdminMfaRecoveryCodesResponse> {
+  return postAdminMfa<AdminMfaRecoveryCodesResponse>("/recovery/verify", {
+    response,
+    label,
   });
 }
 
