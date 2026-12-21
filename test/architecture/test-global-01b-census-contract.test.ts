@@ -410,11 +410,12 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§6.3",
     metric: "LOC de frontend/src/**",
     historical: 43276,
+    baseline: 54097,
     compute: () => productionVolume("frontend/src", "lines"),
-    resolution: "REPRODUCED",
+    resolution: "RECLASSIFIED",
     guard: BAND,
     motive:
-      "LOC de producción: magnitud que crece con el producto; el censo la observa, no la fija.",
+      "LOC de producción: magnitud que crece con el producto; el censo la observa, no la fija. Re-anclaje 43276 -> 54097: el árbol producía 54095 líneas, en el tope de la banda 43276 +- 10819 (54095). PR-SEC-19j-2 suma frontend/src/app/dashboard/admin/AdminAccountDisableControl.tsx y su montaje en el detalle de usuarios y roles y en el panel de clínica: la interfaz para deshabilitar y reactivar cuentas sobre las rutas de PR-SEC-19i-2. Crecimiento intencional de producto: se re-ancla el baseline al valor medido después de implementar, sin ampliar GROWTH_TOLERANCE y sin excluir ningún archivo del inventario.",
   },
   {
     row: "A0-06-RATIOS",
@@ -1260,12 +1261,12 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§23",
     metric: "archivos de producción referenciados por algún spec",
     historical: 411,
-    baseline: 385,
+    baseline: 483,
     compute: () => ownership.totals.referencedProductionFiles,
     resolution: "RECLASSIFIED",
     guard: BAND,
     motive:
-      "Misma causa que el ownership difuso: el criterio de referencia está declarado (cita literal del path desde cualquier spec) y es uniforme, mientras el del scratchpad no es recuperable. La conclusión de §23 se refuerza.",
+      "Misma causa que el ownership difuso: el criterio de referencia está declarado (cita literal del path desde cualquier spec) y es uniforme, mientras el del scratchpad no es recuperable. La conclusión de §23 se refuerza. Re-anclaje 385 -> 483: el árbol referenciaba 482 archivos, en el tope de la banda 385 +- 97 (482). PR-SEC-19j-2 suma AdminAccountDisableControl.tsx, citado por su test de contrato: crecimiento intencional, re-anclado al valor medido sin ampliar GROWTH_TOLERANCE.",
   },
 ];
 
@@ -1747,7 +1748,8 @@ test("censo 05A: la deuda de lectores ad hoc rompe al crecer y la adopción del 
   // +1: admin-mfa-management-dialog lee el diálogo de seguridad y el módulo de usuarios y roles por el lector canónico (PR-SEC-19e-2).
   // +1: account-disable-schema-migration lee la migración 0034, el journal y el schema por el lector canónico (PR-SEC-19h).
   // +1: account-disable-enforcement lee server/db.ts por el lector canónico (PR-SEC-19i-1).
-  assert.equal(current, 448, "account-disable-enforcement se suma a los 447 importadores del lector canónico (tras account-disable-schema-migration)");
+  // +1: admin-account-disable-ui lee el control, la tarjeta, el diálogo y el drawer por el lector canónico (PR-SEC-19j-2).
+  assert.equal(current, 449, "admin-account-disable-ui se suma a los 448 importadores del lector canónico (tras account-disable-enforcement)");
   assert.equal(
     guardViolation(adoptionEntry, evaluateEntry(adoptionEntry)),
     null,
