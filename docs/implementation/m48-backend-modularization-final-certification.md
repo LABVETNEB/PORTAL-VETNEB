@@ -343,15 +343,17 @@ PR-SEC-19i-1 (`server/db.ts` excluye cuentas deshabilitadas en las lecturas de i
 PR-SEC-19i-2 (deshabilitar y reactivar cuentas: feature nueva `server/features/account-disable`, ruta `server/routes/admin-account-disable.fastify.ts`, patrón del gate de step-up en `server/lib/admin-step-up-gate.ts`, seis eventos en `server/lib/audit.ts`, registro en `server/fastify-app.ts`) lleva `server/features` de 166/21.033 a 169/21.449, `server/routes` de 39/23.366 a 40/23.603, `server/lib` de 39/6.527 a 39/6.539 y la raíz `server/*.ts` de 10/3.462 a 10/3.472. Total 257/54.817 → 261/55.492.
 
 PR-SEC-19j-1 (los listados de users-roles y de clínicas informan `disabledAt` y `disabledReasonCode`, en `server/features/users-roles` y `server/features/clinics`) lleva `server/features` de 169/21.449 a 169/21.507 (Clinics 2.764 → 2.791, Users/Roles 674 → 705). Total 261/55.492 → 261/55.550.
+
+PR-SEC-19k (efectos públicos de deshabilitar una clínica, D8: exclusión del perfil y del buscador público en `server/features/public-professionals` y rechazo de altas de informes en `server/features/reports` y `server/routes/admin-reports.fastify.ts`) lleva `server/features` de 169/21.507 a 169/21.527 (Public Professionals 1.150 → 1.162, Reports 3.796 → 3.804) y `server/routes` de 40/23.603 a 40/23.610. Total 261/55.550 → 261/55.577.
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 169 | 21.507 |
-| `server/routes` | 40 | 23.603 |
+| `server/features` | 169 | 21.527 |
+| `server/routes` | 40 | 23.610 |
 | `server/lib` | 39 | 6.539 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.472 |
 | otros | 0 | 0 |
-| **Total `server`** | **261** | **55.550** |
+| **Total `server`** | **261** | **55.577** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -378,9 +380,9 @@ porque ésa es su topología proporcional documentada.
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
 | Particular Access | 13 | 1.155 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
-| Public Professionals | 8 | 1.150 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
+| Public Professionals | 8 | 1.162 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
 | Report Access | 12 | 798 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
-| Reports | 28 | 3.796 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
+| Reports | 28 | 3.804 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
 | Users/Roles | 9 | 705 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
 
