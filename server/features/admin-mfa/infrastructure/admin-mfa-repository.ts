@@ -4,11 +4,181 @@ import { db } from "../../../db.ts";
 import {
   adminAuthChallenges,
   adminMfaCredentials,
+  adminMfaRecoveryCodes,
+  adminSessions,
   adminUsers,
 } from "../../../../drizzle/schema.ts";
 import type { AdminMfaRepository } from "../application/admin-mfa-service.ts";
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Serializa las operaciones de credenciales y códigos de una misma cuenta.
+async function lockAdmin(tx: Transaction, adminUserId: number) {
+  await tx
+    .select({ id: adminUsers.id })
+    .from(adminUsers)
+    .where(eq(adminUsers.id, adminUserId))
+    .for("no key update");
+}
+
+// Un desafío pendiente de una cuenta cuyas credenciales cambian no vale más.
+async function burnPendingChallenges(
+  tx: Transaction,
+  adminUserId: number,
+  now: Date,
+) {
+  await tx
+    .update(adminAuthChallenges)
+    .set({ consumedAt: now })
+    .where(
+      and(
+        eq(adminAuthChallenges.adminUserId, adminUserId),
+        isNull(adminAuthChallenges.consumedAt),
+      ),
+    );
+}
+
+async function replaceCodesWithin(
+  tx: Transaction,
+  input: { adminUserId: number; digests: string[]; batchId: string; now: Date },
+) {
+  await tx
+    .update(adminMfaRecoveryCodes)
+    .set({ usedAt: input.now })
+    .where(
+      and(
+        eq(adminMfaRecoveryCodes.adminUserId, input.adminUserId),
+        isNull(adminMfaRecoveryCodes.usedAt),
+      ),
+    );
+  await tx.insert(adminMfaRecoveryCodes).values(
+    input.digests.map((codeDigest) => ({
+      adminUserId: input.adminUserId,
+      codeDigest,
+      batchId: input.batchId,
+      createdAt: input.now,
+    })),
+  );
+}
+
+class RecoveryRollback extends Error {}
+
 export const adminMfaRepository: AdminMfaRepository = {
+  async countUnusedRecoveryCodes(adminUserId) {
+    const rows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(adminMfaRecoveryCodes)
+      .where(
+        and(
+          eq(adminMfaRecoveryCodes.adminUserId, adminUserId),
+          isNull(adminMfaRecoveryCodes.usedAt),
+        ),
+      );
+
+    return rows[0]?.count ?? 0;
+  },
+
+  async replaceRecoveryCodes(input) {
+    await db.transaction(async (tx) => {
+      await lockAdmin(tx, input.adminUserId);
+      await replaceCodesWithin(tx, input);
+    });
+  },
+
+  async consumeRecoveryCode(adminUserId, digest, now) {
+    const rows = await db
+      .update(adminMfaRecoveryCodes)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(adminMfaRecoveryCodes.adminUserId, adminUserId),
+          eq(adminMfaRecoveryCodes.codeDigest, digest),
+          isNull(adminMfaRecoveryCodes.usedAt),
+        ),
+      )
+      .returning({ id: adminMfaRecoveryCodes.id });
+
+    return rows.length === 1;
+  },
+
+  async revokeCredential(input) {
+    return db.transaction(async (tx) => {
+      await lockAdmin(tx, input.adminUserId);
+
+      const active = await tx
+        .select({ id: adminMfaCredentials.id })
+        .from(adminMfaCredentials)
+        .where(
+          and(
+            eq(adminMfaCredentials.adminUserId, input.adminUserId),
+            isNull(adminMfaCredentials.revokedAt),
+          ),
+        );
+
+      if (!active.some((row) => row.id === input.credentialRowId)) {
+        return "not_found" as const;
+      }
+
+      // Con una sola credencial activa, revocarla deja la cuenta a un solo
+      // factor: eso se decide fuera de HTTP.
+      if (active.length < 2) {
+        return "last_credential" as const;
+      }
+
+      await tx
+        .update(adminMfaCredentials)
+        .set({ revokedAt: input.now })
+        .where(eq(adminMfaCredentials.id, input.credentialRowId));
+      await tx
+        .delete(adminSessions)
+        .where(eq(adminSessions.mfaCredentialId, input.credentialRowId));
+      await burnPendingChallenges(tx, input.adminUserId, input.now);
+
+      return "revoked" as const;
+    });
+  },
+
+  async completeRecovery(input) {
+    try {
+      return await db.transaction(async (tx) => {
+        await lockAdmin(tx, input.adminUserId);
+        await tx
+          .update(adminMfaCredentials)
+          .set({ revokedAt: input.now })
+          .where(
+            and(
+              eq(adminMfaCredentials.adminUserId, input.adminUserId),
+              isNull(adminMfaCredentials.revokedAt),
+            ),
+          );
+        await tx
+          .delete(adminSessions)
+          .where(eq(adminSessions.adminUserId, input.adminUserId));
+        await burnPendingChallenges(tx, input.adminUserId, input.now);
+
+        const inserted = await tx
+          .insert(adminMfaCredentials)
+          .values(input.credential)
+          .onConflictDoNothing()
+          .returning({ id: adminMfaCredentials.id });
+
+        if (!inserted[0]) {
+          throw new RecoveryRollback();
+        }
+
+        await replaceCodesWithin(tx, input);
+
+        return inserted[0].id;
+      });
+    } catch (error) {
+      if (error instanceof RecoveryRollback) {
+        return null;
+      }
+
+      throw error;
+    }
+  },
+
   async listActiveCredentials(adminUserId) {
     return db
       .select({

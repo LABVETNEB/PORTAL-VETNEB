@@ -58,12 +58,12 @@ function cbor(value: unknown): Buffer {
   ]);
 }
 
-function softAuthenticator() {
+function softAuthenticator(credentialName = "soft-credential-1") {
   const { privateKey, publicKey } = generateKeyPairSync("ec", {
     namedCurve: "P-256",
   });
   const jwk = publicKey.export({ format: "jwk" });
-  const id = Buffer.from("soft-credential-1");
+  const id = Buffer.from(credentialName);
   const cose = cbor(
     new Map<number, unknown>([
       [1, 2],
@@ -145,14 +145,63 @@ function softAuthenticator() {
 }
 
 function memoryRepository() {
-  const credentials: Array<Record<string, unknown>> = [];
+  const credentials: Array<Record<string, any>> = [];
+  const codes: Array<Record<string, any>> = [];
   const challenges: Array<Record<string, any>> = [];
 
   const repository: Repository = {
     async listActiveCredentials(adminUserId) {
       return credentials.filter(
-        (item) => item.adminUserId === adminUserId,
+        (item) => item.adminUserId === adminUserId && !item.revokedAt,
       ) as never;
+    },
+    async countUnusedRecoveryCodes(adminUserId) {
+      return codes.filter(
+        (item) => item.adminUserId === adminUserId && !item.usedAt,
+      ).length;
+    },
+    async replaceRecoveryCodes(input) {
+      for (const item of codes) {
+        if (item.adminUserId === input.adminUserId) item.usedAt ??= input.now;
+      }
+      for (const digest of input.digests) {
+        codes.push({ adminUserId: input.adminUserId, digest, usedAt: null });
+      }
+    },
+    async consumeRecoveryCode(adminUserId, digest) {
+      const item = codes.find(
+        (candidate) =>
+          candidate.adminUserId === adminUserId &&
+          candidate.digest === digest &&
+          !candidate.usedAt,
+      );
+      if (!item) return false;
+      item.usedAt = new Date();
+      return true;
+    },
+    async revokeCredential(input) {
+      const active = credentials.filter(
+        (item) => item.adminUserId === input.adminUserId && !item.revokedAt,
+      );
+      const target = active.find((item) => item.id === input.credentialRowId);
+      if (!target) return "not_found";
+      if (active.length < 2) return "last_credential";
+      target.revokedAt = input.now;
+      return "revoked";
+    },
+    async completeRecovery(input) {
+      for (const item of credentials) {
+        if (item.adminUserId === input.adminUserId) item.revokedAt ??= input.now;
+      }
+      const id = credentials.length + 1;
+      credentials.push({ ...input.credential, id, revokedAt: null });
+      for (const item of codes) {
+        if (item.adminUserId === input.adminUserId) item.usedAt ??= input.now;
+      }
+      for (const digest of input.digests) {
+        codes.push({ adminUserId: input.adminUserId, digest, usedAt: null });
+      }
+      return id;
     },
     async insertCredential(credential) {
       const id = credentials.length + 1;
@@ -209,7 +258,7 @@ function memoryRepository() {
     },
   };
 
-  return { repository, credentials, challenges };
+  return { repository, credentials, challenges, codes };
 }
 
 async function enrolled(now = Date.now()) {
@@ -473,4 +522,231 @@ test("logins simultáneos no superan el cupo de desafíos", async () => {
     starts.map((start) => start.status).sort(),
     [...Array(9).fill("challenge"), ...Array(6).fill("limited")],
   );
+});
+
+async function addSecondCredential(
+  context: Awaited<ReturnType<typeof enrolled>>,
+  now: number,
+) {
+  const second = softAuthenticator("soft-credential-2");
+  const started = await context.service.registrationOptions({
+    adminUserId: ADMIN.id,
+    username: ADMIN.username,
+    sessionId: 1,
+    now,
+  });
+  assert.ok(started);
+  const registered = await context.service.verifyRegistration({
+    token: started.token,
+    adminUserId: ADMIN.id,
+    sessionId: 1,
+    response: second.register(started.options.challenge) as never,
+    label: "respaldo",
+    now,
+  });
+  assert.ok(registered);
+
+  return { second, registered };
+}
+
+test("los códigos de recuperación salen con el segundo autenticador y valen una sola vez", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+
+  assert.equal(await context.service.issueInitialRecoveryCodes(ADMIN.id, now), null);
+
+  await addSecondCredential(context, now);
+  const codes = await context.service.issueInitialRecoveryCodes(ADMIN.id, now);
+
+  assert.ok(codes);
+  assert.deepEqual(codes.map((code) => code.length), Array(10).fill(39));
+  assert.equal(
+    await context.service.issueInitialRecoveryCodes(ADMIN.id, now),
+    null,
+    "no reemite mientras haya códigos vigentes",
+  );
+  assert.ok(
+    context.codes.every((item) => !JSON.stringify(item).includes(codes[0])),
+    "sólo se guarda el digest",
+  );
+
+  const first = await openLogin(context.service, now);
+  const spent = await Promise.all([
+    context.service.startRecovery({
+      challenge: first.challenge,
+      username: ADMIN.username,
+      code: codes[0],
+      now,
+    }),
+    context.service.startRecovery({
+      challenge: first.challenge,
+      username: ADMIN.username,
+      code: codes[0],
+      now,
+    }),
+  ]);
+  assert.deepEqual(spent.map((item) => item !== null).sort(), [false, true]);
+
+  const second = await openLogin(context.service, now + 1);
+  assert.equal(
+    await context.service.startRecovery({
+      challenge: second.challenge,
+      username: ADMIN.username,
+      code: codes[0],
+      now,
+    }),
+    null,
+    "un código gastado no sirve",
+  );
+  assert.equal(
+    await context.service.startRecovery({
+      challenge: (await openLogin(context.service, now + 2)).challenge,
+      username: ADMIN.username,
+      code: "no-es-un-codigo",
+      now,
+    }),
+    null,
+  );
+});
+
+test("la recuperación reemplaza todas las credenciales y regenera los códigos", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  await addSecondCredential(context, now);
+  const codes = await context.service.issueInitialRecoveryCodes(ADMIN.id, now);
+  assert.ok(codes);
+
+  const login = await openLogin(context.service, now);
+  const started = await context.service.startRecovery({
+    challenge: login.challenge,
+    username: ADMIN.username,
+    code: codes[3].toUpperCase(),
+    now,
+  });
+  assert.ok(started);
+
+  const replacement = softAuthenticator("soft-credential-3");
+  const completed = await context.service.completeRecovery({
+    challenge: (await context.service.findRecoveryChallenge(
+      started.token,
+      now,
+    ))!,
+    response: replacement.register(started.options.challenge) as never,
+    label: "nuevo",
+    now,
+  });
+
+  assert.ok(completed);
+  assert.equal(new Set(completed.recoveryCodes).size, 10);
+  assert.deepEqual(
+    (await context.service.listCredentials(ADMIN.id)).map((item) => item.label),
+    ["nuevo"],
+  );
+  assert.equal(
+    await context.service.findRecoveryChallenge(started.token, now),
+    null,
+    "el desafío de recuperación es de un solo uso",
+  );
+
+  const oldCode = await openLogin(context.service, now + 1);
+  assert.equal(
+    await context.service.startRecovery({
+      challenge: oldCode.challenge,
+      username: ADMIN.username,
+      code: codes[4],
+      now,
+    }),
+    null,
+    "los códigos del lote anterior quedan inválidos",
+  );
+});
+
+test("revocar una credencial exige otra activa", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  const [only] = await context.service.listCredentials(ADMIN.id);
+
+  assert.equal(
+    await context.service.revokeCredential({
+      adminUserId: ADMIN.id,
+      credentialRowId: only.id,
+      now,
+    }),
+    "last_credential",
+  );
+
+  const { registered } = await addSecondCredential(context, now);
+
+  assert.equal(
+    await context.service.revokeCredential({
+      adminUserId: ADMIN.id,
+      credentialRowId: registered.credentialRowId,
+      now,
+    }),
+    "revoked",
+  );
+  assert.equal(
+    await context.service.revokeCredential({
+      adminUserId: ADMIN.id,
+      credentialRowId: 999,
+      now,
+    }),
+    "not_found",
+  );
+});
+
+test("la recuperación por HTTP no entrega sesión y exige el desafío de login", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  await addSecondCredential(context, now);
+  const codes = await context.service.issueInitialRecoveryCodes(ADMIN.id, now);
+  assert.ok(codes);
+  const sessions: Array<Record<string, unknown>> = [];
+  const app = Fastify();
+  await app.register(adminMfaNativeRoutes, {
+    prefix: "/api/admin/auth/mfa",
+    ...loginDeps(sessions),
+    adminMfa: context.service,
+    now: () => now,
+  } as never);
+  const url = "/api/admin/auth/mfa";
+  const post = (path: string, cookie: string | undefined, payload: object) =>
+    app.inject({
+      method: "POST",
+      url: `${url}${path}`,
+      headers: { origin: ORIGIN, ...(cookie ? { cookie } : {}) },
+      payload,
+    });
+
+  assert.equal((await post("/recovery", undefined, { code: codes[0] })).statusCode, 401);
+  assert.equal((await post("/recovery/verify", undefined, {})).statusCode, 401);
+
+  const login = await openLogin(context.service, now);
+  const wrong = await post("/recovery", `admin_mfa_challenge=${login.token}`, {
+    code: "0000-0000-0000-0000-0000-0000-0000-0000",
+  });
+  assert.equal(wrong.statusCode, 401);
+
+  const again = await openLogin(context.service, now + 1);
+  const started = await post("/recovery", `admin_mfa_challenge=${again.token}`, {
+    code: codes[0],
+  });
+  assert.equal(started.statusCode, 200, started.body);
+  const recoveryCookie = String(started.headers["set-cookie"]).split(";")[0];
+
+  const completed = await post("/recovery/verify", recoveryCookie, {
+    label: "nuevo",
+    response: softAuthenticator("soft-credential-9").register(
+      started.json().options.challenge,
+    ),
+  });
+
+  assert.equal(completed.statusCode, 201, completed.body);
+  assert.equal(new Set(completed.json().recoveryCodes).size, 10);
+  assert.doesNotMatch(
+    String(completed.headers["set-cookie"]),
+    /admin_session_id/,
+  );
+  assert.deepEqual(sessions, []);
+  await app.close();
 });
