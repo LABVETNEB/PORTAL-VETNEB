@@ -187,6 +187,21 @@ export type UnifiedLoginResponse = {
   redirectTo: string;
 };
 
+export type UnifiedLoginMfaResponse = {
+  success: true;
+  mfaRequired: true;
+};
+
+export type AdminMfaOptionsResponse = {
+  success: true;
+  options: Record<string, unknown>;
+};
+
+export type AdminMfaRecoveryCodesResponse = {
+  success: true;
+  recoveryCodes: string[];
+};
+
 export type ParticularLoginCredentials = {
   token: string;
 };
