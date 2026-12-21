@@ -26,3 +26,13 @@ test("el diálogo se abre desde las dos barras del módulo de usuarios y roles",
 
   assert.equal(source.split("<AdminMfaSecurityDialog").length - 1, 2);
 });
+
+test("regenerar descarta los códigos a la vista antes de pedir el lote nuevo", () => {
+  const source = read(DIALOG);
+  const regenerate = source.slice(source.indexOf("function regenerate()"));
+
+  assert.ok(
+    regenerate.indexOf("setRecoveryCodes([])") <
+      regenerate.indexOf("regenerateAdminMfaRecoveryCodes()"),
+  );
+});

@@ -31,7 +31,7 @@ function install(
   scope.PublicKeyCredential = {
     parseRequestOptionsFromJSON: (options: unknown) => ({ parsed: options }),
     parseCreationOptionsFromJSON: (options: unknown) => ({ parsed: options }),
-  };
+  } as never;
   Object.defineProperty(globalThis, "navigator", {
     configurable: true,
     value: { credentials },
