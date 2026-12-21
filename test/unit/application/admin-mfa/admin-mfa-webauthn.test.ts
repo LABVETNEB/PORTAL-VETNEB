@@ -381,13 +381,20 @@ test("se invalida tras 5 intentos y limita la creación de desafíos", async () 
   assert.equal(status, "limited");
 });
 
-function loginDeps(sessions: Array<Record<string, unknown>>) {
+function loginDeps(
+  sessions: Array<Record<string, unknown>>,
+  createSession?: () => Promise<unknown>,
+) {
   const never = async () => {
     throw new Error("no debía llamarse");
   };
 
   return {
     createAdminSession: async (input: Record<string, unknown>) => {
+      if (createSession) {
+        return createSession();
+      }
+
       sessions.push(input);
     },
     deleteAdminSession: never,
@@ -796,4 +803,39 @@ test("sin credencial o sin RP no hay step-up posible", async () => {
   const noRp = createAdminMfaService({ repository, relyingParty: null });
   assert.equal(await noRp.startStepUp({ adminUserId: ADMIN.id, sessionId: 1, now }), null);
   assert.equal(await noRp.stepUpRequirement(ADMIN.id, new Date(now), now), "required");
+});
+
+test("no emite sesión si la credencial se revocó tras verificar el segundo factor", async () => {
+  const now = Date.now();
+  const { service, authenticator } = await enrolled(now);
+  const app = Fastify();
+  await app.register(adminMfaNativeRoutes, {
+    prefix: "/api/admin/auth/mfa",
+    ...loginDeps([], async () => null),
+    adminMfa: service,
+    now: () => now,
+  } as never);
+  const { token } = await openLogin(service, now);
+  const headers = { origin: ORIGIN, cookie: `admin_mfa_challenge=${token}` };
+  const url = "/api/admin/auth/mfa/login";
+  const options = await app.inject({
+    method: "POST",
+    url: `${url}/options`,
+    headers,
+  });
+  const verified = await app.inject({
+    method: "POST",
+    url: `${url}/verify`,
+    headers,
+    payload: {
+      response: authenticator.assert(options.json().options.challenge),
+    },
+  });
+
+  assert.equal(verified.statusCode, 401);
+  assert.doesNotMatch(
+    String(verified.headers["set-cookie"] ?? ""),
+    /admin_session_id=/,
+  );
+  await app.close();
 });
