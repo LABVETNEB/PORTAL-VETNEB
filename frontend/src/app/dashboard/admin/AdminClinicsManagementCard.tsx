@@ -1087,6 +1087,7 @@ export function AdminClinicsManagementCard() {
           onSaveCredentials={handleSaveCredentials}
           onDeleteClinic={handleDeleteClinic}
           onClose={closeClinicEditor}
+          onAccountStateChanged={loadClinics}
         />
       </CardContent>
     </Card>

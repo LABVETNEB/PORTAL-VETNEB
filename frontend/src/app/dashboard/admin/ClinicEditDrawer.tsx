@@ -6,6 +6,7 @@ import { Eye, EyeOff, KeyRound, Loader2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AdminClinicManagementSummary } from "@/types";
+import { AdminAccountDisableControl } from "./AdminAccountDisableControl";
 
 export type ClinicDraft = {
   clinicName: string;
@@ -24,6 +25,8 @@ type Props = {
   onSaveCredentials: (userId: number, payload: CredentialsPayload) => Promise<void>;
   onDeleteClinic: (clinicId: number, confirmedName: string) => Promise<void>;
   onClose: () => void;
+  /** Se invoca cuando el servidor confirmó deshabilitar o reactivar la clínica. */
+  onAccountStateChanged?: () => void;
 };
 
 function getInitialClinicDraft(clinic: AdminClinicManagementSummary): ClinicDraft {
@@ -50,6 +53,7 @@ export function ClinicEditDrawer({
   onSaveCredentials,
   onDeleteClinic,
   onClose,
+  onAccountStateChanged,
 }: Props) {
   const titleId = useId();
   const open = clinic !== null;
@@ -427,6 +431,18 @@ export function ClinicEditDrawer({
                 </section>
               );
             })}
+
+            {clinic ? (
+              <AdminAccountDisableControl
+                key={clinic.clinicId}
+                kind="clinic"
+                id={clinic.clinicId}
+                label={`la clínica "${clinic.clinicName}"`}
+                disabledAt={clinic.disabledAt}
+                disabledReasonCode={clinic.disabledReasonCode}
+                onChanged={() => onAccountStateChanged?.()}
+              />
+            ) : null}
 
             {/* Danger zone */}
             <section aria-label="Zona de peligro">

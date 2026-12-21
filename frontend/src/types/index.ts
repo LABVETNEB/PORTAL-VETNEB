@@ -302,6 +302,8 @@ export type AdminRoleUserSummary =
       clinicName: null;
       createdAt: string;
       updatedAt: string;
+      disabledAt?: string | null;
+      disabledReasonCode?: string | null;
     }
   | {
       userType: "clinic";
@@ -313,6 +315,8 @@ export type AdminRoleUserSummary =
       clinicLocality?: string | null;
       createdAt: string;
       updatedAt: string;
+      disabledAt?: string | null;
+      disabledReasonCode?: string | null;
     };
 
 export type AdminUsersRolesQuery = {
@@ -339,6 +343,26 @@ export type AdminClinicSummary = {
   contactPhone: string | null;
   createdAt: string;
   updatedAt: string;
+  // Sólo los listados lo informan; ausente = no consultado, null = activa.
+  disabledAt?: string | null;
+  disabledReasonCode?: string | null;
+};
+
+export const ACCOUNT_DISABLE_REASON_CODES = [
+  "security_incident",
+  "offboarding",
+  "billing",
+  "requested",
+  "other",
+] as const;
+export type AccountDisableReasonCode =
+  (typeof ACCOUNT_DISABLE_REASON_CODES)[number];
+export type AccountDisableKind = "admin_user" | "clinic_user" | "clinic";
+
+export type AccountDisableResponse = {
+  success: true;
+  sessionsRevoked: number;
+  warning?: "last_clinic_owner";
 };
 
 export type AdminClinicManagementSummary = AdminClinicSummary & {
