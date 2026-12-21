@@ -106,18 +106,24 @@ test("0034 está registrada en el journal con idx 34, posterior a 0033", () => {
 test("drizzle/schema.ts refleja las columnas y el catálogo de motivos", () => {
   const schema = readText(schemaPath);
 
-  assert.equal(schema.split('timestamp("disabled_at"').length, 4);
-  assert.equal(schema.split('integer("disabled_by_admin_user_id")').length, 4);
-  assert.equal(schema.split('varchar("disabled_reason_code", { length: 32 })').length, 4);
+  const occurrences = (needle: string) => schema.split(needle).length - 1;
+
+  for (const needle of [
+    'timestamp("disabled_at"',
+    'integer("disabled_by_admin_user_id")',
+    'varchar("disabled_reason_code", { length: 32 })',
+  ]) {
+    assert.equal(occurrences(needle), 3, needle);
+  }
   assert.match(schema, /ACCOUNT_DISABLE_REASON_CODES = \[\s*"security_incident",\s*"offboarding",\s*"billing",\s*"requested",\s*"other",\s*\] as const/);
 });
 
-test("0034: ningún código del backend lee ni escribe el estado de deshabilitación todavía", () => {
+test("0034: las rutas de login y de auth no escriben el estado de deshabilitación", () => {
   const files = [
-    "server/db.ts",
     "server/routes/admin-auth.fastify.ts",
     "server/routes/auth.fastify.ts",
     "server/lib/fastify-admin-auth.ts",
+    "server/lib/fastify-clinic-auth.ts",
   ];
 
   for (const file of files) {

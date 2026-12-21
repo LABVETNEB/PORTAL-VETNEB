@@ -25,10 +25,9 @@ test("getAdminSessionWithUser devuelve sesión+usuario con JOIN admin_sessions +
   assert.ok(fnBody.includes("id: adminUsers.id"));
   assert.ok(fnBody.includes("username: adminUsers.username"));
   assert.ok(fnBody.includes(".from(adminSessions)"));
+  // El join sólo trae usuarios activos: una cuenta deshabilitada llega como null (PR-SEC-19i-1).
   assert.ok(
-    fnBody.includes(
-      ".leftJoin(adminUsers, eq(adminSessions.adminUserId, adminUsers.id))",
-    ),
+    /\.leftJoin\(\s*adminUsers,\s*and\(\s*eq\(adminSessions\.adminUserId, adminUsers\.id\),\s*isNull\(adminUsers\.disabledAt\),\s*\),\s*\)/.test(fnBody),
   );
   assert.ok(fnBody.includes(".where(eq(adminSessions.tokenHash, tokenHash))"));
   assert.ok(fnBody.includes(".limit(1)"));

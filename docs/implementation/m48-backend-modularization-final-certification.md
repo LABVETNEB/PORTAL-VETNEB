@@ -337,15 +337,17 @@ PR-SEC-19f (step-up en acciones sensibles: `server/lib/admin-step-up-gate.ts` nu
 PR-SEC-19f-2 (los rechazos por falta de autenticador reciente en `server/routes/admin-mfa.fastify.ts` usan el código del gate de step-up) lleva `server/routes` de 39/23.356 a 39/23.366. Total 257/54.752 → 257/54.762.
 
 PR-SEC-19g (obligatoriedad: `ADMIN_MFA_REQUIRED` en `server/lib/env.ts`, descarte de sesiones sin segundo factor en `server/lib/fastify-admin-auth.ts`, modo `required` del servicio MFA) lleva `server/features` de 166/21.024 a 166/21.033 y `server/lib` de 39/6.502 a 39/6.527. Total 257/54.762 → 257/54.796.
+
+PR-SEC-19i-1 (`server/db.ts` excluye cuentas deshabilitadas en las lecturas de identidad) lleva la raíz `server/*.ts` de 10/3.441 a 10/3.462. Total 257/54.796 → 257/54.817.
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 166 | 21.033 |
 | `server/routes` | 39 | 23.366 |
 | `server/lib` | 39 | 6.527 |
 | `server/middlewares` | 3 | 429 |
-| raíz/entrypoints `server/*.ts` | 10 | 3.441 |
+| raíz/entrypoints `server/*.ts` | 10 | 3.462 |
 | otros | 0 | 0 |
-| **Total `server`** | **257** | **54.796** |
+| **Total `server`** | **257** | **54.817** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
