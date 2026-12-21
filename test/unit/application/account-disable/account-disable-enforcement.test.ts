@@ -174,3 +174,28 @@ test("D8: el alta de informes de una clínica deshabilitada responde 409", () =>
     /result\.type === "clinic_disabled"\) \{\s*return reply\.code\(409\)/,
   );
 });
+
+test("D8: un incidente de seguridad bloquea los accesos de terceros y los demás motivos los conservan", () => {
+  const policy = readSourceFile("server/lib/clinic-disable-policy.ts");
+  const particular = readSourceFile(
+    "server/features/particular-access/infrastructure/particular-access-repository.ts",
+  );
+  const reportAccess = readSourceFile(
+    "server/features/report-access/infrastructure/report-access-repository.ts",
+  );
+
+  assert.match(policy, /THIRD_PARTY_BLOCKING_REASON_CODE = "security_incident"/);
+  // Un motivo nulo no puede volver nula la condición y excluir filas.
+  assert.match(policy, /IS NOT DISTINCT FROM/);
+  assert.match(policy, /NOT \(.*disabledAt\} IS NOT NULL AND/);
+
+  // Entrada por token, sesión existente y enlace público: las tres lecturas filtran.
+  const particularUses = particular.split("clinicAllowsThirdPartyAccessSql,").length - 1;
+  assert.equal(particularUses, 3);
+  assert.ok(reportAccess.includes("clinicAllowsThirdPartyAccessSql,"));
+  // Las lecturas administrativas siguen viendo el token aunque el acceso esté bloqueado.
+  assert.match(
+    particular,
+    /export async function getParticularTokenById[\s\S]*?\.where\(eq\(particularTokens\.id, id\)\)/,
+  );
+});

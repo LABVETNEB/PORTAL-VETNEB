@@ -345,15 +345,17 @@ PR-SEC-19i-2 (deshabilitar y reactivar cuentas: feature nueva `server/features/a
 PR-SEC-19j-1 (los listados de users-roles y de clínicas informan `disabledAt` y `disabledReasonCode`, en `server/features/users-roles` y `server/features/clinics`) lleva `server/features` de 169/21.449 a 169/21.507 (Clinics 2.764 → 2.791, Users/Roles 674 → 705). Total 261/55.492 → 261/55.550.
 
 PR-SEC-19k (efectos públicos de deshabilitar una clínica, D8: exclusión del perfil y del buscador público en `server/features/public-professionals` y rechazo de altas de informes en `server/features/reports` y `server/routes/admin-reports.fastify.ts`) lleva `server/features` de 169/21.507 a 169/21.527 (Public Professionals 1.150 → 1.162, Reports 3.796 → 3.804) y `server/routes` de 40/23.603 a 40/23.610. Total 261/55.550 → 261/55.577.
+
+PR-SEC-19l (bloqueo de tokens de particulares y enlaces públicos cuando la clínica fue deshabilitada por incidente de seguridad: `server/lib/clinic-disable-policy.ts` nuevo y lecturas en `server/features/particular-access` y `server/features/report-access`) lleva `server/features` de 169/21.527 a 169/21.557 (Particular Access 1.155 → 1.179, Report Access 798 → 804) y `server/lib` de 39/6.539 a 40/6.552. Total 261/55.577 → 262/55.620.
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 169 | 21.527 |
+| `server/features` | 169 | 21.557 |
 | `server/routes` | 40 | 23.610 |
-| `server/lib` | 39 | 6.539 |
+| `server/lib` | 40 | 6.552 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.472 |
 | otros | 0 | 0 |
-| **Total `server`** | **261** | **55.577** |
+| **Total `server`** | **262** | **55.620** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -378,10 +380,10 @@ porque ésa es su topología proporcional documentada.
 | Clinics | 10 | 2.791 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
-| Particular Access | 13 | 1.155 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
+| Particular Access | 13 | 1.179 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
 | Public Professionals | 8 | 1.162 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
-| Report Access | 12 | 798 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
+| Report Access | 12 | 804 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
 | Reports | 28 | 3.804 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
 | Users/Roles | 9 | 705 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
