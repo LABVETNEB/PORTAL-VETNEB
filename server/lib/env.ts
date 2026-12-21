@@ -228,6 +228,7 @@ const envSchema = z.object({
   ),
   WEBAUTHN_RP_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   WEBAUTHN_ORIGINS: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  ADMIN_MFA_REQUIRED: z.preprocess(parseBooleanishEnv, z.boolean().optional()),
   SMTP_HOST: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   SMTP_PORT: z.coerce.number().int().positive().optional(),
   SMTP_SECURE: z.preprocess(parseBooleanishEnv, z.boolean().optional()),
@@ -324,6 +325,15 @@ const webauthn =
     ? { rpId: rawEnv.WEBAUTHN_RP_ID, origins: webauthnOrigins }
     : null;
 
+// Exigir MFA sin poder verificarlo dejaría fuera a todos los administradores.
+const adminMfaRequired = rawEnv.ADMIN_MFA_REQUIRED === true;
+
+if (adminMfaRequired && !webauthn) {
+  throw new Error(
+    "ADMIN_MFA_REQUIRED exige configurar WEBAUTHN_RP_ID y WEBAUTHN_ORIGINS.",
+  );
+}
+
 export const ENV = {
   nodeEnv,
   isDevelopment: nodeEnv === "development",
@@ -347,6 +357,7 @@ export const ENV = {
   corsOrigins,
   publicSiteUrl,
   webauthn,
+  adminMfaRequired,
   trustProxy: resolvedTrustProxy,
   clientIpSigningSecret: rawEnv.CLIENT_IP_SIGNING_SECRET,
   cookieSecure: nodeEnv === "production",

@@ -20,39 +20,13 @@ En una sola transacción, con la fila del admin bloqueada:
 1. Revoca todas las credenciales WebAuthn (`revoked_at`, no se borran).
 2. Borra todas las sesiones de la cuenta.
 3. Invalida desafíos pendientes y códigos de recuperación sin usar.
-4. Inserta `auth.admin.mfa.break_glass` en `audit_log` con motivo, entorno, operador y cantidades.
+4. Emite **un** código de recuperación de un solo uso (sólo se guarda su digest) y lo imprime una vez.
+5. Inserta `auth.admin.mfa.break_glass` en `audit_log` con motivo, entorno, operador y cantidades (nunca el código).
 
-No toca la contraseña, no abre ninguna ruta HTTP y **no entrega sesión ni salta la contraseña**. Con MFA
-opcional (hoy) la cuenta vuelve a iniciar sesión sólo con contraseña y puede enrolar un autenticador
-nuevo; cuando el MFA sea obligatorio (19g) este procedimiento deberá emitir además un código de
-enrolamiento, y 19g debe actualizarlo.
-
-## Procedimiento
-
-1. Confirmar la identidad de quien lo pide por un canal distinto del portal y anotar quién lo autoriza.
-2. Definir el entorno (`staging` o `production`) y obtener la URL de DB con permiso de escritura.
-3. Ensayo previo en un entorno no productivo con una cuenta de prueba (acta obligatoria, ADR §7).
-4. En la terminal, sin guardar la URL en archivos ni en el historial:
-
-```powershell
-$env:BREAK_GLASS_DATABASE_URL = Read-Host -MaskInput "URL de DB"
-node --experimental-strip-types scripts/security/admin-mfa-break-glass.ts --username <admin> --reason lost_authenticator --environment <entorno> --operator <operador>
-```
-
-   Sin `--execute` sólo cuenta credenciales, sesiones y códigos (DRY-RUN) y no cambia nada.
-5. Revisar que las cifras coincidan con lo esperado y ejecutar con la confirmación exacta que imprime:
-
-```powershell
-node --experimental-strip-types scripts/security/admin-mfa-break-glass.ts --username <admin> --reason lost_authenticator --environment <entorno> --operator <operador> --execute --confirm <admin>@<entorno>
-```
-
-6. Limpiar: `Remove-Item Env:BREAK_GLASS_DATABASE_URL`.
-7. Verificar: iniciar sesión con la cuenta, enrolar un autenticador nuevo y comprobar el evento
-   `auth.admin.mfa.break_glass` en la auditoría.
-8. Registrar el acta: entorno, commit del script, timestamp UTC, operador, motivo y resultado. Sin
-   URLs, contraseñas, códigos ni identificadores de credenciales.
-
-Motivos válidos de `--reason`: `lost_authenticator`, `lost_recovery_codes`, `suspected_compromise`, `other`.
+No toca la contraseña, no abre ninguna ruta HTTP y **no entrega sesión ni salta la contraseña**. Con
+`ADMIN_MFA_REQUIRED=true` la cuenta inicia sesión con su contraseña, elige «usar un código de recuperación» en
+el segundo paso, ingresa el código impreso y registra un autenticador nuevo; después inicia sesión de nuevo.
+El código impreso es un secreto: se entrega por un canal distinto al de la contraseña y no se pega en tickets ni chats.
 
 ## Salvaguardas del script
 

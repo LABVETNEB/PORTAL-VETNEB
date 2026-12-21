@@ -335,15 +335,17 @@ PR-SEC-19d-2 (evento de auditoría `auth.admin.mfa.break_glass` en `server/lib/a
 PR-SEC-19f (step-up en acciones sensibles: `server/lib/admin-step-up-gate.ts` nuevo, rutas `/step-up/*` en `server/routes/admin-mfa.fastify.ts`, métodos de step-up en `server/features/admin-mfa`, `markAdminSessionMfaVerified` en `server/db.ts`, cableado en `server/fastify-app.ts` y `server/index.ts`) lleva `server/features` de 166/20.961 a 166/21.024, `server/routes` de 39/23.262 a 39/23.356, `server/lib` de 38/6.405 a 39/6.502 y la raíz `server/*.ts` de 10/3.396 a 10/3.441. Total 256/54.453 → 257/54.752.
 
 PR-SEC-19f-2 (los rechazos por falta de autenticador reciente en `server/routes/admin-mfa.fastify.ts` usan el código del gate de step-up) lleva `server/routes` de 39/23.356 a 39/23.366. Total 257/54.752 → 257/54.762.
+
+PR-SEC-19g (obligatoriedad: `ADMIN_MFA_REQUIRED` en `server/lib/env.ts`, descarte de sesiones sin segundo factor en `server/lib/fastify-admin-auth.ts`, modo `required` del servicio MFA) lleva `server/features` de 166/21.024 a 166/21.033 y `server/lib` de 39/6.502 a 39/6.527. Total 257/54.762 → 257/54.796.
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 166 | 21.024 |
+| `server/features` | 166 | 21.033 |
 | `server/routes` | 39 | 23.366 |
-| `server/lib` | 39 | 6.502 |
+| `server/lib` | 39 | 6.527 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.441 |
 | otros | 0 | 0 |
-| **Total `server`** | **257** | **54.762** |
+| **Total `server`** | **257** | **54.796** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -363,7 +365,7 @@ porque ésa es su topología proporcional documentada.
 
 | Feature | Archivos | LOC | Capas/directorios reales | Barrel raíz | Entrantes | Salientes | Closeout |
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
-| Admin MFA | 3 | 966 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
+| Admin MFA | 3 | 975 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
 | Clinics | 10 | 2.764 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
