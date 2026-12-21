@@ -517,6 +517,13 @@ export const adminReportsNativeRoutes: FastifyPluginAsync<
       });
     }
 
+    if (result.type === "clinic_disabled") {
+      return reply.code(409).send({
+        success: false,
+        error: "La clínica está deshabilitada",
+      });
+    }
+
     if (result.type === "file_missing") {
       return reply.code(400).send({
         success: false,

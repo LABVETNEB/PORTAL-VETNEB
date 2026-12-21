@@ -153,3 +153,24 @@ test("los listados informan el estado de deshabilitación y las demás respuesta
     assert.match(source, /row\.disabledAt === undefined\s*\?\s*\{\}/);
   }
 });
+
+test("D8: el perfil y el buscador públicos excluyen las clínicas deshabilitadas al consultar", () => {
+  const source = readSourceFile(
+    "server/features/public-professionals/infrastructure/public-professionals-repository.ts",
+  );
+
+  assert.match(source, /disabled_clinics\.disabled_at IS NOT NULL/);
+  assert.match(source, /disabled_clinics\.id = clinic_public_search\.clinic_id/);
+  // Las dos consultas públicas usan el predicado: detalle (Drizzle) y búsqueda (SQL crudo).
+  assert.ok(source.includes("CLINIC_NOT_DISABLED_DRIZZLE_SQL,"));
+  assert.ok(source.includes("    CLINIC_NOT_DISABLED_SQL,"));
+});
+
+test("D8: el alta de informes de una clínica deshabilitada responde 409", () => {
+  const route = readSourceFile("server/routes/admin-reports.fastify.ts");
+
+  assert.match(
+    route,
+    /result\.type === "clinic_disabled"\) \{\s*return reply\.code\(409\)/,
+  );
+});
