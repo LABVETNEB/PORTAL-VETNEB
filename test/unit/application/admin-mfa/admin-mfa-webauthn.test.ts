@@ -750,3 +750,50 @@ test("la recuperación por HTTP no entrega sesión y exige el desafío de login"
   assert.deepEqual(sessions, []);
   await app.close();
 });
+
+test("el step-up se acota a la sesión, sirve una vez y refresca la ventana", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  const { service, authenticator } = context;
+
+  assert.equal(await service.stepUpRequirement(ADMIN.id, null, now), "required");
+  assert.equal(
+    await service.stepUpRequirement(ADMIN.id, new Date(now - 9 * 60 * 1000), now),
+    "satisfied",
+  );
+  assert.equal(
+    await service.stepUpRequirement(ADMIN.id, new Date(now - 11 * 60 * 1000), now),
+    "required",
+  );
+  assert.equal(await service.stepUpRequirement(999, null, now), "satisfied");
+
+  const started = await service.startStepUp({ adminUserId: ADMIN.id, sessionId: 5, now });
+  assert.ok(started);
+  assert.equal(await service.findStepUpChallenge(started.token, 6, now), null);
+
+  const challenge = await service.findStepUpChallenge(started.token, 5, now);
+  assert.ok(challenge);
+  assert.equal(await service.findLoginChallenge(started.token, now), null);
+
+  const verified = await service.verifyLogin({
+    challenge,
+    response: authenticator.assert(challenge.challenge) as never,
+    now,
+  });
+  assert.ok(verified);
+  assert.equal(await service.findStepUpChallenge(started.token, 5, now), null);
+});
+
+test("sin credencial o sin RP no hay step-up posible", async () => {
+  const now = Date.now();
+  const empty = createAdminMfaService({
+    repository: memoryRepository().repository,
+    relyingParty: RP,
+  });
+  assert.equal(await empty.startStepUp({ adminUserId: ADMIN.id, sessionId: 1, now }), null);
+
+  const { repository } = await enrolled(now);
+  const noRp = createAdminMfaService({ repository, relyingParty: null });
+  assert.equal(await noRp.startStepUp({ adminUserId: ADMIN.id, sessionId: 1, now }), null);
+  assert.equal(await noRp.stepUpRequirement(ADMIN.id, new Date(now), now), "required");
+});
