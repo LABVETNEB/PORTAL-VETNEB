@@ -2,9 +2,21 @@
 
 ## Estado
 
-**Proposed** — `ADR PREPARADO — DECISIÓN DE PRODUCTO PENDIENTE`. Nada de lo descrito está
-implementado ni aprobado. Las recomendaciones son propuestas técnicas; las decisiones son de Nico
-(§15).
+**Proposed** — las decisiones D7 a D11 siguen pendientes de Nico (§15); D1 a D6 están decididas
+(WebAuthn). Las recomendaciones son propuestas técnicas; las decisiones son de Nico.
+
+**Implementación (actualizado 2026-12-21):** 19b a 19n están escritos y publicados como PR, **ninguno
+desplegado ni aplicado a una base real**. Donde D8 y D9 aún no tienen decisión, el código sigue la
+recomendación de §15 y está documentado como valor por defecto:
+
+| Decisión | Valor implementado por defecto | Dónde |
+| --- | --- | --- |
+| D8 | Perfil y buscador públicos ocultos, altas de informes bloqueadas; tokens de particulares y enlaces públicos se mantienen **salvo `security_incident`** | `docs/implementation/PR-SEC-19k-*` y `PR-SEC-19l-*` |
+| D9 | Se puede deshabilitar al último `clinic_owner`, sólo por admin, con aviso | `docs/implementation/PR-SEC-19i-2-*` |
+| D10 | La auditoría bloquea la operación (misma transacción) | `docs/implementation/PR-SEC-19i-2-*` |
+
+Cambiar cualquiera de esos valores es un PR propio. Para operar y desplegar: `docs/ops/ACCOUNT_DISABLE_RUNBOOK.md` y
+`docs/ops/SEC13_ROLLOUT_CHECKLIST.md`.
 
 ## Fecha
 
