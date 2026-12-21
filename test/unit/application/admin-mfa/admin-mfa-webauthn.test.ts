@@ -797,3 +797,37 @@ test("sin credencial o sin RP no hay step-up posible", async () => {
   assert.equal(await noRp.startStepUp({ adminUserId: ADMIN.id, sessionId: 1, now }), null);
   assert.equal(await noRp.stepUpRequirement(ADMIN.id, new Date(now), now), "required");
 });
+
+test("revocar o regenerar sin autenticador reciente pide reconfirmar con el código del gate", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  const [credential] = await context.service.listCredentials(ADMIN.id);
+  const { ENV } = await import("../../../../server/lib/env.ts");
+  const app = Fastify();
+  const stale = { id: 5, adminUserId: ADMIN.id, expiresAt: new Date(now + 60_000), lastAccess: new Date(now), mfaVerifiedAt: new Date(now - 20 * 60_000) };
+
+  await app.register(adminMfaNativeRoutes, {
+    prefix: "/api/admin/auth/mfa",
+    ...loginDeps([]),
+    getAdminSessionByToken: async () => stale,
+    updateAdminSessionLastAccess: async () => {},
+    adminMfa: context.service,
+    now: () => now,
+  } as never);
+
+  const call = (path: string) =>
+    app.inject({
+      method: "POST",
+      url: `/api/admin/auth/mfa${path}`,
+      headers: { origin: ORIGIN, cookie: `${ENV.adminCookieName}=tok` },
+      payload: {},
+    });
+
+  for (const path of [`/credentials/${credential.id}/revoke`, "/recovery-codes"]) {
+    const response = await call(path);
+
+    assert.equal(response.statusCode, 403, `${path} ${response.body}`);
+    assert.equal(response.json().code, "mfa_step_up_required", path);
+  }
+  await app.close();
+});
