@@ -1744,7 +1744,8 @@ test("censo 05A: la deuda de lectores ad hoc rompe al crecer y la adopción del 
   // +1: security-ip-independent-ceilings lee las rutas de login, contacto y públicas por el lector canónico (PR-SEC-10).
   // +1: storage-orphan-inventory-structure lee las fuentes del inventario de Storage por el lector canónico (SEC-09D).
   // +1: admin-mfa-schema-migration lee la migración 0033, el journal y el schema por el lector canónico (PR-SEC-19b).
-  assert.equal(current, 445, "admin-mfa-schema-migration se suma a los 444 importadores del lector canónico (tras storage-orphan-inventory-structure)");
+  // +1: admin-mfa-management-dialog lee el diálogo de seguridad y el módulo de usuarios y roles por el lector canónico (PR-SEC-19e-2).
+  assert.equal(current, 446, "admin-mfa-management-dialog se suma a los 445 importadores del lector canónico (tras admin-mfa-schema-migration)");
   assert.equal(
     guardViolation(adoptionEntry, evaluateEntry(adoptionEntry)),
     null,

@@ -202,6 +202,23 @@ export type AdminMfaRecoveryCodesResponse = {
   recoveryCodes: string[];
 };
 
+export type AdminMfaCredentialSummary = {
+  id: number;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+};
+
+export type AdminMfaCredentialsResponse = {
+  success: true;
+  credentials: AdminMfaCredentialSummary[];
+};
+
+export type AdminMfaRegistrationResponse = {
+  success: true;
+  recoveryCodes?: string[];
+};
+
 export type ParticularLoginCredentials = {
   token: string;
 };

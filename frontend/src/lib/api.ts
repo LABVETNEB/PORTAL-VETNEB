@@ -26,6 +26,8 @@ import type {
   UnifiedLoginMfaResponse,
   AdminMfaOptionsResponse,
   AdminMfaRecoveryCodesResponse,
+  AdminMfaCredentialsResponse,
+  AdminMfaRegistrationResponse,
   ParticularAuthResponse,
   ParticularLoginCredentials,
   DashboardStats,
@@ -434,6 +436,38 @@ export async function startAdminMfaRecovery(
   code: string,
 ): Promise<AdminMfaOptionsResponse> {
   return postAdminMfa<AdminMfaOptionsResponse>("/recovery", { code });
+}
+
+export async function listAdminMfaCredentials(): Promise<AdminMfaCredentialsResponse> {
+  return apiFetch<AdminMfaCredentialsResponse>(`${ADMIN_MFA_PATH}/credentials`);
+}
+
+export async function requestAdminMfaRegistrationOptions(
+  password: string,
+): Promise<AdminMfaOptionsResponse> {
+  return postAdminMfa<AdminMfaOptionsResponse>("/credentials/options", {
+    password,
+  });
+}
+
+export async function verifyAdminMfaRegistration(
+  response: unknown,
+  label: string,
+): Promise<AdminMfaRegistrationResponse> {
+  return postAdminMfa<AdminMfaRegistrationResponse>("/credentials/verify", {
+    response,
+    label,
+  });
+}
+
+export async function revokeAdminMfaCredential(
+  credentialId: number,
+): Promise<{ success: true }> {
+  return postAdminMfa<{ success: true }>(`/credentials/${credentialId}/revoke`);
+}
+
+export async function regenerateAdminMfaRecoveryCodes(): Promise<AdminMfaRecoveryCodesResponse> {
+  return postAdminMfa<AdminMfaRecoveryCodesResponse>("/recovery-codes");
 }
 
 export async function completeAdminMfaRecovery(
