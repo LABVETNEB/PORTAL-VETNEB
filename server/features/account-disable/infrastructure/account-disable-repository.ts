@@ -93,7 +93,7 @@ export const accountDisableRepository: AccountDisableRepository = {
         async setState(kind, id, state) {
           await tx.execute(sql`
             update ${TARGET_TABLE[kind]}
-            set disabled_at = ${state.disabledAt},
+            set disabled_at = ${state.disabledAt ? state.disabledAt.toISOString() : null}::timestamp,
                 disabled_by_admin_user_id = ${state.byAdminUserId},
                 disabled_reason_code = ${state.reasonCode}
             where id = ${id}
@@ -108,7 +108,7 @@ export const accountDisableRepository: AccountDisableRepository = {
 
             // Un desafío pendiente de una cuenta deshabilitada no vale.
             await tx.execute(sql`
-              update admin_auth_challenges set consumed_at = ${now}
+              update admin_auth_challenges set consumed_at = ${now.toISOString()}::timestamp
               where admin_user_id = ${id} and consumed_at is null
             `);
 
