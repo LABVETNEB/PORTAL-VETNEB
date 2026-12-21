@@ -63,6 +63,9 @@ hacerlo sin listar `disabled_at` y dejar inutilizables esas contraseñas. Las co
 
 - Probado sin DB: el SQL del repositorio **no se ejecutó**. Hay que probarlo contra una base de CI o staging antes de
   usarlo (bloqueos `FOR UPDATE`, `DELETE ... RETURNING`, auditoría transaccional, revocación de clínica con subconsulta).
+- Fechas en SQL crudo: `postgres@4` rechaza un `Date` como parámetro (`ERR_INVALID_ARG_TYPE`), así que `setState` y la
+  consumición de desafíos pasan ISO con cast a `timestamp`. Lo detectó el spec PostgreSQL de 19m en CI; los tests con
+  repositorio simulado no podían verlo.
 - Sin UI: sólo se opera por API hasta 19j.
 - Sin reseteo de credenciales integrado a la reactivación de incidentes.
 - Requiere 0033 y 0034 aplicadas antes de desplegar.
