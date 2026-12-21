@@ -1,5 +1,6 @@
 import {
   bigint,
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -199,6 +200,16 @@ export type LoginFailedAttemptReason =
   (typeof LOGIN_FAILED_ATTEMPT_REASONS)[number];
 
 
+export const ACCOUNT_DISABLE_REASON_CODES = [
+  "security_incident",
+  "offboarding",
+  "billing",
+  "requested",
+  "other",
+] as const;
+export type AccountDisableReasonCode =
+  (typeof ACCOUNT_DISABLE_REASON_CODES)[number];
+
 export const clinics = pgTable("clinics", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
@@ -206,6 +217,12 @@ export const clinics = pgTable("clinics", {
   contactPhone: varchar("contact_phone", { length: 50 }),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  disabledAt: timestamp("disabled_at", { mode: "date" }),
+  disabledByAdminUserId: integer("disabled_by_admin_user_id").references(
+    (): AnyPgColumn => adminUsers.id,
+    { onDelete: "set null" },
+  ),
+  disabledReasonCode: varchar("disabled_reason_code", { length: 32 }).$type<AccountDisableReasonCode>(),
 });
 
 export const clinicUsers = pgTable(
@@ -224,6 +241,12 @@ export const clinicUsers = pgTable(
       .default("clinic_staff"),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+    disabledAt: timestamp("disabled_at", { mode: "date" }),
+    disabledByAdminUserId: integer("disabled_by_admin_user_id").references(
+      (): AnyPgColumn => adminUsers.id,
+      { onDelete: "set null" },
+    ),
+    disabledReasonCode: varchar("disabled_reason_code", { length: 32 }).$type<AccountDisableReasonCode>(),
   },
   (table) => ({
     clinicIdIdx: index("clinic_users_clinic_id_idx").on(table.clinicId),
@@ -241,6 +264,12 @@ export const adminUsers = pgTable("admin_users", {
   passwordHash: varchar("password_hash", { length: 255 }).notNull(),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  disabledAt: timestamp("disabled_at", { mode: "date" }),
+  disabledByAdminUserId: integer("disabled_by_admin_user_id").references(
+    (): AnyPgColumn => adminUsers.id,
+    { onDelete: "set null" },
+  ),
+  disabledReasonCode: varchar("disabled_reason_code", { length: 32 }).$type<AccountDisableReasonCode>(),
 });
 
 export const reports = pgTable(
