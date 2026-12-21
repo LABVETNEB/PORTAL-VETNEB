@@ -23,6 +23,7 @@ function harness(known = true) {
   const calls: string[] = [];
   const audits: Array<Record<string, unknown>> = [];
   const urls: string[] = [];
+  const issued: string[] = [];
   const tx: BreakGlassTransaction = {
     async lockAdmin() {
       calls.push("lock");
@@ -34,6 +35,10 @@ function harness(known = true) {
     },
     async apply() {
       calls.push("apply");
+    },
+    async issueRecoveryCode(input) {
+      calls.push("issue");
+      issued.push(input.digest);
     },
     async audit(input) {
       calls.push("audit");
@@ -62,7 +67,7 @@ function harness(known = true) {
     return { code: await runBreakGlass(deps), output: lines.join("\n") };
   }
 
-  return { run, calls, audits, urls };
+  return { run, calls, audits, urls, issued };
 }
 
 test("sin --execute sólo cuenta y no modifica nada", async () => {
@@ -96,7 +101,7 @@ test("--execute aplica y audita sin datos sensibles", async () => {
   ]);
 
   assert.equal(code, 0);
-  assert.deepEqual(h.calls, ["lock", "count", "apply", "audit"]);
+  assert.deepEqual(h.calls, ["lock", "count", "apply", "issue", "audit"]);
   assert.deepEqual(h.audits, [
     {
       reasonCode: "lost_authenticator",
@@ -105,9 +110,16 @@ test("--execute aplica y audita sin datos sensibles", async () => {
       credentialsRevoked: 2,
       sessionsRevoked: 3,
       recoveryCodesBurned: 10,
+      recoveryCodeIssued: true,
     },
   ]);
   assert.match(output, /APLICADO en staging/);
+  const printed = output.match(/Código de recuperación.*: (\S+)/)?.[1];
+
+  assert.ok(printed, "el operador recibe el código una sola vez");
+  assert.ok(h.issued[0] && h.issued[1] === undefined);
+  assert.notEqual(h.issued[0], printed, "se guarda sólo el digest");
+  assert.equal(JSON.stringify(h.audits).includes(printed), false);
   assert.doesNotMatch(output, /postgres|pw_a/);
 });
 

@@ -13,6 +13,7 @@ type FastifyAdminSessionRecord = {
   adminUserId: number;
   expiresAt: Date | null;
   lastAccess?: Date | null;
+  mfaVerifiedAt?: Date | null;
 };
 
 type FastifyAdminUserRecord = {
@@ -268,6 +269,19 @@ async function loadRequestAdminAuthContext(
     return {
       ok: false,
       reason: "expired_session",
+      tokenHash,
+      shouldClearSessionCookie: true,
+    };
+  }
+
+  // Con MFA obligatorio, una sesión sin segundo factor no vale: así dejan de
+  // servir las anteriores a la activación sin tocar la base.
+  if (ENV.adminMfaRequired && !session.mfaVerifiedAt) {
+    await deps.deleteAdminSession(tokenHash);
+
+    return {
+      ok: false,
+      reason: "invalid_session",
       tokenHash,
       shouldClearSessionCookie: true,
     };
