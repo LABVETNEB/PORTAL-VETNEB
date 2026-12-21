@@ -21,6 +21,10 @@ import {
   type AdminMfaNativeRoutesOptions,
 } from "./routes/admin-mfa.fastify.ts";
 import {
+  adminAccountDisableRoutes,
+  type AdminAccountDisableRoutesOptions,
+} from "./routes/admin-account-disable.fastify.ts";
+import {
   adminClinicsNativeRoutes,
   type AdminClinicsNativeRoutesOptions,
 } from "./routes/admin-clinics.fastify.ts";
@@ -385,6 +389,7 @@ export type CreateFastifyAppOptions = {
   adminAuditRoutes?: AdminAuditNativeRoutesOptions;
   adminAuthRoutes?: AdminAuthNativeRoutesOptions;
   adminMfaRoutes?: AdminMfaNativeRoutesOptions;
+  adminAccountDisableRoutes?: AdminAccountDisableRoutesOptions;
   /** Gate de step-up; sólo el arranque de producción lo activa. */
   adminStepUpGate?: AdminStepUpGateDeps | "production";
   adminClinicsRoutes?: AdminClinicsNativeRoutesOptions;
@@ -616,6 +621,11 @@ export async function createFastifyApp(
   await app.register(adminMfaNativeRoutes, {
     prefix: "/api/admin/auth/mfa",
     ...(options.adminMfaRoutes ?? {}),
+  });
+
+  await app.register(adminAccountDisableRoutes, {
+    prefix: "/api/admin",
+    ...(options.adminAccountDisableRoutes ?? {}),
   });
 
   await app.register(adminClinicsNativeRoutes, {
