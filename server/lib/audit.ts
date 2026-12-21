@@ -13,6 +13,7 @@ export const AUDIT_EVENTS = {
   ADMIN_MFA_REVOKED: "auth.admin.mfa.revoked",
   ADMIN_MFA_RECOVERY_USED: "auth.admin.mfa.recovery_used",
   ADMIN_MFA_RECOVERY_REGENERATED: "auth.admin.mfa.recovery_regenerated",
+  ADMIN_MFA_BREAK_GLASS: "auth.admin.mfa.break_glass",
   CLINIC_LOGOUT: "auth.clinic.logout",
   PARTICULAR_LOGOUT: "auth.particular.logout",
   CLINIC_CREATED: "clinic.created",

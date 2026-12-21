@@ -329,15 +329,17 @@ PR-SEC-18 (aviso de arranque si el bucket de Storage existente no es privado, en
 PR-SEC-19c-2 (MFA admin: feature nueva `server/features/admin-mfa`, ruta `server/routes/admin-mfa.fastify.ts`, helper `server/lib/admin-mfa-cookie.ts`, paso de segundo factor en los logins `auth` y `admin-auth`, variables WebAuthn en `server/lib/env.ts`) lleva `server/features` de 163/20.058 a 166/20.580, `server/routes` de 38/22.508 a 39/23.090, `server/lib` de 37/6.357 a 38/6.401 y la raíz `server/*.ts` de 10/3.382 a 10/3.396. Total 251/52.734 → 256/53.896.
 
 PR-SEC-19d-1 (revocación de credenciales, códigos de recuperación y recuperación con registro de un autenticador nuevo, en `server/features/admin-mfa` y `server/routes/admin-mfa.fastify.ts`; tres eventos de auditoría en `server/lib/audit.ts`) lleva `server/features/admin-mfa` de 3/522 a 3/903, `server/features` de 166/20.580 a 166/20.961, `server/routes` de 39/23.090 a 39/23.262 y `server/lib` de 38/6.401 a 38/6.404. Total 256/53.896 → 256/54.452.
+
+PR-SEC-19d-2 (evento de auditoría `auth.admin.mfa.break_glass` en `server/lib/audit.ts`) lleva `server/lib` de 38/6.404 a 38/6.405. Total 256/54.452 → 256/54.453.
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 166 | 20.961 |
 | `server/routes` | 39 | 23.262 |
-| `server/lib` | 38 | 6.404 |
+| `server/lib` | 38 | 6.405 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.396 |
 | otros | 0 | 0 |
-| **Total `server`** | **256** | **54.452** |
+| **Total `server`** | **256** | **54.453** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
