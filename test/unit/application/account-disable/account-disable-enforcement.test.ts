@@ -133,3 +133,23 @@ test("una sesión de clínica cuyo usuario o clínica quedó deshabilitado se bo
   assert.match(replies[0].cookie ?? "", /Max-Age=0/);
   assert.deepEqual(deleted, ["h:tok"]);
 });
+
+test("los listados informan el estado de deshabilitación y las demás respuestas lo omiten", () => {
+  const usersRepo = readSourceFile(
+    "server/features/users-roles/infrastructure/admin-users-roles-repository.ts",
+  );
+  const clinicsRepo = readSourceFile(
+    "server/features/clinics/infrastructure/admin-clinics-repository.ts",
+  );
+
+  for (const [source, columns] of [
+    [usersRepo, ["adminUsers.disabledAt", "clinicUsers.disabledAt", "adminUsers.disabledReasonCode", "clinicUsers.disabledReasonCode"]],
+    [clinicsRepo, ["clinics.disabledAt", "clinicUsers.disabledAt", "clinics.disabledReasonCode", "clinicUsers.disabledReasonCode"]],
+  ] as const) {
+    for (const column of columns) {
+      assert.ok(source.includes(column), column);
+    }
+    // «no consultado» se omite; «activa» es null (no un campo ausente).
+    assert.match(source, /row\.disabledAt === undefined\s*\?\s*\{\}/);
+  }
+});
