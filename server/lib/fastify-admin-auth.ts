@@ -161,7 +161,7 @@ function buildClearAdminSessionCookie() {
   });
 }
 
-function getAdminSessionToken(request: FastifyRequest) {
+export function getAdminSessionToken(request: FastifyRequest) {
   const cookieHeader =
     typeof request.headers.cookie === "string"
       ? request.headers.cookie

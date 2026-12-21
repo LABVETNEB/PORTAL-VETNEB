@@ -181,6 +181,10 @@ import {
   type ObservabilityMetricsRegistry,
   type ObservabilityRequestFinalizer,
 } from "./lib/observability-metrics.ts";
+import {
+  createAdminStepUpGate,
+  type AdminStepUpGateDeps,
+} from "./lib/admin-step-up-gate.ts";
 import { createRuntimeTimer, type RuntimeTimer } from "./lib/runtime-timing.ts";
 import { registerSignedClientIp } from "./lib/signed-forwarded-ip-hook.ts";
 
@@ -381,6 +385,8 @@ export type CreateFastifyAppOptions = {
   adminAuditRoutes?: AdminAuditNativeRoutesOptions;
   adminAuthRoutes?: AdminAuthNativeRoutesOptions;
   adminMfaRoutes?: AdminMfaNativeRoutesOptions;
+  /** Gate de step-up; sólo el arranque de producción lo activa. */
+  adminStepUpGate?: AdminStepUpGateDeps | "production";
   adminClinicsRoutes?: AdminClinicsNativeRoutesOptions;
   adminFailedLoginAlertsRoutes?: AdminFailedLoginAlertsNativeRoutesOptions;
   adminPricingRoutes?: AdminPricingNativeRoutesOptions;
@@ -418,6 +424,20 @@ export type CreateFastifyAppOptions = {
   globalSearchStatesRoutes?: GlobalSearchStatesRoutesOptions;
 };
 
+async function loadProductionStepUpDeps(): Promise<AdminStepUpGateDeps> {
+  const db = await import("./db.ts");
+  const authSecurity = await import("./lib/auth-security.ts");
+  const feature = await import("./features/admin-mfa/index.ts");
+  const adminMfa = feature.createDefaultAdminMfaService();
+
+  return {
+    getAdminSessionByToken: db.getAdminSessionByToken,
+    hashSessionToken: authSecurity.hashSessionToken,
+    requirement: adminMfa.stepUpRequirement,
+    now: () => Date.now(),
+  };
+}
+
 export async function createFastifyApp(
   options: CreateFastifyAppOptions = {},
 ): Promise<FastifyInstance> {
@@ -450,6 +470,17 @@ export async function createFastifyApp(
     applyApiRequestIdHeader(request, reply);
     applyApiSecurityHeaders(request, reply);
   });
+
+  if (options.adminStepUpGate) {
+    app.addHook(
+      "onRequest",
+      createAdminStepUpGate(
+        options.adminStepUpGate === "production"
+          ? await loadProductionStepUpDeps()
+          : options.adminStepUpGate,
+      ),
+    );
+  }
 
   app.addHook("onRequest", requireTrustedOriginForFastify);
   app.addHook("onRequest", requireMinimumClientVersionForFastify);

@@ -11,7 +11,7 @@ async function closeResources() {
 async function startFastifyServer(
   port: number,
 ): Promise<{ handle: HttpServerHandle; address: string }> {
-  const app = await createFastifyApp();
+  const app = await createFastifyApp({ adminStepUpGate: "production" });
   const address = await app.listen({
     port,
     host: "0.0.0.0",

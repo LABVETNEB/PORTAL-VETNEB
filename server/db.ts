@@ -646,6 +646,20 @@ export async function getAdminSessionByToken(tokenHash: string) {
   return result[0];
 }
 
+export async function markAdminSessionMfaVerified(input: {
+  sessionId: number;
+  mfaVerifiedAt: Date;
+  mfaCredentialId: number;
+}): Promise<void> {
+  await db
+    .update(adminSessions)
+    .set({
+      mfaVerifiedAt: input.mfaVerifiedAt,
+      mfaCredentialId: input.mfaCredentialId,
+    })
+    .where(eq(adminSessions.id, input.sessionId));
+}
+
 export async function updateAdminSessionLastAccess(
   tokenHash: string,
 ): Promise<void> {

@@ -55,6 +55,11 @@ export type AdminMfaNativeRoutesDeps = {
     mfaVerifiedAt: Date;
     mfaCredentialId: number;
   }) => Promise<unknown>;
+  markAdminSessionMfaVerified: (input: {
+    sessionId: number;
+    mfaVerifiedAt: Date;
+    mfaCredentialId: number;
+  }) => Promise<void>;
   deleteAdminSession: (tokenHash: string) => Promise<void>;
   getAdminSessionByToken: (tokenHash: string) => Promise<SessionRecord | null>;
   getAdminUserById: (
@@ -92,6 +97,7 @@ async function loadDefaultDeps(): Promise<AdminMfaNativeRoutesDeps> {
   return {
     adminMfa: feature.createDefaultAdminMfaService(),
     createAdminSession: db.createAdminSession,
+    markAdminSessionMfaVerified: db.markAdminSessionMfaVerified,
     deleteAdminSession: db.deleteAdminSession,
     getAdminSessionByToken: db.getAdminSessionByToken,
     getAdminUserById: db.getAdminUserById,
@@ -557,6 +563,94 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       return reply.code(200).send({ success: true });
     },
   );
+
+  app.post("/step-up/options", async (request, reply) => {
+    const auth = await authenticate(request, reply);
+
+    if (!auth) {
+      return reply;
+    }
+
+    const limitKey = await chargeAttempt(
+      request,
+      reply,
+      `mfa-step-up:${auth.admin.id}`,
+    );
+
+    if (!limitKey) {
+      return reply;
+    }
+
+    const started = await deps.adminMfa.startStepUp({
+      adminUserId: auth.admin.id,
+      sessionId: auth.sessionId,
+      now: now(),
+    });
+
+    if (!started) {
+      return reject(reply, 409, "No hay un autenticador para reconfirmar");
+    }
+
+    reply.header("set-cookie", buildAdminMfaCookie(started.token));
+
+    return reply.code(200).send({ success: true, options: started.options });
+  });
+
+  app.post("/step-up/verify", async (request, reply) => {
+    const auth = await authenticate(request, reply);
+
+    if (!auth) {
+      return reply;
+    }
+
+    const token = readAdminMfaCookie(request.headers.cookie);
+    const challenge = token
+      ? await deps.adminMfa.findStepUpChallenge(token, auth.sessionId, now())
+      : null;
+
+    if (!challenge) {
+      return reject(reply, 401, "Verificación expirada");
+    }
+
+    const limitKey = await chargeAttempt(
+      request,
+      reply,
+      `mfa-verify:${auth.admin.id}`,
+    );
+
+    if (!limitKey) {
+      return reply;
+    }
+
+    const currentTime = now();
+    const verified = await deps.adminMfa.verifyLogin({
+      challenge,
+      response: readBody(request).response as never,
+      now: currentTime,
+    });
+
+    if (!verified) {
+      await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_FAILED, auth.admin.id, {
+        method: "step_up",
+      });
+
+      return reject(reply, 401, "Verificación fallida");
+    }
+
+    await deps.markAdminSessionMfaVerified({
+      sessionId: auth.sessionId,
+      mfaVerifiedAt: new Date(currentTime),
+      mfaCredentialId: verified.credentialRowId,
+    });
+    await releaseAttempts(request, limitKey);
+    await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_VERIFIED, auth.admin.id, {
+      credentialRowId: verified.credentialRowId,
+      method: "step_up",
+    });
+    reply.header("set-cookie", buildAdminMfaCookie("", 0));
+
+    return reply.code(200).send({ success: true });
+  });
 
   app.post("/recovery-codes", async (request, reply) => {
     const auth = await authenticate(request, reply);
