@@ -121,11 +121,11 @@ function digest(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function newRecoveryCode(): string {
+export function newRecoveryCode(): string {
   return randomBytes(16).toString("hex").match(/.{4}/g)!.join("-");
 }
 
-function recoveryDigest(code: unknown): string | null {
+export function recoveryDigest(code: unknown): string | null {
   const normalized =
     typeof code === "string" ? code.toLowerCase().replace(/[^0-9a-f]/g, "") : "";
 
@@ -150,8 +150,12 @@ function toDescriptor(credential: AdminMfaCredentialRecord) {
 export function createAdminMfaService(deps: {
   repository: AdminMfaRepository;
   relyingParty: AdminMfaRelyingParty | null;
+  // MFA obligatorio: una cuenta sin credencial también pasa por el segundo
+  // paso, donde sólo puede registrar un autenticador con un código del operador.
+  required?: boolean;
 }) {
   const { repository, relyingParty } = deps;
+  const required = deps.required === true;
 
   async function openChallenge(input: {
     adminUserId: number;
@@ -311,7 +315,7 @@ export function createAdminMfaService(deps: {
     ): Promise<AdminMfaLoginStart> {
       const credentials = await repository.listActiveCredentials(adminUserId);
 
-      if (credentials.length === 0) {
+      if (credentials.length === 0 && !required) {
         return { status: "not_required" };
       }
 
@@ -404,6 +408,10 @@ export function createAdminMfaService(deps: {
       const credentials = await repository.listActiveCredentials(
         challenge.adminUserId,
       );
+
+      if (credentials.length === 0) {
+        return null;
+      }
 
       return generateAuthenticationOptions({
         rpID: relyingParty.rpId,

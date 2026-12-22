@@ -13,6 +13,7 @@ import { DashboardTopbar } from "@/components/dashboard/DashboardTopbar";
 import { DashboardNavigationFrame } from "@/components/dashboard/DashboardNavigationFrame";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { AdminCommandCenter } from "./AdminCommandCenter";
+import { AdminStepUpPrompt } from "./AdminStepUpPrompt";
 import { AdminClinicsManagementCard } from "./AdminClinicsManagementCard";
 import { AdminFailedLoginAlertsReadOnlyCard } from "./AdminFailedLoginAlertsReadOnlyCard";
 import { AdminMaintenanceDryRunCard } from "./AdminMaintenanceDryRunCard";
@@ -752,6 +753,7 @@ export default async function AdminPage({
         subtitle="Auditoría, reportes y estado operacional"
         notifications="admin"
       />
+      <AdminStepUpPrompt />
       <DashboardNavigationFrame surface="admin">
         <main id="main-content" className="dashboard-main">
           <Suspense>

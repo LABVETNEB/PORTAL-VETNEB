@@ -59,6 +59,11 @@ import {
 } from "@/lib/api-error";
 import { ApiResponseError } from "@/lib/api-error";
 import { publishAdminAccessErrorStatus } from "@/lib/admin-access-error";
+import {
+  isStepUpRequiredResponse,
+  requestAdminStepUp,
+  STEP_UP_CANCELLED_MESSAGE,
+} from "@/lib/admin-step-up";
 import { CLIENT_APP_VERSION, CLIENT_VERSION_HEADER } from "@/lib/app-version";
 import { publishClientVersionUnsupported } from "@/lib/client-version-error";
 import {
@@ -276,6 +281,7 @@ function buildRateLimitErrorMessage(
 async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
+  stepUpRetried = false,
 ): Promise<T> {
   const apiBaseUrl = resolveApiBaseUrlForRuntime();
   const headers = new Headers(options.headers);
@@ -319,6 +325,20 @@ async function apiFetch<T>(
   }
 
   if (!res.ok) {
+    // La reconfirmación pendiente no es una falta de permisos: se resuelve antes
+    // de que el 403 publique el estado de acceso denegado.
+    if (
+      res.status === 403 &&
+      isAdminApiPath(path) &&
+      (await isStepUpRequiredResponse(res))
+    ) {
+      if (!stepUpRetried && (await requestAdminStepUp())) {
+        return apiFetch<T>(path, options, true);
+      }
+
+      throw new ApiResponseError(403, STEP_UP_CANCELLED_MESSAGE);
+    }
+
     if (isAdminApiPath(path) && isAdminAccessErrorStatus(res.status)) {
       publishAdminAccessErrorStatus(res.status);
       const accessState = getAdminAccessErrorState(res.status);
@@ -468,6 +488,16 @@ export async function revokeAdminMfaCredential(
 
 export async function regenerateAdminMfaRecoveryCodes(): Promise<AdminMfaRecoveryCodesResponse> {
   return postAdminMfa<AdminMfaRecoveryCodesResponse>("/recovery-codes");
+}
+
+export async function requestAdminStepUpOptions(): Promise<AdminMfaOptionsResponse> {
+  return postAdminMfa<AdminMfaOptionsResponse>("/step-up/options");
+}
+
+export async function verifyAdminStepUp(
+  response: unknown,
+): Promise<{ success: true }> {
+  return postAdminMfa<{ success: true }>("/step-up/verify", { response });
 }
 
 export async function completeAdminMfaRecovery(

@@ -8,5 +8,6 @@ export function createDefaultAdminMfaService() {
   return createAdminMfaService({
     repository: adminMfaRepository,
     relyingParty: ENV.webauthn,
+    required: ENV.adminMfaRequired,
   });
 }

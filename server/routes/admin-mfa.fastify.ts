@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 
 import type { AdminMfaService } from "../features/admin-mfa/index.ts";
+import { STEP_UP_REQUIRED_CODE } from "../lib/admin-step-up-gate.ts";
 import { buildAdminDeviceCookie } from "../lib/admin-login-device.ts";
 import {
   buildAdminMfaCookie,
@@ -127,6 +128,15 @@ async function loadDefaultDeps(): Promise<AdminMfaNativeRoutesDeps> {
 
 function reject(reply: FastifyReply, status: number, error: string) {
   return reply.code(status).send({ success: false, error });
+}
+
+// Mismo contrato que el gate: el cliente reconfirma y reintenta.
+function requireStepUp(reply: FastifyReply) {
+  return reply.code(403).send({
+    success: false,
+    code: STEP_UP_REQUIRED_CODE,
+    error: "Confirmá con tu autenticador para continuar",
+  });
 }
 
 function readBody(request: FastifyRequest): Record<string, unknown> {
@@ -469,7 +479,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
     await releaseAttempts(request, limitKey);
 
     if (!(await canEnroll(auth.admin.id, auth.session))) {
-      return reject(reply, 403, "Iniciá sesión con tu autenticador");
+      return requireStepUp(reply);
     }
 
     const started = await deps.adminMfa.registrationOptions({
@@ -505,7 +515,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
     }
 
     if (!(await canEnroll(auth.admin.id, auth.session))) {
-      return reject(reply, 403, "Iniciá sesión con tu autenticador");
+      return requireStepUp(reply);
     }
 
     const registered = await deps.adminMfa.verifyRegistration({
@@ -554,7 +564,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       }
 
       if (!hasRecentMfa(auth.session)) {
-        return reject(reply, 403, "Iniciá sesión con tu autenticador");
+        return requireStepUp(reply);
       }
 
       const outcome = await deps.adminMfa.revokeCredential({
@@ -677,7 +687,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
     const credentials = await deps.adminMfa.listCredentials(auth.admin.id);
 
     if (credentials.length === 0 || !hasRecentMfa(auth.session)) {
-      return reject(reply, 403, "Iniciá sesión con tu autenticador");
+      return requireStepUp(reply);
     }
 
     const recoveryCodes = await deps.adminMfa.regenerateRecoveryCodes(
