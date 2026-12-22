@@ -125,6 +125,9 @@ export function AdminMfaSecurityDialog({ trigger }: AdminMfaSecurityDialogProps)
 
   function regenerate() {
     return run(async () => {
+      // Si la respuesta se pierde, el servidor ya reemplazó el lote: nunca se
+      // deja a la vista uno que dejó de valer.
+      setRecoveryCodes([]);
       setRecoveryCodes((await regenerateAdminMfaRecoveryCodes()).recoveryCodes);
       setMessage({ kind: "ok", text: "Códigos nuevos generados; los anteriores ya no sirven." });
     });

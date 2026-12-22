@@ -42,3 +42,13 @@ test("el aviso de reconfirmación se monta una vez en la página admin", () => {
 
   assert.equal(page.split("<AdminStepUpPrompt />").length - 1, 1);
 });
+
+test("regenerar descarta los códigos a la vista antes de pedir el lote nuevo", () => {
+  const source = read(DIALOG);
+  const regenerate = source.slice(source.indexOf("function regenerate()"));
+
+  assert.ok(
+    regenerate.indexOf("setRecoveryCodes([])") <
+      regenerate.indexOf("regenerateAdminMfaRecoveryCodes()"),
+  );
+});
