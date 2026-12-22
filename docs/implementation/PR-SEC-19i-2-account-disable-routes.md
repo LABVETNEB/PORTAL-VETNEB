@@ -39,7 +39,7 @@ genérico. Origen estricto y `cache-control: no-store`, como las rutas MFA.
   Se bloquean **todas** las filas de `admin_users` en la transacción: dos admins no pueden deshabilitarse a la vez.
 - **Último `clinic_owner` (D9):** se permite, sólo por un admin, y la respuesta trae `warning: "last_clinic_owner"` y la
   auditoría `lastOwner: true`.
-- **Reactivar:** exige step-up, no restaura sesiones (vuelve a revocarlas, por si un login en carrera creó una), y limpia estado, actor y motivo. Un admin o usuario de clínica
+- **Reactivar:** exige step-up, no restaura sesiones (vuelve a revocarlas, por si un login en carrera creó una; además, crear una sesión bloquea la cuenta con `FOR SHARE` y falla si está deshabilitada), y limpia estado, actor y motivo. Un admin o usuario de clínica
   deshabilitado por `security_incident` **no** se reactiva por la API (409 `credentials_reset_required`): ADR §5.1 exige
   antes reseteo de contraseña y, para admins, re-enrolamiento. Una clínica sí puede reactivarse tras un incidente.
 - **Auditoría:** `admin_user.disabled|enabled`, `clinic_user.disabled|enabled`, `clinic.disabled|enabled`, con actor,

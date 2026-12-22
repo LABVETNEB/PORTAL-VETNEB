@@ -354,15 +354,17 @@ PR-SEC-19k (review P2: la transacción de subida relee la clínica con `FOR SHAR
 
 PR-SEC-19i-2 (reactivar vuelve a revocar sesiones, en `server/features/account-disable`) lleva `server/features` de 169/21.637 a 169/21.640 (Account Disable 416 → 419). Total 262/55.715 → 262/55.718.
 
+PR-SEC-19i-2 (review P1: la creación de sesiones bloquea la cuenta con `FOR SHARE`; la lógica vive en `server/lib/clinic-disable-policy.ts`) lleva `server/features` de 169/21.640 a 169/21.642 (Admin MFA 1.019 → 1.021), `server/lib` de 40/6.552 a 40/6.631 y la raíz `server/*.ts` de 10/3.472 a 10/3.454. Total 262/55.718 → 262/55.781.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 169 | 21.640 |
+| `server/features` | 169 | 21.642 |
 | `server/routes` | 40 | 23.625 |
-| `server/lib` | 40 | 6.552 |
+| `server/lib` | 40 | 6.631 |
 | `server/middlewares` | 3 | 429 |
-| raíz/entrypoints `server/*.ts` | 10 | 3.472 |
+| raíz/entrypoints `server/*.ts` | 10 | 3.454 |
 | otros | 0 | 0 |
-| **Total `server`** | **262** | **55.718** |
+| **Total `server`** | **262** | **55.781** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -383,7 +385,7 @@ porque ésa es su topología proporcional documentada.
 | Feature | Archivos | LOC | Capas/directorios reales | Barrel raíz | Entrantes | Salientes | Closeout |
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
 | Account Disable | 3 | 419 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19i-2 |
-| Admin MFA | 3 | 1.019 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
+| Admin MFA | 3 | 1.021 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
 | Clinics | 10 | 2.791 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |

@@ -31,6 +31,7 @@ const {
   closeDbConnection,
   getAdminUserByUsername,
   getClinicUserByUsername,
+  createActiveSession,
 } = await import("../../../server/db.ts");
 const {
   activeSessions,
@@ -199,6 +200,16 @@ test("SEC-13-DB: deshabilitar y reactivar cuentas contra PostgreSQL real", async
     assert.equal(await getClinicUserByUsername(target.username), undefined);
     assert.ok(await getClinicUserByUsername(peer.username));
     assert.deepEqual(await auditEvents(target.id), ["clinic_user.disabled"]);
+
+    // Un login que ya había pasado la búsqueda no puede crear la sesión.
+    let created = true;
+    try {
+      await createActiveSession({ clinicUserId: target.id, tokenHash: randomHash(), expiresAt: FUTURE });
+    } catch {
+      created = false;
+    }
+    assert.equal(created, false);
+    assert.equal(await countClinicSessions(target.id), 0);
 
     assert.deepEqual(
       await service.disable({ ...base, kind: "clinic_user", id: target.id, reasonCode: "other" }),

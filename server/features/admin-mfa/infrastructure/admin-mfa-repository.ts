@@ -79,11 +79,13 @@ export async function createAdminSessionForActiveCredential(session: {
     const active = await tx
       .select({ id: adminMfaCredentials.id })
       .from(adminMfaCredentials)
+      .innerJoin(adminUsers, eq(adminUsers.id, adminMfaCredentials.adminUserId))
       .where(
         and(
           eq(adminMfaCredentials.id, session.mfaCredentialId),
           eq(adminMfaCredentials.adminUserId, session.adminUserId),
           isNull(adminMfaCredentials.revokedAt),
+          isNull(adminUsers.disabledAt),
         ),
       );
 
