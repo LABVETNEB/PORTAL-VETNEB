@@ -340,15 +340,27 @@ PR-SEC-19f-2 (los rechazos por falta de autenticador reciente en `server/routes/
 
 PR-SEC-19g (obligatoriedad: `ADMIN_MFA_REQUIRED` en `server/lib/env.ts`, descarte de sesiones sin segundo factor en `server/lib/fastify-admin-auth.ts`, modo `required` del servicio MFA) lleva `server/features` de 166/21.068 a 166/21.077 y `server/lib` de 39/6.502 a 39/6.527. Total 257/54.821 → 257/54.855.
 
+PR-SEC-19i-1 (`server/db.ts` excluye cuentas deshabilitadas en las lecturas de identidad) lleva la raíz `server/*.ts` de 10/3.441 a 10/3.462. Total 257/54.855 → 257/54.876.
+
+PR-SEC-19i-2 (deshabilitar y reactivar cuentas: feature nueva `server/features/account-disable`, ruta `server/routes/admin-account-disable.fastify.ts`, patrón del gate de step-up en `server/lib/admin-step-up-gate.ts`, seis eventos en `server/lib/audit.ts`, registro en `server/fastify-app.ts`) lleva `server/features` de 166/21.077 a 169/21.493, `server/routes` de 39/23.381 a 40/23.618, `server/lib` de 39/6.527 a 39/6.539 y la raíz `server/*.ts` de 10/3.462 a 10/3.472. Total 257/54.876 → 261/55.551.
+
+PR-SEC-19j-1 (los listados de users-roles y de clínicas informan `disabledAt` y `disabledReasonCode`, en `server/features/users-roles` y `server/features/clinics`) lleva `server/features` de 169/21.493 a 169/21.551 (Clinics 2.764 → 2.791, Users/Roles 674 → 705). Total 261/55.551 → 261/55.609.
+
+PR-SEC-19k (efectos públicos de deshabilitar una clínica, D8: exclusión del perfil y del buscador público en `server/features/public-professionals` y rechazo de altas de informes en `server/features/reports` y `server/routes/admin-reports.fastify.ts`) lleva `server/features` de 169/21.551 a 169/21.571 (Public Professionals 1.150 → 1.162, Reports 3.796 → 3.804) y `server/routes` de 40/23.618 a 40/23.625. Total 261/55.609 → 261/55.636.
+
+PR-SEC-19l (bloqueo de tokens de particulares y enlaces públicos cuando la clínica fue deshabilitada por incidente de seguridad: `server/lib/clinic-disable-policy.ts` nuevo y lecturas en `server/features/particular-access` y `server/features/report-access`) lleva `server/features` de 169/21.571 a 169/21.601 (Particular Access 1.155 → 1.179, Report Access 798 → 804) y `server/lib` de 39/6.539 a 40/6.552. Total 261/55.636 → 262/55.679.
+
+PR-SEC-19k (review P2: la transacción de subida relee la clínica con `FOR SHARE`, en `server/features/reports`) lleva `server/features` de 169/21.601 a 169/21.637 (Reports 3.804 → 3.840). Total 262/55.679 → 262/55.715.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 166 | 21.077 |
-| `server/routes` | 39 | 23.381 |
-| `server/lib` | 39 | 6.527 |
+| `server/features` | 169 | 21.637 |
+| `server/routes` | 40 | 23.625 |
+| `server/lib` | 40 | 6.552 |
 | `server/middlewares` | 3 | 429 |
-| raíz/entrypoints `server/*.ts` | 10 | 3.441 |
+| raíz/entrypoints `server/*.ts` | 10 | 3.472 |
 | otros | 0 | 0 |
-| **Total `server`** | **257** | **54.855** |
+| **Total `server`** | **262** | **55.715** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -368,17 +380,18 @@ porque ésa es su topología proporcional documentada.
 
 | Feature | Archivos | LOC | Capas/directorios reales | Barrel raíz | Entrantes | Salientes | Closeout |
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
+| Account Disable | 3 | 416 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19i-2 |
 | Admin MFA | 3 | 1.019 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
-| Clinics | 10 | 2.764 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
+| Clinics | 10 | 2.791 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
-| Particular Access | 13 | 1.155 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
+| Particular Access | 13 | 1.179 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
-| Public Professionals | 8 | 1.150 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
-| Report Access | 12 | 798 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
-| Reports | 28 | 3.796 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
+| Public Professionals | 8 | 1.162 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
+| Report Access | 12 | 804 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
+| Reports | 28 | 3.840 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
-| Users/Roles | 9 | 674 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
+| Users/Roles | 9 | 705 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
 
 Barrels públicos reales:
 

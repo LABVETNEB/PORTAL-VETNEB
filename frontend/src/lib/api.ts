@@ -15,6 +15,9 @@
 import { validateDocumentSource, type DocumentSource } from "@/features/dashboard/presentation/viewer/document-source";
 
 import type {
+  AccountDisableKind,
+  AccountDisableReasonCode,
+  AccountDisableResponse,
   Report,
   FieldVisit,
   RoutePlan,
@@ -2282,6 +2285,40 @@ export async function changeAdminClinicUserRole(
       method: "PATCH",
       body: JSON.stringify({ role }),
     },
+  );
+}
+
+// Rutas literales: una por entidad y acción (el contrato E2E ancla los paths).
+function accountDisableBasePath(kind: AccountDisableKind, id: number) {
+  const target = encodeURIComponent(String(id));
+
+  return kind === "admin_user"
+    ? `/api/admin/users-roles/admin/${target}`
+    : kind === "clinic_user"
+      ? `/api/admin/users-roles/clinic/${target}`
+      : `/api/admin/clinics/${target}`;
+}
+
+export async function disableAdminAccount(
+  kind: AccountDisableKind,
+  id: number,
+  reasonCode: AccountDisableReasonCode,
+  options?: RequestInit,
+): Promise<AccountDisableResponse> {
+  return apiFetch<AccountDisableResponse>(
+    `${accountDisableBasePath(kind, id)}/disable`,
+    { ...options, method: "POST", body: JSON.stringify({ reasonCode }) },
+  );
+}
+
+export async function enableAdminAccount(
+  kind: AccountDisableKind,
+  id: number,
+  options?: RequestInit,
+): Promise<AccountDisableResponse> {
+  return apiFetch<AccountDisableResponse>(
+    `${accountDisableBasePath(kind, id)}/enable`,
+    { ...options, method: "POST", body: JSON.stringify({}) },
   );
 }
 

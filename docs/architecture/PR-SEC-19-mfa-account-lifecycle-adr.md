@@ -2,9 +2,22 @@
 
 ## Estado
 
-**Proposed** — `ADR PREPARADO — DECISIÓN DE PRODUCTO PENDIENTE`. Nada de lo descrito está
-implementado ni aprobado. Las recomendaciones son propuestas técnicas; las decisiones son de Nico
-(§15).
+**Accepted** — D1 a D6 están decididas (WebAuthn) y Nico confirmó D7 a D11 el 2026-12-21 con las
+recomendaciones de §15. Aceptar el ADR no autoriza despliegues ni cambios sobre una base real.
+
+**Implementación (actualizado 2026-12-21):** 19b a 19n están escritos y publicados como PR, **ninguno
+desplegado ni aplicado a una base real**. Estado de las decisiones confirmadas:
+
+| Decisión | Valor | Dónde |
+| --- | --- | --- |
+| D7 | Sesión admin de 8 h como máximo | **Sin implementar**: rige `SESSION_TTL_HOURS`, común a las tres superficies |
+| D8 | Perfil y buscador públicos ocultos, altas de informes bloqueadas; tokens de particulares y enlaces públicos se mantienen **salvo `security_incident`** | `docs/implementation/PR-SEC-19k-*` y `PR-SEC-19l-*` |
+| D9 | Se puede deshabilitar al último `clinic_owner`, sólo por admin, con aviso | `docs/implementation/PR-SEC-19i-2-*` |
+| D10 | La auditoría bloquea la operación (misma transacción) | `docs/implementation/PR-SEC-19i-2-*` |
+| D11 | Aviso informativo de cambios de factores por el email ya configurado | **Sin implementar** |
+
+Cambiar cualquiera de esos valores es un PR propio. Para operar y desplegar: `docs/ops/ACCOUNT_DISABLE_RUNBOOK.md` y
+`docs/ops/SEC13_ROLLOUT_CHECKLIST.md`.
 
 ## Fecha
 
@@ -499,7 +512,9 @@ auditoría; alertas; alta y baja de administradores por UI.
 - `docs/implementation/PR-SEC-14-session-cookie-samesite-lax.md`
 - `docs/governance/adr-template.md`
 
-## 15. Decisiones pendientes de Nico
+## 15. Decisiones de Nico
+
+D7 a D11 confirmadas el 2026-12-21: vale la columna «Recomendación».
 
 | ID | Decisión | Recomendación |
 | --- | --- | --- |

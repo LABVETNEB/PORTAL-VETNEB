@@ -1,12 +1,14 @@
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, lte } from "drizzle-orm";
 import { db } from "../../../db.ts";
 import { ENV } from "../../../lib/env.ts";
 import {
+  clinics,
   particularSessions,
   particularTokens,
   type NewParticularSession,
   type NewParticularToken,
 } from "../../../../drizzle/schema.ts";
+import { clinicAllowsThirdPartyAccessSql } from "../../../lib/clinic-disable-policy.ts";
 import { normalizeListPagination } from "../../../lib/list-pagination.ts";
 
 export async function createParticularToken(
@@ -42,9 +44,15 @@ export async function getParticularTokenById(id: number) {
 
 export async function getParticularTokenByTokenHash(tokenHash: string) {
   const result = await db
-    .select()
+    .select(getTableColumns(particularTokens))
     .from(particularTokens)
-    .where(eq(particularTokens.tokenHash, tokenHash))
+    .innerJoin(clinics, eq(clinics.id, particularTokens.clinicId))
+    .where(
+      and(
+        eq(particularTokens.tokenHash, tokenHash),
+        clinicAllowsThirdPartyAccessSql,
+      ),
+    )
     .limit(1);
 
   return result[0];
@@ -140,9 +148,19 @@ export async function createParticularSession(
 
 export async function getParticularSessionByToken(tokenHash: string) {
   const result = await db
-    .select()
+    .select(getTableColumns(particularSessions))
     .from(particularSessions)
-    .where(eq(particularSessions.tokenHash, tokenHash))
+    .innerJoin(
+      particularTokens,
+      eq(particularSessions.particularTokenId, particularTokens.id),
+    )
+    .innerJoin(clinics, eq(clinics.id, particularTokens.clinicId))
+    .where(
+      and(
+        eq(particularSessions.tokenHash, tokenHash),
+        clinicAllowsThirdPartyAccessSql,
+      ),
+    )
     .limit(1);
 
   return result[0];
@@ -185,7 +203,13 @@ export async function getParticularTokenBySessionTokenHash(tokenHash: string) {
       particularTokens,
       eq(particularSessions.particularTokenId, particularTokens.id),
     )
-    .where(eq(particularSessions.tokenHash, tokenHash))
+    .innerJoin(clinics, eq(clinics.id, particularTokens.clinicId))
+    .where(
+      and(
+        eq(particularSessions.tokenHash, tokenHash),
+        clinicAllowsThirdPartyAccessSql,
+      ),
+    )
     .limit(1);
 
   return result[0];

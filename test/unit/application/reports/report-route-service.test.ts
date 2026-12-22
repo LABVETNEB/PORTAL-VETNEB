@@ -269,6 +269,41 @@ test("signed preview y download respetan success, not_found y fileName", async (
   ]);
 });
 
+test("upload de una clínica deshabilitada no llega al storage", async () => {
+  const calls: string[] = [];
+  const service = createReportRouteService(
+    dependencies({
+      getClinicById: async () => {
+        calls.push("clinic");
+        return { id: 1, disabledAt: new Date("2026-12-01T00:00:00.000Z") };
+      },
+      uploadReport: async () => {
+        calls.push("storage");
+        return "unexpected";
+      },
+    }),
+  );
+
+  assert.deepEqual(await service.uploadAdminReport(uploadInput()), {
+    type: "clinic_disabled",
+  });
+  assert.deepEqual(calls, ["clinic"]);
+});
+
+test("upload informa clinic_disabled si la clínica se deshabilita durante la subida", async () => {
+  const service = createReportRouteService(
+    dependencies({
+      createOrEditReport: async () => {
+        throw new ReportUploadPersistenceError("clinic_disabled");
+      },
+    }),
+  );
+
+  assert.deepEqual(await service.uploadAdminReport(uploadInput()), {
+    type: "clinic_disabled",
+  });
+});
+
 test("upload distingue clínica inexistente y valida clínica antes de archivo ausente", async () => {
   const calls: string[] = [];
   const missingClinic = createReportRouteService(

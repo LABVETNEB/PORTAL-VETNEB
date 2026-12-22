@@ -30,6 +30,7 @@ const delegatedGuards = [
 ] as const;
 
 const expectedFeatures = [
+  "account-disable",
   "admin-mfa",
   "clinics",
   "global-search",
@@ -44,6 +45,7 @@ const expectedFeatures = [
 ] as const;
 
 const expectedPublicBarrels = [
+  "server/features/account-disable/index.ts",
   "server/features/admin-mfa/index.ts",
   "server/features/clinics/index.ts",
   "server/features/global-search/index.ts",
@@ -90,38 +92,39 @@ const m47KeepPaths = [
 ] as const;
 
 const expectedAreaCensus = {
-  "server/features": { files: 166, loc: 21_077 },
-  "server/routes": { files: 39, loc: 23_381 },
-  "server/lib": { files: 39, loc: 6_527 },
+  "server/features": { files: 169, loc: 21_637 },
+  "server/routes": { files: 40, loc: 23_625 },
+  "server/lib": { files: 40, loc: 6_552 },
   "server/middlewares": { files: 3, loc: 429 },
-  "server root": { files: 10, loc: 3_441 },
+  "server root": { files: 10, loc: 3_472 },
   other: { files: 0, loc: 0 },
 } as const;
 
 const expectedFeatureCensus = {
+  "account-disable": { label: "Account Disable", files: 3, loc: 416 },
   "admin-mfa": { label: "Admin MFA", files: 3, loc: 1_019 },
-  clinics: { label: "Clinics", files: 10, loc: 2_764 },
+  clinics: { label: "Clinics", files: 10, loc: 2_791 },
   "global-search": { label: "Global Search", files: 12, loc: 1_989 },
   logistics: { label: "Logistics", files: 46, loc: 4_242 },
   "particular-access": {
     label: "Particular Access",
     files: 13,
-    loc: 1_155,
+    loc: 1_179,
   },
   pricing: { label: "Pricing", files: 4, loc: 489 },
   "public-professionals": {
     label: "Public Professionals",
     files: 8,
-    loc: 1_150,
+    loc: 1_162,
   },
-  "report-access": { label: "Report Access", files: 12, loc: 798 },
-  reports: { label: "Reports", files: 28, loc: 3_796 },
+  "report-access": { label: "Report Access", files: 12, loc: 804 },
+  reports: { label: "Reports", files: 28, loc: 3_840 },
   "study-tracking": {
     label: "Study Tracking",
     files: 21,
     loc: 3_001,
   },
-  "users-roles": { label: "Users/Roles", files: 9, loc: 674 },
+  "users-roles": { label: "Users/Roles", files: 9, loc: 705 },
 } as const;
 
 function countPhysicalLines(source: string): number {
@@ -258,14 +261,14 @@ test("M48 congela el censo LOC global y de las diez features", () => {
       (total, area) => total + area.loc,
       0,
     ),
-    54_855,
+    55_715,
   );
   assert.equal(
     Object.values(actualAreaCensus).reduce(
       (total, area) => total + area.files,
       0,
     ),
-    257,
+    262,
   );
 
   const actualFeatureCensus = Object.fromEntries(
@@ -309,7 +312,7 @@ test("M48 mantiene el censo LOC documentado igual al árbol computado", () => {
     ["server/middlewares", expectedAreaCensus["server/middlewares"]],
     ["raíz/entrypoints server/*.ts", expectedAreaCensus["server root"]],
     ["otros", expectedAreaCensus.other],
-    ["Total server", { files: 257, loc: 54_855 }],
+    ["Total server", { files: 262, loc: 55_715 }],
   ] as const) {
     assert.deepEqual(markdownTableRow(areaSection, label), expected, label);
   }

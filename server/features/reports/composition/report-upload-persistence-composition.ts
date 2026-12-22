@@ -179,12 +179,22 @@ export async function loadReportUploadTransactionalParts() {
 
       return {
         lockParticularToken: tokens.lockParticularTokenForUpdate,
-        createOrEditReport: (input) =>
-          reportInfrastructure.createOrEditReportWithinTransaction(
+        createOrEditReport: async (input) => {
+          if (
+            await reportInfrastructure.isClinicDisabledForUpload(
+              tx,
+              input.clinicId,
+            )
+          ) {
+            throw new ReportUploadPersistenceError("clinic_disabled");
+          }
+
+          return reportInfrastructure.createOrEditReportWithinTransaction(
             tx,
             input,
             operationTimestamp,
-          ),
+          );
+        },
         updateParticularTokenReport: tokens.updateParticularTokenReport,
         getParticularStudyTrackingCase: tracking.getParticularStudyTrackingCase,
         getStudyTrackingCaseByReportId: tracking.getStudyTrackingCaseByReportId,

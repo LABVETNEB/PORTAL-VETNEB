@@ -80,6 +80,7 @@ export type ReportUploadRouteInput = {
 
 export type ReportUploadRouteResult<TReport extends ReportRouteRecord> =
   | { type: "clinic_not_found" }
+  | { type: "clinic_disabled" }
   | { type: "file_missing" }
   | { type: "token_not_found" }
   | { type: "token_clinic_mismatch" }
@@ -110,9 +111,9 @@ export type WorkflowMutationRouteResult<
   | { type: "updated"; report: TWorkflow };
 
 export class ReportUploadPersistenceError extends Error {
-  readonly code: "token_link_failed" | "tracking_write_failed";
+  readonly code: "token_link_failed" | "tracking_write_failed" | "clinic_disabled";
 
-  constructor(code: "token_link_failed" | "tracking_write_failed") {
+  constructor(code: ReportUploadPersistenceError["code"]) {
     super(`report upload persistence failed: ${code}`);
     this.name = "ReportUploadPersistenceError";
     this.code = code;
@@ -240,7 +241,9 @@ export type ReportRouteServiceDependencies<
   TTracking extends StudyTrackingRouteRecord,
   TWorkflow extends WorkflowRouteRecord,
 > = {
-  getClinicById: (clinicId: number) => Promise<{ id: number } | null | undefined>;
+  getClinicById: (
+    clinicId: number,
+  ) => Promise<{ id: number; disabledAt?: Date | null } | null | undefined>;
   getReportById: (reportId: number) => Promise<TReport | null | undefined>;
   uploadReport: (input: {
     file: Buffer;
@@ -498,6 +501,11 @@ export function createReportRouteService<
       return { type: "clinic_not_found" };
     }
 
+    // D8: una clínica deshabilitada conserva la lectura, pero no recibe altas.
+    if (clinic.disabledAt) {
+      return { type: "clinic_disabled" };
+    }
+
     if (!input.file) {
       return { type: "file_missing" };
     }
@@ -670,6 +678,14 @@ export function createReportRouteService<
 
       if (confirmed) {
         return { type: "uploaded", report: confirmed };
+      }
+
+      // La clínica se deshabilitó mientras subía el archivo (ya compensado).
+      if (
+        error instanceof ReportUploadPersistenceError &&
+        error.code === "clinic_disabled"
+      ) {
+        return { type: "clinic_disabled" };
       }
 
       throw error;

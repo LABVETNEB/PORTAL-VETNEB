@@ -4,7 +4,14 @@ import type {
   AdminRoleUserType,
 } from "../../domain/index.ts";
 
-export type AdminRoleUserSummary =
+// Sólo los listados lo informan; el resto de las respuestas lo omite.
+export type AdminAccountDisabledState = {
+  disabledAt?: string | null;
+  disabledReasonCode?: string | null;
+};
+
+export type AdminRoleUserSummary = AdminAccountDisabledState &
+  (
   | {
       userType: "admin";
       userId: number;
@@ -25,7 +32,8 @@ export type AdminRoleUserSummary =
       clinicLocality?: string | null;
       createdAt: string;
       updatedAt: string;
-    };
+    }
+  );
 
 export type AdminUsersRolesQuery = {
   userType?: AdminRoleUserType;

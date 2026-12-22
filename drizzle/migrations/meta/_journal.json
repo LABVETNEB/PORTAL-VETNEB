@@ -239,6 +239,13 @@
                         "when":  1777140000000,
                         "tag":  "0033_admin_mfa_schema",
                         "breakpoints":  true
+                    },
+                    {
+                        "idx":  34,
+                        "version":  "7",
+                        "when":  1777226400000,
+                        "tag":  "0034_account_disable_schema",
+                        "breakpoints":  true
                     }
                 ]
 }
