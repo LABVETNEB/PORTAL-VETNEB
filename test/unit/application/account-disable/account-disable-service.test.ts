@@ -218,7 +218,7 @@ test("reactivar limpia el estado y audita; no restaura sesiones", async () => {
   assert.equal(result.status, "enabled");
   assert.deepEqual(w.states, [{ disabledAt: null, byAdminUserId: null, reasonCode: null }]);
   assert.deepEqual(w.audits, [{ event: "clinic.enabled", previousReasonCode: "billing" }]);
-  assert.equal(w.calls.includes("revoke"), false);
+  assert.deepEqual(w.calls, ["find", "set", "revoke", "audit"]);
 });
 
 test("tras un incidente de seguridad, usuarios no vuelven sin reseteo de credenciales", async () => {
