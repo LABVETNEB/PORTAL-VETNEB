@@ -226,6 +226,9 @@ export function createAccountDisableService(deps: {
             byAdminUserId: null,
             reasonCode: null,
           });
+          // Un login en carrera con la deshabilitación puede haber creado una
+          // sesión después de revocar: no debe revivir al reactivar.
+          await tx.revokeSessions(input.kind, input.id, input.now);
           await tx.audit({
             event: EVENTS[input.kind].enabled,
             kind: input.kind,

@@ -2,6 +2,10 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { and, eq, getTableColumns, isNull, lt, lte, or, sql } from "drizzle-orm";
 import {
+  createAdminSessionIfActive,
+  createClinicSessionIfActive,
+} from "./lib/clinic-disable-policy.ts";
+import {
   activeSessions,
   adminSessions,
   adminUsers,
@@ -494,17 +498,7 @@ export async function createActiveSession(session: {
   tokenHash: string;
   expiresAt: Date;
 }) {
-  const result = await db
-    .insert(activeSessions)
-    .values({
-      clinicUserId: session.clinicUserId,
-      tokenHash: session.tokenHash,
-      expiresAt: session.expiresAt,
-      lastAccess: new Date(),
-    })
-    .returning();
-
-  return result[0];
+  return createClinicSessionIfActive(db, session);
 }
 
 export async function getActiveSessionByToken(tokenHash: string) {
@@ -595,19 +589,7 @@ export async function createAdminSession(session: {
   mfaVerifiedAt?: Date;
   mfaCredentialId?: number;
 }) {
-  const result = await db
-    .insert(adminSessions)
-    .values({
-      adminUserId: session.adminUserId,
-      tokenHash: session.tokenHash,
-      expiresAt: session.expiresAt,
-      mfaVerifiedAt: session.mfaVerifiedAt,
-      mfaCredentialId: session.mfaCredentialId,
-      lastAccess: new Date(),
-    })
-    .returning();
-
-  return result[0];
+  return createAdminSessionIfActive(db, session);
 }
 
 export type AdminSessionWithUserRecord = {
