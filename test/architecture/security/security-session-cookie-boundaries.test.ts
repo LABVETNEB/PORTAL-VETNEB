@@ -836,7 +836,7 @@ test("Fastify tests remain explicit for cookie contracts", () => {
   assertContains(adminAuthTests, "setCookie.includes(`${ENV.adminCookieName}=admin-token-123`)", "admin login set cookie");
   assertContains(adminAuthTests, 'setCookie.includes("Path=/")', "admin login cookie path");
   assertContains(adminAuthTests, 'setCookie.includes("HttpOnly")', "admin login cookie httpOnly");
-  assertContains(adminAuthTests, "setCookie.includes(`Max-Age=${ENV.sessionTtlHours * 60 * 60}`)", "admin login cookie persistent max age");
+  assertContains(adminAuthTests, "setCookie.includes(`Max-Age=${ENV.adminSessionTtlHours * 60 * 60}`)", "admin login cookie persistent max age");
   assertContains(adminAuthTests, 'setCookie.includes("Max-Age=0"), false', "admin login cookie not session cookie");
   assertContains(adminAuthTests, 'setCookie.includes("Max-Age=0")', "admin logout max age");
 

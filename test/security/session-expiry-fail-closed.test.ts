@@ -503,7 +503,7 @@ function readEnvFromChild(overrides: Record<string, string | undefined>) {
   };
   const script = [
     'const { ENV } = await import("./server/lib/env.ts");',
-    "process.stdout.write(JSON.stringify({ ttl: ENV.sessionTtlHours, idle: ENV.adminSessionIdleTimeoutMs }));",
+    "process.stdout.write(JSON.stringify({ ttl: ENV.sessionTtlHours, adminTtl: ENV.adminSessionTtlHours, idle: ENV.adminSessionIdleTimeoutMs }));",
   ].join("\n");
   const result = spawnSync(
     process.execPath,
@@ -518,7 +518,7 @@ function readEnvFromChild(overrides: Record<string, string | undefined>) {
   );
 
   return result.status === 0
-    ? { ok: true as const, value: JSON.parse(result.stdout) as { ttl: number; idle: number } }
+    ? { ok: true as const, value: JSON.parse(result.stdout) as { ttl: number; adminTtl: number; idle: number } }
     : { ok: false as const, stderr: result.stderr };
 }
 
@@ -544,6 +544,15 @@ test("SESSION_TTL_HOURS: valores fuera de cota o no válidos abortan el arranque
 
     assert.equal(result.ok, false, `SESSION_TTL_HOURS=${JSON.stringify(raw)} debe rechazarse`);
     assert.match(String(result.ok ? "" : result.stderr), /SESSION_TTL_HOURS/);
+  }
+});
+
+test("sesión admin: 8 h como máximo, sin alargar un SESSION_TTL_HOURS menor", () => {
+  for (const [raw, expected] of [[undefined, 8], ["24", 8], ["8", 8], ["1.5", 1.5]] as const) {
+    const result = readEnvFromChild({ SESSION_TTL_HOURS: raw });
+
+    assert.ok(result.ok, String(raw));
+    assert.equal(result.value.adminTtl, expected, String(raw));
   }
 });
 

@@ -251,7 +251,9 @@ test("auth session invariants: persistent Max-Age on login and explicit Max-Age=
 
     assertIncludes(
       source,
-      "maxAgeSeconds: ENV.sessionTtlHours * 60 * 60",
+      contract.file.endsWith("admin-auth.fastify.ts")
+        ? "maxAgeSeconds: ENV.adminSessionTtlHours * 60 * 60"
+        : "maxAgeSeconds: ENV.sessionTtlHours * 60 * 60",
       contract.file,
     );
     assertIncludes(source, "function serializeCookie(input:", contract.file);

@@ -372,7 +372,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
 
     const token = deps.generateSessionToken();
     const expiresAt = new Date(
-      currentTime + ENV.sessionTtlHours * 60 * 60 * 1000,
+      currentTime + ENV.adminSessionTtlHours * 60 * 60 * 1000,
     );
 
     const session = await deps.createAdminSession({
@@ -409,7 +409,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       "HttpOnly",
       `SameSite=${ENV.cookieSameSite}`,
       ...(ENV.cookieSecure ? ["Secure"] : []),
-      `Max-Age=${ENV.sessionTtlHours * 60 * 60}`,
+      `Max-Age=${ENV.adminSessionTtlHours * 60 * 60}`,
     ].join("; ");
 
     reply.header("set-cookie", [

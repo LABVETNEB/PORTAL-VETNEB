@@ -58,8 +58,8 @@ test("cookie persistence contract: admin login builder encodes positive Max-Age"
   const source = readSource("server/routes/admin-auth.fastify.ts");
 
   assert.ok(
-    source.includes("maxAgeSeconds: ENV.sessionTtlHours * 60 * 60"),
-    "buildAdminSessionCookie must pass maxAgeSeconds = sessionTtlHours * 3600",
+    source.includes("maxAgeSeconds: ENV.adminSessionTtlHours * 60 * 60"),
+    "buildAdminSessionCookie must pass maxAgeSeconds = adminSessionTtlHours * 3600",
   );
   assert.ok(
     source.includes("function buildAdminSessionCookie"),
