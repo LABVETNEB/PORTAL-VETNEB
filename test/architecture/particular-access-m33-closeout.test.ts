@@ -190,13 +190,19 @@ test("repository conserva queries M33 1:1 después de normalizar sólo paths", (
     .replace('"../../../db.ts"', '"./db.ts"')
     .replace('"../../../lib/env.ts"', '"./lib/env.ts"')
     .replace('"../../../../drizzle/schema.ts"', '"../drizzle/schema.ts"')
+    // PR-SEC-19l: las lecturas de tercero filtran por la política de clínica
+    // deshabilitada (D8); el import nuevo se normaliza como los demás.
+    .replace(
+      '"../../../lib/clinic-disable-policy.ts"',
+      '"./lib/clinic-disable-policy.ts"',
+    )
     .replace(
       '"../../../lib/list-pagination.ts"',
       '"./lib/list-pagination.ts"',
     );
   assert.equal(
     createHash("sha256").update(normalized).digest("hex"),
-    "da304896c04dfa10aaf4d856b4cbde623a723d7e8f7795d2779dab61d3b1d1e6",
+    "8e2f58d80c32fcfeb937b476a7d3376951d6c1f252ff16260e44d0342238cf15",
   );
   const source = readSource(repositoryFile).toLowerCase();
   for (const forbidden of [

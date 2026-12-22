@@ -39,6 +39,16 @@ const LAST_HISTOPATHOLOGY_REPORT_DELIVERED_AT_SQL = `(
   ) professional_bank_delivery_events
 )`;
 
+// D8: una clínica deshabilitada no aparece en el perfil ni en el buscador
+// público. Se evalúa al consultar (no al sincronizar) para que deshabilitar y
+// reactivar surtan efecto sin depender de una resincronización.
+const CLINIC_NOT_DISABLED_SQL = `NOT EXISTS (
+  SELECT 1 FROM clinics disabled_clinics
+  WHERE disabled_clinics.id = clinic_public_search.clinic_id
+    AND disabled_clinics.disabled_at IS NOT NULL
+)`;
+const CLINIC_NOT_DISABLED_DRIZZLE_SQL = sql.raw(CLINIC_NOT_DISABLED_SQL);
+
 const PROFESSIONAL_BANK_ELIGIBILITY_SQL = `${LAST_HISTOPATHOLOGY_REPORT_DELIVERED_AT_SQL} >= NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_MONTHS} months'`;
 const PROFESSIONAL_BANK_ELIGIBILITY_DRIZZLE_SQL = sql.raw(
   PROFESSIONAL_BANK_ELIGIBILITY_SQL,
@@ -269,6 +279,7 @@ export async function getPublicProfessionalByClinicId(clinicId: number) {
       and(
         eq(clinicPublicSearch.clinicId, clinicId),
         eq(clinicPublicSearch.isPublic, true),
+        CLINIC_NOT_DISABLED_DRIZZLE_SQL,
         eq(clinicPublicSearch.isSearchEligible, true),
         PROFESSIONAL_BANK_ELIGIBILITY_DRIZZLE_SQL,
       ),
@@ -318,6 +329,7 @@ export async function searchPublicProfessionals(
   const conditions = [
     "is_public = true",
     "is_search_eligible = true",
+    CLINIC_NOT_DISABLED_SQL,
     PROFESSIONAL_BANK_ELIGIBILITY_SQL,
   ];
 

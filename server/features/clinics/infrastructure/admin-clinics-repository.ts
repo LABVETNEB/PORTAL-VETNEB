@@ -26,7 +26,13 @@ import {
 } from "../../../../drizzle/schema.ts";
 import { normalizeListPagination } from "../../../lib/list-pagination.ts";
 
-export type AdminClinicUserSummary = {
+// Sólo los listados lo informan; el resto de las respuestas lo omite.
+export type AdminAccountDisabledState = {
+  disabledAt?: string | null;
+  disabledReasonCode?: string | null;
+};
+
+export type AdminClinicUserSummary = AdminAccountDisabledState & {
   userType: "clinic";
   userId: number;
   username: string;
@@ -37,7 +43,7 @@ export type AdminClinicUserSummary = {
   updatedAt: string;
 };
 
-export type AdminClinicSummary = {
+export type AdminClinicSummary = AdminAccountDisabledState & {
   clinicId: number;
   clinicName: string;
   contactEmail: string | null;
@@ -112,7 +118,12 @@ export type AdminClinicUserCredentialsUpdateResult =
       reason: "not_found" | "username_conflict";
     };
 
-type ClinicRow = {
+type DisabledRow = {
+  disabledAt?: Date | null;
+  disabledReasonCode?: string | null;
+};
+
+type ClinicRow = DisabledRow & {
   clinicId: number;
   clinicName: string;
   contactEmail: string | null;
@@ -121,7 +132,7 @@ type ClinicRow = {
   updatedAt: Date;
 };
 
-type ClinicUserRow = {
+type ClinicUserRow = DisabledRow & {
   userId: number;
   username: string;
   role: ClinicUserRole;
@@ -193,6 +204,16 @@ function toIsoDate(value: Date | string | number) {
   return date.toISOString();
 }
 
+// Distingue «no se consultó» (omitido) de «activa» (null).
+function disabledState(row: DisabledRow): AdminAccountDisabledState {
+  return row.disabledAt === undefined
+    ? {}
+    : {
+        disabledAt: row.disabledAt ? toIsoDate(row.disabledAt) : null,
+        disabledReasonCode: row.disabledReasonCode ?? null,
+      };
+}
+
 function serializeClinic(row: ClinicRow): AdminClinicSummary {
   return {
     clinicId: row.clinicId,
@@ -201,6 +222,7 @@ function serializeClinic(row: ClinicRow): AdminClinicSummary {
     contactPhone: row.contactPhone,
     createdAt: toIsoDate(row.createdAt),
     updatedAt: toIsoDate(row.updatedAt),
+    ...disabledState(row),
   };
 }
 
@@ -214,6 +236,7 @@ function serializeClinicUser(row: ClinicUserRow): AdminClinicUserSummary {
     clinicName: row.clinicName,
     createdAt: toIsoDate(row.createdAt),
     updatedAt: toIsoDate(row.updatedAt),
+    ...disabledState(row),
   };
 }
 
@@ -307,6 +330,8 @@ export function buildAdminClinicsListQuery(params: AdminClinicsListQueryParams =
         contactPhone: clinics.contactPhone,
         createdAt: clinics.createdAt,
         updatedAt: clinics.updatedAt,
+        disabledAt: clinics.disabledAt,
+        disabledReasonCode: clinics.disabledReasonCode,
       })
       .from(clinics)
       .where(whereClause)
@@ -335,6 +360,8 @@ export async function listAdminClinics(
           clinicName: clinics.name,
           createdAt: clinicUsers.createdAt,
           updatedAt: clinicUsers.updatedAt,
+          disabledAt: clinicUsers.disabledAt,
+          disabledReasonCode: clinicUsers.disabledReasonCode,
         })
         .from(clinicUsers)
         .leftJoin(clinics, eq(clinics.id, clinicUsers.clinicId))

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Eye } from "lucide-react";
 import { ModuleDialog } from "@/components/dashboard/ModuleDialog";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,8 @@ type AdminUserRoleDetailDialogProps = {
   clinicLabel: string;
   /** Optional clinic metadata line the row renders under the clinic name. */
   clinicMetadata: string | null;
+  /** Acciones de la cuenta, resueltas por la tarjeta; el diálogo no las conoce. */
+  accountActions?: ReactNode;
 };
 
 export function AdminUserRoleDetailDialog({
@@ -53,6 +56,7 @@ export function AdminUserRoleDetailDialog({
   roleLabel,
   clinicLabel,
   clinicMetadata,
+  accountActions,
 }: AdminUserRoleDetailDialogProps) {
   return (
     <ModuleDialog
@@ -86,9 +90,10 @@ export function AdminUserRoleDetailDialog({
           ]}
         />
         <p className="text-[11px] leading-4 text-muted-foreground">
-          Vista de sólo lectura. El cambio de rol se realiza desde la acción de la
-          fila.
+          El detalle es de sólo lectura. El cambio de rol se realiza desde la acción
+          de la fila.
         </p>
+        {accountActions}
       </DetailsPane>
     </ModuleDialog>
   );

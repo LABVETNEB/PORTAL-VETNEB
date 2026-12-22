@@ -29,7 +29,22 @@ type ClinicUserRoleRow = {
   clinicLocality: string | null;
   createdAt: Date;
   updatedAt: Date;
+  disabledAt?: Date | null;
+  disabledReasonCode?: string | null;
 };
+
+// Distingue «no se consultó» (omitido) de «activa» (null).
+function disabledState(row: {
+  disabledAt?: Date | null;
+  disabledReasonCode?: string | null;
+}) {
+  return row.disabledAt === undefined
+    ? {}
+    : {
+        disabledAt: row.disabledAt ? row.disabledAt.toISOString() : null,
+        disabledReasonCode: row.disabledReasonCode ?? null,
+      };
+}
 
 function normalizeSearch(value: string | undefined): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -62,6 +77,7 @@ function serializeClinicUserRoleRow(
     clinicLocality: row.clinicLocality ?? null,
     createdAt: toIsoDate(row.createdAt),
     updatedAt: toIsoDate(row.updatedAt),
+    ...disabledState(row),
   };
 }
 
@@ -163,6 +179,8 @@ export async function getAdminUsersRolesSnapshot(
             username: adminUsers.username,
             createdAt: adminUsers.createdAt,
             updatedAt: adminUsers.updatedAt,
+            disabledAt: adminUsers.disabledAt,
+            disabledReasonCode: adminUsers.disabledReasonCode,
           })
           .from(adminUsers)
           .where(adminSearchWhere)
@@ -181,6 +199,8 @@ export async function getAdminUsersRolesSnapshot(
             clinicLocality: clinicPublicProfiles.locality,
             createdAt: clinicUsers.createdAt,
             updatedAt: clinicUsers.updatedAt,
+            disabledAt: clinicUsers.disabledAt,
+            disabledReasonCode: clinicUsers.disabledReasonCode,
           })
           .from(clinicUsers)
           .leftJoin(clinics, eq(clinics.id, clinicUsers.clinicId))
@@ -205,6 +225,7 @@ export async function getAdminUsersRolesSnapshot(
       clinicName: null,
       createdAt: toIsoDate(row.createdAt),
       updatedAt: toIsoDate(row.updatedAt),
+      ...disabledState(row),
     })),
     ...clinicRows.map((row) =>
       serializeClinicUserRoleRow({
@@ -216,6 +237,8 @@ export async function getAdminUsersRolesSnapshot(
         clinicLocality: row.clinicLocality ?? null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
+        disabledAt: row.disabledAt,
+        disabledReasonCode: row.disabledReasonCode,
       }),
     ),
   ].sort(sortUsers);

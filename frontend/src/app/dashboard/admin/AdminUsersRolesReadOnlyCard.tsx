@@ -37,6 +37,7 @@ import type {
   ClinicUserRole,
 } from "@/types";
 import { AdminMfaSecurityDialog } from "./AdminMfaSecurityDialog";
+import { AdminAccountDisableControl } from "./AdminAccountDisableControl";
 import { AdminUserRoleDetailDialog } from "./AdminUserRoleDetailDialog";
 import { AdminMobileOpsPager } from "./AdminMobileOpsPager";
 
@@ -301,6 +302,25 @@ export function AdminUsersRolesReadOnlyCard() {
     setError(null);
     setRoleChangeMessage(null);
     setChangedUserKey(null);
+  }
+
+  // Refleja en el listado el estado que el servidor ya confirmó.
+  function patchUserDisabledState(
+    user: AdminRoleUserSummary,
+    next: { disabledAt: string | null; disabledReasonCode: string | null },
+  ) {
+    setSnapshot((current) =>
+      current
+        ? {
+            ...current,
+            users: current.users.map((entry) =>
+              entry.userType === user.userType && entry.userId === user.userId
+                ? { ...entry, ...next }
+                : entry,
+            ),
+          }
+        : current,
+    );
   }
 
   async function handleChangeClinicRole(
@@ -633,6 +653,17 @@ export function AdminUsersRolesReadOnlyCard() {
                                   : "Administración VETNEB"
                               }
                               clinicMetadata={getClinicMetadata(user)}
+                              accountActions={
+                                <AdminAccountDisableControl
+                                  key={getUserKey(user)}
+                                  kind={user.userType === "admin" ? "admin_user" : "clinic_user"}
+                                  id={user.userId}
+                                  label={user.username}
+                                  disabledAt={user.disabledAt}
+                                  disabledReasonCode={user.disabledReasonCode}
+                                  onChanged={(next) => patchUserDisabledState(user, next)}
+                                />
+                              }
                             />
                           </span>
                         </TableCell>
@@ -871,6 +902,17 @@ export function AdminUsersRolesReadOnlyCard() {
                         : "Administración VETNEB"
                     }
                     clinicMetadata={getClinicMetadata(user)}
+                    accountActions={
+                      <AdminAccountDisableControl
+                        key={getUserKey(user)}
+                        kind={user.userType === "admin" ? "admin_user" : "clinic_user"}
+                        id={user.userId}
+                        label={user.username}
+                        disabledAt={user.disabledAt}
+                        disabledReasonCode={user.disabledReasonCode}
+                        onChanged={(next) => patchUserDisabledState(user, next)}
+                      />
+                    }
                   />
                 </ContentListItem>
               );

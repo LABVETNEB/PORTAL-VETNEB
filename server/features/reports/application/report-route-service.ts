@@ -80,6 +80,7 @@ export type ReportUploadRouteInput = {
 
 export type ReportUploadRouteResult<TReport extends ReportRouteRecord> =
   | { type: "clinic_not_found" }
+  | { type: "clinic_disabled" }
   | { type: "file_missing" }
   | { type: "token_not_found" }
   | { type: "token_clinic_mismatch" }
@@ -240,7 +241,9 @@ export type ReportRouteServiceDependencies<
   TTracking extends StudyTrackingRouteRecord,
   TWorkflow extends WorkflowRouteRecord,
 > = {
-  getClinicById: (clinicId: number) => Promise<{ id: number } | null | undefined>;
+  getClinicById: (
+    clinicId: number,
+  ) => Promise<{ id: number; disabledAt?: Date | null } | null | undefined>;
   getReportById: (reportId: number) => Promise<TReport | null | undefined>;
   uploadReport: (input: {
     file: Buffer;
@@ -496,6 +499,11 @@ export function createReportRouteService<
 
     if (!clinic) {
       return { type: "clinic_not_found" };
+    }
+
+    // D8: una clínica deshabilitada conserva la lectura, pero no recibe altas.
+    if (clinic.disabledAt) {
+      return { type: "clinic_disabled" };
     }
 
     if (!input.file) {

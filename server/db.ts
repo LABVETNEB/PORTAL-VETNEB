@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { eq, lt, lte, or, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull, lt, lte, or, sql } from "drizzle-orm";
 import {
   activeSessions,
   adminSessions,
@@ -42,11 +42,20 @@ export async function getClinicById(id: number) {
 
 /* ========================= CLINIC USERS ========================= */
 
+// Una cuenta deshabilitada, o de una clínica deshabilitada, no existe para el
+// login ni para la sesión: el estado de la clínica se deriva, no se copia a sus
+// usuarios (ADR PR-SEC-19, 5.1 y 5.2). Toda lectura de identidad pasa por acá.
+const clinicUserIsActive = and(
+  isNull(clinicUsers.disabledAt),
+  isNull(clinics.disabledAt),
+);
+
 export async function getClinicUserById(id: number) {
   const result = await db
-    .select()
+    .select(getTableColumns(clinicUsers))
     .from(clinicUsers)
-    .where(eq(clinicUsers.id, id))
+    .innerJoin(clinics, eq(clinicUsers.clinicId, clinics.id))
+    .where(and(eq(clinicUsers.id, id), clinicUserIsActive))
     .limit(1);
 
   return result[0];
@@ -54,9 +63,10 @@ export async function getClinicUserById(id: number) {
 
 export async function getClinicUserByUsername(username: string) {
   const result = await db
-    .select()
+    .select(getTableColumns(clinicUsers))
     .from(clinicUsers)
-    .where(eq(clinicUsers.username, username.trim()))
+    .innerJoin(clinics, eq(clinicUsers.clinicId, clinics.id))
+    .where(and(eq(clinicUsers.username, username.trim()), clinicUserIsActive))
     .limit(1);
 
   return result[0];
@@ -100,8 +110,8 @@ export async function getClinicUserByIdentifier(identifier: string) {
       role: clinicUsers.role,
     })
     .from(clinicUsers)
-    .leftJoin(clinics, eq(clinicUsers.clinicId, clinics.id))
-    .where(or(...whereClauses)!)
+    .innerJoin(clinics, eq(clinicUsers.clinicId, clinics.id))
+    .where(and(or(...whereClauses)!, clinicUserIsActive))
     .orderBy(
       sql`CASE WHEN ${clinicUsers.username} = ${trimmedIdentifier} THEN 0 ELSE 1 END`,
       clinicUsers.id,
@@ -152,7 +162,7 @@ export async function getAdminUserById(id: number) {
   const result = await db
     .select()
     .from(adminUsers)
-    .where(eq(adminUsers.id, id))
+    .where(and(eq(adminUsers.id, id), isNull(adminUsers.disabledAt)))
     .limit(1);
 
   return result[0];
@@ -162,7 +172,12 @@ export async function getAdminUserByUsername(username: string) {
   const result = await db
     .select()
     .from(adminUsers)
-    .where(eq(adminUsers.username, username.trim()))
+    .where(
+      and(
+        eq(adminUsers.username, username.trim()),
+        isNull(adminUsers.disabledAt),
+      ),
+    )
     .limit(1);
 
   return result[0];
@@ -187,7 +202,7 @@ export async function getAdminUserByIdentifier(identifier: string) {
   const result = await db
     .select()
     .from(adminUsers)
-    .where(or(...whereClauses)!)
+    .where(and(or(...whereClauses)!, isNull(adminUsers.disabledAt)))
     .orderBy(
       sql`CASE WHEN ${adminUsers.username} = ${trimmedIdentifier} THEN 0 ELSE 1 END`,
       adminUsers.id,
@@ -629,7 +644,13 @@ export async function getAdminSessionWithUser(
       },
     })
     .from(adminSessions)
-    .leftJoin(adminUsers, eq(adminSessions.adminUserId, adminUsers.id))
+    .leftJoin(
+      adminUsers,
+      and(
+        eq(adminSessions.adminUserId, adminUsers.id),
+        isNull(adminUsers.disabledAt),
+      ),
+    )
     .where(eq(adminSessions.tokenHash, tokenHash))
     .limit(1);
 

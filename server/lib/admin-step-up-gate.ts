@@ -15,6 +15,12 @@ const PROTECTED: ReadonlyArray<{ method: string; pattern: RegExp }> = [
     method: "POST",
     pattern: /^\/api\/admin\/sessions\/[^/]+\/[^/]+\/revoke$/,
   },
+  // Deshabilitar y reactivar cuentas (admin, usuario de clínica y clínica).
+  {
+    method: "POST",
+    pattern:
+      /^\/api\/admin\/(?:users-roles\/(?:admin|clinic)|clinics)\/[^/]+\/(?:disable|enable)$/,
+  },
 ];
 
 export const STEP_UP_REQUIRED_CODE = "mfa_step_up_required";
