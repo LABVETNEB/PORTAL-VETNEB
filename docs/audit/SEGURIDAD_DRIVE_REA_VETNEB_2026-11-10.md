@@ -207,7 +207,7 @@ archivos del PR fusionado, sin releer el código.
 | Confianza en MIME declarado | SEC-15 | Cerrado: `supabase.ts` rechaza con 400 si `detectDocumentMime` no coincide con el MIME declarado (#2044) | código |
 | `/` y `/health` | SEC-16 | Cerrado: `GET /` responde sólo `success` y `service`; `/health` y `/api/health` sólo `success` y `status` (allowlist, #2027). El detalle (`checks`, `uptimeSeconds`, latencia) vive en `/api/admin/system/health`, que autentica admin. Las sondas públicas siguen revelando si la app está degradada; no es un hallazgo | código |
 | Sesión sin vencimiento / inactividad | SEC-14 / SEC-13 | `expiresAt` nulo ⇒ expirada (`session-expiry.ts`); tope de `SESSION_TTL_HOURS` e inactividad admin (#2000) | código |
-| MFA y estado «deshabilitado» | SEC-13 | **Parcial.** Hecho: tope de `SESSION_TTL_HOURS`, timeout de inactividad admin (`ADMIN_SESSION_IDLE_TIMEOUT_MINUTES`), expiración nula ⇒ inválida (#2000) y el bloqueo distribuido del admin (H-06, #2061; era la D12). Base de datos de MFA declarada por PR-SEC-19b (#2080, migración 0033; ver §11.3). **No existe**: integración de MFA en runtime (sin `server/features/admin-mfa/`; `server/` y `frontend/src/` no referencian las tablas ni las columnas MFA) ni estado «deshabilitado» en `admin_users`, `clinic_users` ni `clinics`. El ADR PR-SEC-19 está *Proposed*; según PR-SEC-19b, D1–D3 se decidieron para esa fase y faltan D7–D11 (la recomendación de D7 es sesión admin de 8 h) | código + ADR (releído en `74fb4f7a`) |
+| MFA y estado «deshabilitado» | SEC-13 | **Implementado en `main`** (actualizado el 2026-12-22 contra `3a942390`; detalle en §11.4): segundo factor WebAuthn para admin, step-up en acciones sensibles y deshabilitación de cuentas de admin, usuario de clínica y clínica. **Pendiente de operación:** la obligatoriedad (`ADMIN_MFA_REQUIRED`) no se activó en este trabajo y no hay evidencia runtime del login ni de una ceremonia WebAuthn real; D7 (sesión admin de 8 h) y D11 (aviso por email de cambios de factores) están decididas pero sin implementar | código + catálogo de la base |
 
 ### 11.1. Pendientes del experimento Drive
 
@@ -258,3 +258,34 @@ tanto el control es manual.
 | Lectura estática de código y metadatos del PR #2080 | PASSED (sólo lectura) |
 | Tests, `pnpm audit`, E2E | NOT_RUN (docs-only) |
 | Verificación de la migración 0033 en bases reales | NOT_RUN |
+
+### 11.4. SEC-13 al 2026-12-22
+
+Reemplaza el estado «Parcial» de §11.3, que queda como registro histórico. Contraste contra
+`main@3a942390`; el resto de la tabla de §11 no se releyó.
+
+| Bloque | PR en `main` |
+|---|---|
+| Segundo factor WebAuthn, revocación, recuperación, UI y gestión de credenciales | #2083, #2084, #2085, #2088 (incluyen lo fusionado antes en ramas intermedias) |
+| Step-up, obligatoriedad opcional y deshabilitación de cuentas (schema, enforcement, rutas, UI, efectos públicos, tokens) | #2102 |
+| Creación de sesiones serializada con la deshabilitación y revocación al reactivar | #2103 |
+
+D7 a D11 fueron confirmadas el 2026-12-21. D8, D9 y D10 siguen lo que hace el código; D7 (sesión admin de
+8 h como máximo) y D11 (notificación de cambios de factores) no están implementadas. Detalle en la sección
+«Estado» del [ADR PR-SEC-19](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md). Operación y
+despliegue: [runbook](../ops/ACCOUNT_DISABLE_RUNBOOK.md) y
+[checklist](../ops/SEC13_ROLLOUT_CHECKLIST.md).
+
+**Base consultada (2026-12-22).** En el único proyecto Supabase de la cuenta, por lectura del
+catálogo: 0033 ya estaba aplicada. 0034 faltaba con #2102 fusionado; se aplicó con autorización de
+Nico y se verificó (9 columnas, 3 checks, 3 claves foráneas, ninguna cuenta deshabilitada). El rollback
+de 0034 no se ensayó antes de aplicarla. La correspondencia entre ese proyecto y el backend live no se
+comprobó por identificador, así que estas lecturas no son evidencia atribuible a un deploy.
+
+| Control | Estado |
+|---|---|
+| Schema de 0033 y 0034 en la base del backend productivo | BLOCKED (falta atar el proyecto consultado a un deploy) |
+| Login de admin y clínica en producción tras #2102/#2103 | NOT_RUN |
+| Ceremonia WebAuthn con autenticador real y ensayo de break-glass | NOT_RUN |
+| Activación de `ADMIN_MFA_REQUIRED` | NOT_RUN |
+| E2E de la UI de cuentas y MFA con navegador en local | NOT_RUN |
