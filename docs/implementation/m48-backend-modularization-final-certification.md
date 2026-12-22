@@ -337,15 +337,19 @@ PR-SEC-19f (step-up en acciones sensibles: `server/lib/admin-step-up-gate.ts` nu
 PR-SEC-19f-2 (los rechazos por falta de autenticador reciente en `server/routes/admin-mfa.fastify.ts` usan el código del gate de step-up) lleva `server/routes` de 39/23.356 a 39/23.366. Total 257/54.752 → 257/54.762.
 
 PR-SEC-19g (obligatoriedad: `ADMIN_MFA_REQUIRED` en `server/lib/env.ts`, descarte de sesiones sin segundo factor en `server/lib/fastify-admin-auth.ts`, modo `required` del servicio MFA) lleva `server/features` de 166/21.024 a 166/21.033 y `server/lib` de 39/6.502 a 39/6.527. Total 257/54.762 → 257/54.796.
+
+PR-SEC-19i-1 (`server/db.ts` excluye cuentas deshabilitadas en las lecturas de identidad) lleva la raíz `server/*.ts` de 10/3.441 a 10/3.462. Total 257/54.796 → 257/54.817.
+
+PR-SEC-19i-2 (deshabilitar y reactivar cuentas: feature nueva `server/features/account-disable`, ruta `server/routes/admin-account-disable.fastify.ts`, patrón del gate de step-up en `server/lib/admin-step-up-gate.ts`, seis eventos en `server/lib/audit.ts`, registro en `server/fastify-app.ts`) lleva `server/features` de 166/21.033 a 169/21.449, `server/routes` de 39/23.366 a 40/23.603, `server/lib` de 39/6.527 a 39/6.539 y la raíz `server/*.ts` de 10/3.462 a 10/3.472. Total 257/54.817 → 261/55.492.
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 166 | 21.033 |
-| `server/routes` | 39 | 23.366 |
-| `server/lib` | 39 | 6.527 |
+| `server/features` | 169 | 21.449 |
+| `server/routes` | 40 | 23.603 |
+| `server/lib` | 39 | 6.539 |
 | `server/middlewares` | 3 | 429 |
-| raíz/entrypoints `server/*.ts` | 10 | 3.441 |
+| raíz/entrypoints `server/*.ts` | 10 | 3.472 |
 | otros | 0 | 0 |
-| **Total `server`** | **257** | **54.796** |
+| **Total `server`** | **261** | **55.492** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -365,6 +369,7 @@ porque ésa es su topología proporcional documentada.
 
 | Feature | Archivos | LOC | Capas/directorios reales | Barrel raíz | Entrantes | Salientes | Closeout |
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
+| Account Disable | 3 | 416 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19i-2 |
 | Admin MFA | 3 | 975 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
 | Clinics | 10 | 2.764 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |

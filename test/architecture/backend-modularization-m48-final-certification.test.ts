@@ -30,6 +30,7 @@ const delegatedGuards = [
 ] as const;
 
 const expectedFeatures = [
+  "account-disable",
   "admin-mfa",
   "clinics",
   "global-search",
@@ -44,6 +45,7 @@ const expectedFeatures = [
 ] as const;
 
 const expectedPublicBarrels = [
+  "server/features/account-disable/index.ts",
   "server/features/admin-mfa/index.ts",
   "server/features/clinics/index.ts",
   "server/features/global-search/index.ts",
@@ -90,15 +92,16 @@ const m47KeepPaths = [
 ] as const;
 
 const expectedAreaCensus = {
-  "server/features": { files: 166, loc: 21_033 },
-  "server/routes": { files: 39, loc: 23_366 },
-  "server/lib": { files: 39, loc: 6_527 },
+  "server/features": { files: 169, loc: 21_449 },
+  "server/routes": { files: 40, loc: 23_603 },
+  "server/lib": { files: 39, loc: 6_539 },
   "server/middlewares": { files: 3, loc: 429 },
-  "server root": { files: 10, loc: 3_441 },
+  "server root": { files: 10, loc: 3_472 },
   other: { files: 0, loc: 0 },
 } as const;
 
 const expectedFeatureCensus = {
+  "account-disable": { label: "Account Disable", files: 3, loc: 416 },
   "admin-mfa": { label: "Admin MFA", files: 3, loc: 975 },
   clinics: { label: "Clinics", files: 10, loc: 2_764 },
   "global-search": { label: "Global Search", files: 12, loc: 1_989 },
@@ -258,14 +261,14 @@ test("M48 congela el censo LOC global y de las diez features", () => {
       (total, area) => total + area.loc,
       0,
     ),
-    54_796,
+    55_492,
   );
   assert.equal(
     Object.values(actualAreaCensus).reduce(
       (total, area) => total + area.files,
       0,
     ),
-    257,
+    261,
   );
 
   const actualFeatureCensus = Object.fromEntries(
@@ -309,7 +312,7 @@ test("M48 mantiene el censo LOC documentado igual al árbol computado", () => {
     ["server/middlewares", expectedAreaCensus["server/middlewares"]],
     ["raíz/entrypoints server/*.ts", expectedAreaCensus["server root"]],
     ["otros", expectedAreaCensus.other],
-    ["Total server", { files: 257, loc: 54_796 }],
+    ["Total server", { files: 261, loc: 55_492 }],
   ] as const) {
     assert.deepEqual(markdownTableRow(areaSection, label), expected, label);
   }

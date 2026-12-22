@@ -118,12 +118,12 @@ test("drizzle/schema.ts refleja las columnas y el catálogo de motivos", () => {
   assert.match(schema, /ACCOUNT_DISABLE_REASON_CODES = \[\s*"security_incident",\s*"offboarding",\s*"billing",\s*"requested",\s*"other",\s*\] as const/);
 });
 
-test("0034: ningún código del backend lee ni escribe el estado de deshabilitación todavía", () => {
+test("0034: las rutas de login y de auth no escriben el estado de deshabilitación", () => {
   const files = [
-    "server/db.ts",
     "server/routes/admin-auth.fastify.ts",
     "server/routes/auth.fastify.ts",
     "server/lib/fastify-admin-auth.ts",
+    "server/lib/fastify-clinic-auth.ts",
   ];
 
   for (const file of files) {

@@ -102,6 +102,7 @@ const expectedConsumerKeys = [
 ].sort();
 
 const expectedCorsRuntimeConsumers = [
+  "server/routes/admin-account-disable.fastify.ts",
   "server/routes/admin-audit.fastify.ts",
   "server/routes/admin-auth.fastify.ts",
   "server/routes/admin-clinics.fastify.ts",
@@ -427,7 +428,7 @@ test("M46 congela consumidores canónicos y elimina imports legacy", () => {
   assert.deepEqual(legacyLiterals.sort(), []);
 });
 
-test("M46 retiene cors-headers con sus 34 consumidores runtime exactos", () => {
+test("M46 retiene cors-headers con sus 35 consumidores runtime exactos", () => {
   const consumers = walkTsFiles("server")
     .filter((file) =>
       listImportSites(file).some(
