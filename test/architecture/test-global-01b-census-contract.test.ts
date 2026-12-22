@@ -1746,8 +1746,7 @@ test("censo 05A: la deuda de lectores ad hoc rompe al crecer y la adopción del 
   // +1: admin-mfa-schema-migration lee la migración 0033, el journal y el schema por el lector canónico (PR-SEC-19b).
   // +1: admin-mfa-management-dialog lee el diálogo de seguridad y el módulo de usuarios y roles por el lector canónico (PR-SEC-19e-2).
   // +1: account-disable-schema-migration lee la migración 0034, el journal y el schema por el lector canónico (PR-SEC-19h).
-  // +1: account-disable-enforcement lee server/db.ts por el lector canónico (PR-SEC-19i-1).
-  assert.equal(current, 448, "account-disable-enforcement se suma a los 447 importadores del lector canónico (tras account-disable-schema-migration)");
+  assert.equal(current, 447, "account-disable-schema-migration se suma a los 446 importadores del lector canónico (tras admin-mfa-management-dialog)");
   assert.equal(
     guardViolation(adoptionEntry, evaluateEntry(adoptionEntry)),
     null,
