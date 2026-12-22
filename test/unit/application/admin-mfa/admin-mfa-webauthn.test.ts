@@ -758,6 +758,87 @@ test("la recuperación por HTTP no entrega sesión y exige el desafío de login"
   await app.close();
 });
 
+test("el step-up se acota a la sesión, sirve una vez y refresca la ventana", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  const { service, authenticator } = context;
+
+  assert.equal(await service.stepUpRequirement(ADMIN.id, null, now), "required");
+  assert.equal(
+    await service.stepUpRequirement(ADMIN.id, new Date(now - 9 * 60 * 1000), now),
+    "satisfied",
+  );
+  assert.equal(
+    await service.stepUpRequirement(ADMIN.id, new Date(now - 11 * 60 * 1000), now),
+    "required",
+  );
+  assert.equal(await service.stepUpRequirement(999, null, now), "satisfied");
+
+  const started = await service.startStepUp({ adminUserId: ADMIN.id, sessionId: 5, now });
+  assert.ok(started);
+  assert.equal(await service.findStepUpChallenge(started.token, 6, now), null);
+
+  const challenge = await service.findStepUpChallenge(started.token, 5, now);
+  assert.ok(challenge);
+  assert.equal(await service.findLoginChallenge(started.token, now), null);
+
+  const verified = await service.verifyLogin({
+    challenge,
+    response: authenticator.assert(challenge.challenge) as never,
+    now,
+  });
+  assert.ok(verified);
+  assert.equal(await service.findStepUpChallenge(started.token, 5, now), null);
+});
+
+test("sin credencial o sin RP no hay step-up posible", async () => {
+  const now = Date.now();
+  const empty = createAdminMfaService({
+    repository: memoryRepository().repository,
+    relyingParty: RP,
+  });
+  assert.equal(await empty.startStepUp({ adminUserId: ADMIN.id, sessionId: 1, now }), null);
+
+  const { repository } = await enrolled(now);
+  const noRp = createAdminMfaService({ repository, relyingParty: null });
+  assert.equal(await noRp.startStepUp({ adminUserId: ADMIN.id, sessionId: 1, now }), null);
+  assert.equal(await noRp.stepUpRequirement(ADMIN.id, new Date(now), now), "required");
+});
+
+test("revocar o regenerar sin autenticador reciente pide reconfirmar con el código del gate", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  const [credential] = await context.service.listCredentials(ADMIN.id);
+  const { ENV } = await import("../../../../server/lib/env.ts");
+  const app = Fastify();
+  const stale = { id: 5, adminUserId: ADMIN.id, expiresAt: new Date(now + 60_000), lastAccess: new Date(now), mfaVerifiedAt: new Date(now - 20 * 60_000) };
+
+  await app.register(adminMfaNativeRoutes, {
+    prefix: "/api/admin/auth/mfa",
+    ...loginDeps([]),
+    getAdminSessionByToken: async () => stale,
+    updateAdminSessionLastAccess: async () => {},
+    adminMfa: context.service,
+    now: () => now,
+  } as never);
+
+  const call = (path: string) =>
+    app.inject({
+      method: "POST",
+      url: `/api/admin/auth/mfa${path}`,
+      headers: { origin: ORIGIN, cookie: `${ENV.adminCookieName}=tok` },
+      payload: {},
+    });
+
+  for (const path of [`/credentials/${credential.id}/revoke`, "/recovery-codes"]) {
+    const response = await call(path);
+
+    assert.equal(response.statusCode, 403, `${path} ${response.body}`);
+    assert.equal(response.json().code, "mfa_step_up_required", path);
+  }
+  await app.close();
+});
+
 test("no emite sesión si la credencial se revocó tras verificar el segundo factor", async () => {
   const now = Date.now();
   const { service, authenticator } = await enrolled(now);

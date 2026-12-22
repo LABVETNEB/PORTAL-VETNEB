@@ -36,6 +36,7 @@ import type {
   AdminUsersRolesSnapshot,
   ClinicUserRole,
 } from "@/types";
+import { AdminMfaSecurityDialog } from "./AdminMfaSecurityDialog";
 import { AdminUserRoleDetailDialog } from "./AdminUserRoleDetailDialog";
 import { AdminMobileOpsPager } from "./AdminMobileOpsPager";
 
@@ -494,11 +495,23 @@ export function AdminUsersRolesReadOnlyCard() {
               {error ?? roleChangeMessage}
             </p>
           ) : null}
+          <AdminMfaSecurityDialog
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="ml-auto h-8 shrink-0 px-2.5 text-xs md:h-7 md:px-2"
+              >
+                Mi seguridad
+              </Button>
+            }
+          />
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="ml-auto h-8 shrink-0 px-2.5 text-xs md:h-7 md:px-2"
+            className="h-8 shrink-0 px-2.5 text-xs md:h-7 md:px-2"
             onClick={loadUsersRoles}
             disabled={isPending || isMutatingRole}
             aria-busy={isPending ? true : undefined}
@@ -708,6 +721,18 @@ export function AdminUsersRolesReadOnlyCard() {
               {error ?? roleChangeMessage ?? "Roles y permisos"}
             </p>
           </div>
+          <AdminMfaSecurityDialog
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 shrink-0 px-2 text-xs"
+              >
+                Seguridad
+              </Button>
+            }
+          />
           <Button
             type="button"
             variant="outline"

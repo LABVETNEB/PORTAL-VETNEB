@@ -15,8 +15,9 @@ export const ADMIN_MFA_CHALLENGE_WINDOW_MS = 15 * 60 * 1000;
 export const ADMIN_MFA_MAX_CHALLENGES_PER_WINDOW = 10;
 export const ADMIN_MFA_MAX_CREDENTIALS = 10;
 export const ADMIN_MFA_RECOVERY_CODE_COUNT = 10;
+export const ADMIN_MFA_STEP_UP_WINDOW_MS = 10 * 60 * 1000;
 
-type ChallengePurpose = "login" | "register" | "recovery";
+type ChallengePurpose = "login" | "register" | "recovery" | "step_up";
 
 export type AdminMfaCredentialRecord = {
   id: number;
@@ -120,11 +121,11 @@ function digest(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function newRecoveryCode(): string {
+export function newRecoveryCode(): string {
   return randomBytes(16).toString("hex").match(/.{4}/g)!.join("-");
 }
 
-function recoveryDigest(code: unknown): string | null {
+export function recoveryDigest(code: unknown): string | null {
   const normalized =
     typeof code === "string" ? code.toLowerCase().replace(/[^0-9a-f]/g, "") : "";
 
@@ -149,8 +150,12 @@ function toDescriptor(credential: AdminMfaCredentialRecord) {
 export function createAdminMfaService(deps: {
   repository: AdminMfaRepository;
   relyingParty: AdminMfaRelyingParty | null;
+  // MFA obligatorio: una cuenta sin credencial también pasa por el segundo
+  // paso, donde sólo puede registrar un autenticador con un código del operador.
+  required?: boolean;
 }) {
   const { repository, relyingParty } = deps;
+  const required = deps.required === true;
 
   async function openChallenge(input: {
     adminUserId: number;
@@ -310,7 +315,7 @@ export function createAdminMfaService(deps: {
     ): Promise<AdminMfaLoginStart> {
       const credentials = await repository.listActiveCredentials(adminUserId);
 
-      if (credentials.length === 0) {
+      if (credentials.length === 0 && !required) {
         return { status: "not_required" };
       }
 
@@ -333,6 +338,68 @@ export function createAdminMfaService(deps: {
     findLoginChallenge: (token: string, now: number) =>
       findChallenge(token, "login", now),
 
+    // Reconfirmar con una credencial ya registrada, dentro de la sesión actual.
+    async startStepUp(input: {
+      adminUserId: number;
+      sessionId: number;
+      now: number;
+    }) {
+      const credentials = await repository.listActiveCredentials(
+        input.adminUserId,
+      );
+
+      if (!relyingParty || credentials.length === 0) {
+        return null;
+      }
+
+      const opened = await openChallenge({
+        adminUserId: input.adminUserId,
+        purpose: "step_up",
+        sessionId: input.sessionId,
+        now: input.now,
+      });
+
+      if (!opened) {
+        return null;
+      }
+
+      return {
+        token: opened.token,
+        options: await generateAuthenticationOptions({
+          rpID: relyingParty.rpId,
+          challenge: toBytes(opened.challenge),
+          allowCredentials: credentials.map(toDescriptor),
+          userVerification: "required",
+        }),
+      };
+    },
+
+    async findStepUpChallenge(token: string, sessionId: number, now: number) {
+      const challenge = await findChallenge(token, "step_up", now);
+
+      return challenge && challenge.sessionId === sessionId ? challenge : null;
+    },
+
+    // Una cuenta sin credencial no puede reconfirmar: no hay segundo factor
+    // que exigir. Con credencial y sin RP configurado se falla cerrado.
+    async stepUpRequirement(
+      adminUserId: number,
+      mfaVerifiedAt: Date | null | undefined,
+      now: number,
+    ): Promise<"satisfied" | "required"> {
+      if ((await repository.listActiveCredentials(adminUserId)).length === 0) {
+        return "satisfied";
+      }
+
+      const verifiedAt = mfaVerifiedAt?.getTime();
+
+      return relyingParty &&
+        verifiedAt !== undefined &&
+        now - verifiedAt <= ADMIN_MFA_STEP_UP_WINDOW_MS
+        ? "satisfied"
+        : "required";
+    },
+
     async loginOptions(challenge: AdminMfaChallengeRecord) {
       if (!relyingParty) {
         return null;
@@ -341,6 +408,10 @@ export function createAdminMfaService(deps: {
       const credentials = await repository.listActiveCredentials(
         challenge.adminUserId,
       );
+
+      if (credentials.length === 0) {
+        return null;
+      }
 
       return generateAuthenticationOptions({
         rpID: relyingParty.rpId,

@@ -2,7 +2,13 @@
 // Operación R3 [MANUAL-NICO]: ver docs/ops/ADMIN_MFA_BREAK_GLASS_RUNBOOK.md.
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { randomUUID } from "node:crypto";
 import postgres from "postgres";
+
+import {
+  newRecoveryCode,
+  recoveryDigest,
+} from "../../server/features/admin-mfa/application/admin-mfa-service.ts";
 
 const LOG_PREFIX = "[mfa-break-glass]";
 const AUDIT_EVENT = "auth.admin.mfa.break_glass";
@@ -26,6 +32,13 @@ export type BreakGlassTransaction = {
   count(adminUserId: number): Promise<BreakGlassCounts>;
   // Revoca credenciales, borra sesiones, quema desafíos y códigos.
   apply(adminUserId: number, now: Date): Promise<void>;
+  // Un código de recuperación de un solo uso para registrar un autenticador.
+  issueRecoveryCode(input: {
+    adminUserId: number;
+    digest: string;
+    batchId: string;
+    now: Date;
+  }): Promise<void>;
   audit(input: {
     adminUserId: number;
     metadata: Record<string, unknown>;
@@ -134,7 +147,16 @@ export async function runBreakGlass(deps: BreakGlassDeps): Promise<number> {
       return { kind: "preview" as const, counts };
     }
 
-    await tx.apply(admin.id, deps.now());
+    const now = deps.now();
+    const recoveryCode = newRecoveryCode();
+
+    await tx.apply(admin.id, now);
+    await tx.issueRecoveryCode({
+      adminUserId: admin.id,
+      digest: recoveryDigest(recoveryCode)!,
+      batchId: randomUUID(),
+      now,
+    });
     await tx.audit({
       adminUserId: admin.id,
       metadata: {
@@ -144,10 +166,11 @@ export async function runBreakGlass(deps: BreakGlassDeps): Promise<number> {
         credentialsRevoked: counts.credentials,
         sessionsRevoked: counts.sessions,
         recoveryCodesBurned: counts.recoveryCodes,
+        recoveryCodeIssued: true,
       },
     });
 
-    return { kind: "applied" as const, counts };
+    return { kind: "applied" as const, counts, recoveryCode };
   });
 
   if (outcome.kind === "unknown") {
@@ -164,6 +187,7 @@ export async function runBreakGlass(deps: BreakGlassDeps): Promise<number> {
   }
 
   log(`${LOG_PREFIX} APLICADO en ${args.environment}: ${summary}.`);
+  log(`${LOG_PREFIX} Código de recuperación (se muestra una sola vez): ${outcome.recoveryCode}`);
   log(`${LOG_PREFIX} Evento ${AUDIT_EVENT} registrado.`);
   return 0;
 }
@@ -216,6 +240,13 @@ function postgresTransact(): BreakGlassDeps["transact"] {
             await tx`
               update admin_mfa_recovery_codes set used_at = ${now}
               where admin_user_id = ${adminUserId} and used_at is null
+            `;
+          },
+          async issueRecoveryCode(input) {
+            await tx`
+              insert into admin_mfa_recovery_codes
+                (admin_user_id, code_digest, batch_id, created_at)
+              values (${input.adminUserId}, ${input.digest}, ${input.batchId}, ${input.now})
             `;
           },
           async audit(input) {
