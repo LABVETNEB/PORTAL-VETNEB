@@ -111,9 +111,9 @@ export type WorkflowMutationRouteResult<
   | { type: "updated"; report: TWorkflow };
 
 export class ReportUploadPersistenceError extends Error {
-  readonly code: "token_link_failed" | "tracking_write_failed";
+  readonly code: "token_link_failed" | "tracking_write_failed" | "clinic_disabled";
 
-  constructor(code: "token_link_failed" | "tracking_write_failed") {
+  constructor(code: ReportUploadPersistenceError["code"]) {
     super(`report upload persistence failed: ${code}`);
     this.name = "ReportUploadPersistenceError";
     this.code = code;
@@ -678,6 +678,14 @@ export function createReportRouteService<
 
       if (confirmed) {
         return { type: "uploaded", report: confirmed };
+      }
+
+      // La clínica se deshabilitó mientras subía el archivo (ya compensado).
+      if (
+        error instanceof ReportUploadPersistenceError &&
+        error.code === "clinic_disabled"
+      ) {
+        return { type: "clinic_disabled" };
       }
 
       throw error;

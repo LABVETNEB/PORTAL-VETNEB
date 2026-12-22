@@ -290,6 +290,20 @@ test("upload de una clínica deshabilitada no llega al storage", async () => {
   assert.deepEqual(calls, ["clinic"]);
 });
 
+test("upload informa clinic_disabled si la clínica se deshabilita durante la subida", async () => {
+  const service = createReportRouteService(
+    dependencies({
+      createOrEditReport: async () => {
+        throw new ReportUploadPersistenceError("clinic_disabled");
+      },
+    }),
+  );
+
+  assert.deepEqual(await service.uploadAdminReport(uploadInput()), {
+    type: "clinic_disabled",
+  });
+});
+
 test("upload distingue clínica inexistente y valida clínica antes de archivo ausente", async () => {
   const calls: string[] = [];
   const missingClinic = createReportRouteService(

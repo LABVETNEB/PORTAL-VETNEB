@@ -350,15 +350,17 @@ PR-SEC-19k (efectos públicos de deshabilitar una clínica, D8: exclusión del p
 
 PR-SEC-19l (bloqueo de tokens de particulares y enlaces públicos cuando la clínica fue deshabilitada por incidente de seguridad: `server/lib/clinic-disable-policy.ts` nuevo y lecturas en `server/features/particular-access` y `server/features/report-access`) lleva `server/features` de 169/21.571 a 169/21.601 (Particular Access 1.155 → 1.179, Report Access 798 → 804) y `server/lib` de 39/6.539 a 40/6.552. Total 261/55.636 → 262/55.679.
 
+PR-SEC-19k (review P2: la transacción de subida relee la clínica con `FOR SHARE`, en `server/features/reports`) lleva `server/features` de 169/21.601 a 169/21.637 (Reports 3.804 → 3.840). Total 262/55.679 → 262/55.715.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 169 | 21.601 |
+| `server/features` | 169 | 21.637 |
 | `server/routes` | 40 | 23.625 |
 | `server/lib` | 40 | 6.552 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.472 |
 | otros | 0 | 0 |
-| **Total `server`** | **262** | **55.679** |
+| **Total `server`** | **262** | **55.715** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -387,7 +389,7 @@ porque ésa es su topología proporcional documentada.
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
 | Public Professionals | 8 | 1.162 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
 | Report Access | 12 | 804 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
-| Reports | 28 | 3.804 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
+| Reports | 28 | 3.840 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
 | Users/Roles | 9 | 705 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
 

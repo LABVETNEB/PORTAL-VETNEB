@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../../db.ts";
 import {
+  clinics,
   reports,
   reportStatusHistory,
   type ReportStatus,
@@ -136,6 +137,23 @@ export function runReportUploadTransaction<TResult>(
   work: (tx: ReportCommandTransaction) => Promise<TResult>,
 ): Promise<TResult> {
   return db.transaction(work);
+}
+
+/**
+ * FOR SHARE choca con el FOR UPDATE de la deshabilitación: o la subida termina
+ * antes, o ve la clínica ya deshabilitada.
+ */
+export async function isClinicDisabledForUpload(
+  tx: ReportCommandTransaction,
+  clinicId: number,
+): Promise<boolean> {
+  const rows = await tx
+    .select({ disabledAt: clinics.disabledAt })
+    .from(clinics)
+    .where(eq(clinics.id, clinicId))
+    .for("share");
+
+  return Boolean(rows[0]?.disabledAt);
 }
 
 export async function createOrEditReportWithinTransaction(
