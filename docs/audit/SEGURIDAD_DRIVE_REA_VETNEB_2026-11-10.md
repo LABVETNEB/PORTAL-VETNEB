@@ -207,7 +207,7 @@ archivos del PR fusionado, sin releer el código.
 | Confianza en MIME declarado | SEC-15 | Cerrado: `supabase.ts` rechaza con 400 si `detectDocumentMime` no coincide con el MIME declarado (#2044) | código |
 | `/` y `/health` | SEC-16 | Cerrado: `GET /` responde sólo `success` y `service`; `/health` y `/api/health` sólo `success` y `status` (allowlist, #2027). El detalle (`checks`, `uptimeSeconds`, latencia) vive en `/api/admin/system/health`, que autentica admin. Las sondas públicas siguen revelando si la app está degradada; no es un hallazgo | código |
 | Sesión sin vencimiento / inactividad | SEC-14 / SEC-13 | `expiresAt` nulo ⇒ expirada (`session-expiry.ts`); tope de `SESSION_TTL_HOURS` e inactividad admin (#2000) | código |
-| MFA y estado «deshabilitado» | SEC-13 | **Implementado en `main`** (actualizado el 2026-12-22 contra `3a942390`; detalle en §11.4): segundo factor WebAuthn para admin, step-up en acciones sensibles y deshabilitación de cuentas de admin, usuario de clínica y clínica. **Pendiente de operación:** la obligatoriedad (`ADMIN_MFA_REQUIRED`) no se activó en este trabajo y no hay evidencia runtime del login ni de una ceremonia WebAuthn real; D7 y D11 siguen sin decidir | código + catálogo de la base |
+| MFA y estado «deshabilitado» | SEC-13 | **Implementado en `main`** (actualizado el 2026-12-22 contra `3a942390`; detalle en §11.4): segundo factor WebAuthn para admin, step-up en acciones sensibles y deshabilitación de cuentas de admin, usuario de clínica y clínica. **Pendiente de operación:** la obligatoriedad (`ADMIN_MFA_REQUIRED`) no se activó en este trabajo y no hay evidencia runtime del login ni de una ceremonia WebAuthn real; D7 (sesión admin de 8 h) y D11 (aviso por email de cambios de factores) están decididas pero sin implementar | código + catálogo de la base |
 
 ### 11.1. Pendientes del experimento Drive
 
@@ -270,20 +270,21 @@ Reemplaza el estado «Parcial» de §11.3, que queda como registro histórico. C
 | Step-up, obligatoriedad opcional y deshabilitación de cuentas (schema, enforcement, rutas, UI, efectos públicos, tokens) | #2102 |
 | Creación de sesiones serializada con la deshabilitación y revocación al reactivar | #2103 |
 
-Valores por defecto que sigue el código donde no hay decisión registrada (D8, D9, D10): ver la sección
+D7 a D11 fueron confirmadas el 2026-12-21. D8, D9 y D10 siguen lo que hace el código; D7 (sesión admin de
+8 h como máximo) y D11 (notificación de cambios de factores) no están implementadas. Detalle en la sección
 «Estado» del [ADR PR-SEC-19](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md). Operación y
 despliegue: [runbook](../ops/ACCOUNT_DISABLE_RUNBOOK.md) y
 [checklist](../ops/SEC13_ROLLOUT_CHECKLIST.md).
 
-**Base de producción (2026-12-22).** En el único proyecto Supabase de la cuenta, por lectura del
+**Base consultada (2026-12-22).** En el único proyecto Supabase de la cuenta, por lectura del
 catálogo: 0033 ya estaba aplicada. 0034 faltaba con #2102 fusionado; se aplicó con autorización de
 Nico y se verificó (9 columnas, 3 checks, 3 claves foráneas, ninguna cuenta deshabilitada). El rollback
 de 0034 no se ensayó antes de aplicarla. La correspondencia entre ese proyecto y el backend live no se
-comprobó por identificador.
+comprobó por identificador, así que estas lecturas no son evidencia atribuible a un deploy.
 
 | Control | Estado |
 |---|---|
-| Schema de 0033 y 0034 en la base de producción | PASSED (catálogo) |
+| Schema de 0033 y 0034 en la base del backend productivo | BLOCKED (falta atar el proyecto consultado a un deploy) |
 | Login de admin y clínica en producción tras #2102/#2103 | NOT_RUN |
 | Ceremonia WebAuthn con autenticador real y ensayo de break-glass | NOT_RUN |
 | Activación de `ADMIN_MFA_REQUIRED` | NOT_RUN |
