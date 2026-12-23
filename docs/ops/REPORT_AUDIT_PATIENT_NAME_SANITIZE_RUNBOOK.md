@@ -26,7 +26,9 @@ nombres. No escribe una fila de auditoría propia; el registro es el acta.
 1. Confirmar entorno y backup vigente.
 2. Definir `AUDIT_SANITIZE_DATABASE_URL` sólo en el proceso (no usa `.env` ni `DATABASE_URL`).
 3. Simular: `node --experimental-strip-types scripts/security/sanitize-report-audit-patient-name.ts --environment <entorno>`
-4. Revisar la cantidad y ejecutar agregando `--execute --confirm patient-name@<entorno>`.
+4. Comprobar que `destino=` sea la base del entorno elegido y revisar la cantidad. Ejecutar agregando
+   `--execute --confirm <valor que imprime la simulación>`: incluye usuario, host y base, sin contraseña.
+   El script no conoce qué base corresponde a cada entorno; esa comprobación es del operador.
 5. Simular de nuevo: debe informar `filas=0`.
 
 ## Acta

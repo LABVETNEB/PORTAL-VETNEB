@@ -6,7 +6,8 @@ import {
   type SanitizeDeps,
 } from "../../../scripts/security/sanitize-report-audit-patient-name.ts";
 
-const URL_ENV = { AUDIT_SANITIZE_DATABASE_URL: "postgres://unused" };
+const URL_ENV = { AUDIT_SANITIZE_DATABASE_URL: "postgres://app.ref:secret@db.invalid:5432/vet" };
+const CONFIRM = "patient-name@staging@app.ref@db.invalid:5432/vet";
 
 function harness(argv: string[], env: Record<string, string> = URL_ENV, stale = false) {
   let rows = 3;
@@ -36,7 +37,8 @@ test("sin --execute sólo cuenta y no modifica", async () => {
 
   assert.equal(await runSanitize(deps), 0);
   assert.deepEqual(calls, []);
-  assert.match(lines.join("\n"), /DRY-RUN en staging: filas=3/);
+  assert.match(lines.join("\n"), /DRY-RUN en staging: destino=app\.ref@db\.invalid:5432\/vet filas=3/);
+  assert.equal(lines.join("\n").includes("secret"), false);
 });
 
 test("--execute exige la confirmación exacta del entorno", async () => {
@@ -47,15 +49,23 @@ test("--execute exige la confirmación exacta del entorno", async () => {
 });
 
 test("--execute confirmado quita patientName", async () => {
-  const { deps, calls, lines } = harness(["--environment", "staging", "--execute", "--confirm", "patient-name@staging"]);
+  const { deps, calls, lines } = harness(["--environment", "staging", "--execute", "--confirm", CONFIRM]);
 
   assert.equal(await runSanitize(deps), 0);
   assert.deepEqual(calls, ["remove"]);
-  assert.match(lines.join("\n"), /APLICADO en staging: filas=3/);
+  assert.match(lines.join("\n"), /APLICADO en staging: destino=.* filas=3/);
+});
+
+test("la confirmación de otra base no sirve aunque el entorno coincida", async () => {
+  const otherDatabase = { AUDIT_SANITIZE_DATABASE_URL: "postgres://app.prod:secret@db.invalid:5432/vet" };
+  const { deps, calls } = harness(["--environment", "staging", "--execute", "--confirm", CONFIRM], otherDatabase);
+
+  assert.equal(await runSanitize(deps), 2);
+  assert.deepEqual(calls, []);
 });
 
 test("si quedan filas afectadas la transacción falla", async () => {
-  const { deps } = harness(["--environment", "staging", "--execute", "--confirm", "patient-name@staging"], URL_ENV, true);
+  const { deps } = harness(["--environment", "staging", "--execute", "--confirm", CONFIRM], URL_ENV, true);
 
   const failure = await runSanitize(deps).then(
     () => "resolvió",

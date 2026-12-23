@@ -54,6 +54,18 @@ function readArgs(argv: string[]): Args | string {
   return { environment, execute, confirm: values.get("confirm") ?? null };
 }
 
+// Destino real según la URL, sin contraseña. Incluye el usuario porque en un pooler compartido
+// es lo que distingue un proyecto de otro.
+function describeTarget(databaseUrl: string): string | null {
+  try {
+    const { username, host, pathname } = new URL(databaseUrl);
+
+    return host ? `${username}@${host}${pathname}` : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function runSanitize(deps: SanitizeDeps): Promise<number> {
   const { log } = deps;
   const args = readArgs(deps.argv);
@@ -71,7 +83,14 @@ export async function runSanitize(deps: SanitizeDeps): Promise<number> {
     return 2;
   }
 
-  const expectedConfirm = `patient-name@${args.environment}`;
+  const target = describeTarget(databaseUrl);
+
+  if (!target) {
+    log(`${LOG_PREFIX} AUDIT_SANITIZE_DATABASE_URL no es una URL válida.`);
+    return 2;
+  }
+
+  const expectedConfirm = `patient-name@${args.environment}@${target}`;
 
   if (args.execute && args.confirm !== expectedConfirm) {
     log(`${LOG_PREFIX} --execute exige --confirm ${expectedConfirm}`);
@@ -97,12 +116,12 @@ export async function runSanitize(deps: SanitizeDeps): Promise<number> {
   });
 
   if (!args.execute) {
-    log(`${LOG_PREFIX} DRY-RUN en ${args.environment}: filas=${outcome.affected}. Nada cambió.`);
+    log(`${LOG_PREFIX} DRY-RUN en ${args.environment}: destino=${target} filas=${outcome.affected}. Nada cambió.`);
     log(`${LOG_PREFIX} Para ejecutar: --execute --confirm ${expectedConfirm}`);
     return 0;
   }
 
-  log(`${LOG_PREFIX} APLICADO en ${args.environment}: filas=${outcome.updated}.`);
+  log(`${LOG_PREFIX} APLICADO en ${args.environment}: destino=${target} filas=${outcome.updated}.`);
   return 0;
 }
 
