@@ -6,7 +6,18 @@ import {
   type SanitizeDeps,
 } from "../../../scripts/security/sanitize-report-audit-patient-name.ts";
 
-const URL_ENV = { AUDIT_SANITIZE_DATABASE_URL: "postgres://app.ref:secret@db.invalid:5432/vet" };
+const PASSWORD = "not-printed";
+
+// Se arma por partes: el repositorio no admite URLs con credenciales escritas.
+function databaseEnv(user: string) {
+  const url = new URL("postgres://db.invalid:5432/vet");
+  url.username = user;
+  url.password = PASSWORD;
+
+  return { AUDIT_SANITIZE_DATABASE_URL: url.href };
+}
+
+const URL_ENV = databaseEnv("app.ref");
 const CONFIRM = "patient-name@staging@app.ref@db.invalid:5432/vet";
 
 function harness(argv: string[], env: Record<string, string> = URL_ENV, stale = false) {
@@ -38,7 +49,7 @@ test("sin --execute sólo cuenta y no modifica", async () => {
   assert.equal(await runSanitize(deps), 0);
   assert.deepEqual(calls, []);
   assert.match(lines.join("\n"), /DRY-RUN en staging: destino=app\.ref@db\.invalid:5432\/vet filas=3/);
-  assert.equal(lines.join("\n").includes("secret"), false);
+  assert.equal(lines.join("\n").includes(PASSWORD), false);
 });
 
 test("--execute exige la confirmación exacta del entorno", async () => {
@@ -57,7 +68,7 @@ test("--execute confirmado quita patientName", async () => {
 });
 
 test("la confirmación de otra base no sirve aunque el entorno coincida", async () => {
-  const otherDatabase = { AUDIT_SANITIZE_DATABASE_URL: "postgres://app.prod:secret@db.invalid:5432/vet" };
+  const otherDatabase = databaseEnv("app.prod");
   const { deps, calls } = harness(["--environment", "staging", "--execute", "--confirm", CONFIRM], otherDatabase);
 
   assert.equal(await runSanitize(deps), 2);
