@@ -3,6 +3,16 @@
 Documento docs-only. No ejecuta nada contra staging ni producción, y no cierra ningún control:
 todo lo que describe sale del código en `main` (`0927a6b1`) o de actas ya registradas.
 
+## 0. Actualización 2026-12-23 (`main@bdd640f4`)
+
+Reemplaza la fila C de §1 y el punto 2 de §6; el resto conserva su fecha.
+
+- **C. MFA y ciclo de vida:** implementado en `main` (auditoría Drive §11.4; D7 en #2105, D11 en
+  #2108). Pendiente de operación: enrolar autenticadores, ensayar recuperación y activar
+  `ADMIN_MFA_REQUIRED`.
+- **Restauración:** los objetivos RPO/RTO están documentados; no hay drill observado.
+- Orden de los pasos manuales: [bloque operativo](../ops/SECURITY_OPERATIONS_BLOCK.md).
+
 ## 1. Bloques abiertos
 
 | Bloque | Estado | Qué falta | Quién destraba |
