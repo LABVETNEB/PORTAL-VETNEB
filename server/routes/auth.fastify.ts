@@ -463,7 +463,7 @@ function buildAdminSessionCookie(token: string) {
   return serializeCookie({
     name: ENV.adminCookieName,
     value: token,
-    maxAgeSeconds: ENV.sessionTtlHours * 60 * 60,
+    maxAgeSeconds: ENV.adminSessionTtlHours * 60 * 60,
   });
 }
 
@@ -628,7 +628,7 @@ async function authenticateAdminCandidate(
   const token = deps.generateSessionToken();
   const tokenHash = deps.hashSessionToken(token);
   const expiresAt = new Date(
-    input.currentTime + ENV.sessionTtlHours * 60 * 60 * 1000,
+    input.currentTime + ENV.adminSessionTtlHours * 60 * 60 * 1000,
   );
 
   await deps.createAdminSession({

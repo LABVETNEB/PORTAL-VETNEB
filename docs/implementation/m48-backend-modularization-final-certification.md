@@ -356,15 +356,17 @@ PR-SEC-19i-2 (reactivar vuelve a revocar sesiones, en `server/features/account-d
 
 PR-SEC-19i-2 (review P1: la creación de sesiones bloquea la cuenta con `FOR SHARE`; la lógica vive en `server/lib/clinic-disable-policy.ts`) lleva `server/features` de 169/21.640 a 169/21.642 (Admin MFA 1.019 → 1.021), `server/lib` de 40/6.552 a 40/6.631 y la raíz `server/*.ts` de 10/3.472 a 10/3.454. Total 262/55.718 → 262/55.781.
 
+PR-SEC-19 D7 (sesión admin de 8 h como máximo: constante en `server/lib/session-expiry.ts` y `adminSessionTtlHours` en `server/lib/env.ts`) lleva `server/lib` de 40/6.631 a 40/6.637. Total 262/55.781 → 262/55.787.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 169 | 21.642 |
 | `server/routes` | 40 | 23.625 |
-| `server/lib` | 40 | 6.631 |
+| `server/lib` | 40 | 6.637 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.454 |
 | otros | 0 | 0 |
-| **Total `server`** | **262** | **55.781** |
+| **Total `server`** | **262** | **55.787** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por

@@ -76,7 +76,9 @@ test("las rutas de auth serializan cookies HttpOnly, Path=/, SameSite y Secure c
     assertContains(source, "`SameSite=${ENV.cookieSameSite}`", file);
     assertContains(source, "if (ENV.cookieSecure)", file);
     assertContains(source, 'parts.push("Secure");', file);
-    assertContains(source, "maxAgeSeconds: ENV.sessionTtlHours * 60 * 60", file);
+    assertContains(source, file.endsWith("admin-auth.fastify.ts")
+        ? "maxAgeSeconds: ENV.adminSessionTtlHours * 60 * 60"
+        : "maxAgeSeconds: ENV.sessionTtlHours * 60 * 60", file);
     assertContains(
       source,
       'expires: "Thu, 01 Jan 1970 00:00:00 GMT"',

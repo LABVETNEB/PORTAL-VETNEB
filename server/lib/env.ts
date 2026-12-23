@@ -15,6 +15,7 @@ import {
 } from "./trusted-proxy.ts";
 import {
   ADMIN_SESSION_IDLE_TIMEOUT_DEFAULT_MINUTES,
+  ADMIN_SESSION_MAX_TTL_HOURS,
   ADMIN_SESSION_IDLE_TIMEOUT_MAX_MINUTES,
   ADMIN_SESSION_IDLE_TIMEOUT_MIN_MINUTES,
   SESSION_MAX_TTL_HOURS,
@@ -369,6 +370,10 @@ export const ENV = {
   signedUrlExpiresInSeconds:
     rawEnv.SUPABASE_SIGNED_URL_EXPIRES_IN_SECONDS ?? 60 * 15,
   sessionTtlHours: rawEnv.SESSION_TTL_HOURS ?? 24,
+  adminSessionTtlHours: Math.min(
+    rawEnv.SESSION_TTL_HOURS ?? 24,
+    ADMIN_SESSION_MAX_TTL_HOURS,
+  ),
   particularTokenTtlDays: rawEnv.PARTICULAR_TOKEN_TTL_DAYS,
   adminSessionIdleTimeoutMs:
     (rawEnv.ADMIN_SESSION_IDLE_TIMEOUT_MINUTES ??
