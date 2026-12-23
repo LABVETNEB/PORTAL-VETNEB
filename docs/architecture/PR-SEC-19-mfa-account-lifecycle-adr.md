@@ -5,16 +5,17 @@
 **Accepted** — D1 a D6 están decididas (WebAuthn) y Nico confirmó D7 a D11 el 2026-12-21 con las
 recomendaciones de §15. Aceptar el ADR no autoriza despliegues ni cambios sobre una base real.
 
-**Implementación (actualizado 2026-12-21):** 19b a 19n están escritos y publicados como PR, **ninguno
-desplegado ni aplicado a una base real**. Estado de las decisiones confirmadas:
+**Implementación (actualizado 2026-12-23):** 19b a 19n, D7 y D11 están en `main`. Este ADR no registra
+evidencia atribuible a un deploy; el estado de las bases consultadas está en §11.4 de la
+[auditoría](../audit/SEGURIDAD_DRIVE_REA_VETNEB_2026-11-10.md). Estado de las decisiones confirmadas:
 
 | Decisión | Valor | Dónde |
 | --- | --- | --- |
-| D7 | Sesión admin de 8 h como máximo | **Sin implementar**: rige `SESSION_TTL_HOURS`, común a las tres superficies |
+| D7 | Sesión admin de 8 h como máximo | Implementada (#2105): `min(SESSION_TTL_HOURS, 8)`; clínica y particular sin cambios |
 | D8 | Perfil y buscador públicos ocultos, altas de informes bloqueadas; tokens de particulares y enlaces públicos se mantienen **salvo `security_incident`** | `docs/implementation/PR-SEC-19k-*` y `PR-SEC-19l-*` |
 | D9 | Se puede deshabilitar al último `clinic_owner`, sólo por admin, con aviso | `docs/implementation/PR-SEC-19i-2-*` |
 | D10 | La auditoría bloquea la operación (misma transacción) | `docs/implementation/PR-SEC-19i-2-*` |
-| D11 | Aviso informativo de cambios de factores por el email ya configurado | **Sin implementar** |
+| D11 | Aviso informativo de cambios de factores por el email ya configurado | Implementada (#2108); el break-glass por script no avisa |
 
 Cambiar cualquiera de esos valores es un PR propio. Para operar y desplegar: `docs/ops/ACCOUNT_DISABLE_RUNBOOK.md` y
 `docs/ops/SEC13_ROLLOUT_CHECKLIST.md`.

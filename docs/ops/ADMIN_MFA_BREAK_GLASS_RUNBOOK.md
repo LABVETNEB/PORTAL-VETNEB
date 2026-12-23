@@ -38,6 +38,6 @@ El código impreso es un secreto: se entrega por un canal distinto al de la cont
 
 ## Límites
 
-- No avisa a nadie (D11 sigue abierto): el aviso es la auditoría y el acta.
+- No avisa a nadie: el aviso por email de D11 (#2108) sólo sale desde las rutas HTTP, no desde este script. El aviso es la auditoría y el acta.
 - No hay restricción de rol de DB: usar un rol con permiso sólo sobre estas tablas es una mejora pendiente.
 - Para una cuenta comprometida, además hay que rotar su contraseña por separado.

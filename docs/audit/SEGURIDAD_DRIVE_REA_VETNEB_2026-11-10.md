@@ -207,8 +207,8 @@ archivos del PR fusionado, sin releer el código.
 | Confianza en MIME declarado | SEC-15 | Cerrado: `supabase.ts` rechaza con 400 si `detectDocumentMime` no coincide con el MIME declarado (#2044) | código |
 | `/` y `/health` | SEC-16 | Cerrado: `GET /` responde sólo `success` y `service`; `/health` y `/api/health` sólo `success` y `status` (allowlist, #2027). El detalle (`checks`, `uptimeSeconds`, latencia) vive en `/api/admin/system/health`, que autentica admin. Las sondas públicas siguen revelando si la app está degradada; no es un hallazgo | código |
 | Sesión sin vencimiento / inactividad | SEC-14 / SEC-13 | `expiresAt` nulo ⇒ expirada (`session-expiry.ts`); tope de `SESSION_TTL_HOURS` e inactividad admin (#2000) | código |
-| MFA y estado «deshabilitado» | SEC-13 | **Implementado en `main`** (actualizado el 2026-12-22 contra `3a942390`; detalle en §11.4): segundo factor WebAuthn para admin, step-up en acciones sensibles y deshabilitación de cuentas de admin, usuario de clínica y clínica. **Pendiente de operación:** la obligatoriedad (`ADMIN_MFA_REQUIRED`) no se activó en este trabajo y no hay evidencia runtime del login ni de una ceremonia WebAuthn real; D7 (sesión admin de 8 h como máximo) implementada después (#2105, contrastada el 2026-12-23 contra `81e22805`); D11 (aviso por email de cambios de factores) está decidida pero sin implementar | código + catálogo de la base |
-| Datos de paciente en auditoría y logs (hallazgo del roadmap, no de §8.2) | SEC-08 | **Cerrado sólo para escrituras nuevas:** la metadata del audit de subida de informe ya no incluye `patientName` y el log de fallo de notificación registra sólo el nombre del error (#2025; contrastado el 2026-12-23 contra `81e22805`). **Pendiente:** las filas `report.uploaded` anteriores no se modificaron ([PR-SEC-03](../implementation/PR-SEC-03-report-audit-privacy.md)) y los listados y exportaciones de auditoría devuelven su metadata sin redacción. Sanearlas (R3) o redactarlas en la lectura requiere tarea y autorización propias; no se consultó cuántas hay en ninguna base | código |
+| MFA y estado «deshabilitado» | SEC-13 | **Implementado en `main`** (actualizado el 2026-12-22 contra `3a942390`; detalle en §11.4): segundo factor WebAuthn para admin, step-up en acciones sensibles y deshabilitación de cuentas de admin, usuario de clínica y clínica. **Pendiente de operación:** la obligatoriedad (`ADMIN_MFA_REQUIRED`) no se activó en este trabajo y no hay evidencia runtime del login ni de una ceremonia WebAuthn real; D7 (sesión admin de 8 h como máximo) implementada después (#2105, contrastada el 2026-12-23 contra `81e22805`); D11 (aviso por email de cambios de factores) implementada (#2108), sin evidencia de entrega real | código + catálogo de la base |
+| Datos de paciente en auditoría y logs (hallazgo del roadmap, no de §8.2) | SEC-08 | **Cerrado en escritura y lectura:** la metadata del audit de subida de informe ya no incluye `patientName` y el log de fallo de notificación registra sólo el nombre del error (#2025; contrastado el 2026-12-23 contra `81e22805`). Las lecturas y exportaciones omiten `patientName` (#2107). **Riesgo residual:** las filas `report.uploaded` anteriores no se modificaron ([PR-SEC-03](../implementation/PR-SEC-03-report-audit-privacy.md)); sanearlas es R3 y requiere tarea propia, y no se consultó cuántas hay en ninguna base. `fileName` se conserva y puede contener un nombre | código |
 
 ### 11.1. Pendientes del experimento Drive
 
@@ -277,9 +277,11 @@ D7 a D11 fueron confirmadas el 2026-12-21. D8, D9 y D10 siguen lo que hace el c�
 **Actualización 2026-12-23 (`main@81e22805`).** D7 está implementada en
 [#2105](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2105)
 ([documento](../implementation/PR-SEC-19-d7-admin-session-max.md)); las sesiones emitidas antes del
-despliegue conservan su vencimiento, y no hay evidencia runtime. D11 sigue sin implementar. La sección
-«Estado» del [ADR PR-SEC-19](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md) todavía registra D7
-como pendiente. Operación y
+despliegue conservan su vencimiento, y no hay evidencia runtime. D11 está implementada en
+[#2108](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2108)
+([documento](../implementation/PR-SEC-19-d11-admin-mfa-change-notice.md)), sin evidencia de entrega real.
+La sección «Estado» del [ADR PR-SEC-19](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md) recoge
+ambas. Operación y
 despliegue: [runbook](../ops/ACCOUNT_DISABLE_RUNBOOK.md) y
 [checklist](../ops/SEC13_ROLLOUT_CHECKLIST.md).
 

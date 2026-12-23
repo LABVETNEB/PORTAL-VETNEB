@@ -71,6 +71,6 @@ select id, disabled_at, disabled_reason_code from clinics       where disabled_a
 
 ## Límites
 
-- Sin aviso por email al titular (D11 abierto): el aviso es la auditoría y el acta.
+- Sin aviso por email al titular: D11 (#2108) cubre cambios de factores MFA, no la deshabilitación. El aviso es la auditoría y el acta.
 - Las filas de las tablas no muestran el estado; se ve al abrir el detalle.
 - SQL ejercido sólo por el spec `account-disable-postgres.test.ts` en CI; sin ensayo en un entorno remoto.
