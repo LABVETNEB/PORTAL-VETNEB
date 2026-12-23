@@ -123,6 +123,13 @@ test("ensureStorageBucketExists crea bucket cuando no existe", async () => {
   assert.equal(capturedCreateBucketName, "reports");
   assert.deepEqual(capturedCreateBucketOptions, {
     public: false,
+    fileSizeLimit: 20 * 1024 * 1024,
+    allowedMimeTypes: [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ],
   });
 });
 

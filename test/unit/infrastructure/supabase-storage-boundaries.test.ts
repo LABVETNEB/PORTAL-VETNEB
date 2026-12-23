@@ -19,7 +19,7 @@ function extractExportedFunction(functionName: string): string {
 test("storage boundaries mantienen bucket privado y no exponen public URLs", () => {
   assert.match(
     source,
-    /createBucket\(ENV\.supabaseStorageBucket,\s*\{\s*public:\s*false,\s*\}\)/s,
+    /createBucket\(ENV\.supabaseStorageBucket,\s*\{\s*public:\s*false,[^}]*fileSizeLimit:[^}]*allowedMimeTypes:[^}]*\}\)/s,
   );
   assert.equal(source.includes("public: true"), false);
   assert.equal(source.includes("getPublicUrl"), false);
