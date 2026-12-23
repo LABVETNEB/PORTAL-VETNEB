@@ -13,6 +13,7 @@ import {
   getAllowedOrigins,
   getRequestOrigin,
 } from "../lib/cors-headers.ts";
+import type { AdminMfaChange } from "../lib/email.ts";
 import { ENV } from "../lib/env.ts";
 import {
   authenticateFastifyAdmin,
@@ -27,7 +28,7 @@ import {
   LOGIN_RATE_LIMIT_UNAVAILABLE_RETRY_SECONDS,
   LOGIN_RATE_LIMIT_WINDOW_MS,
 } from "../lib/login-rate-limit.ts";
-import { logError, serializeError } from "../lib/logger.ts";
+import { logError, logWarn, serializeError } from "../lib/logger.ts";
 import {
   consumeRateLimitAttempt,
   createMemoryRateLimitStore,
@@ -37,7 +38,12 @@ import {
 
 const RECENT_MFA_MS = 10 * 60 * 1000;
 
-type AdminRecord = { id: number; username: string; passwordHash: string };
+type AdminRecord = {
+  id: number;
+  username: string;
+  passwordHash: string;
+  email?: string | null;
+};
 
 type SessionRecord = {
   id?: number;
@@ -83,6 +89,11 @@ export type AdminMfaNativeRoutesDeps = {
     createdAt: Date;
   }) => Promise<unknown>;
   rateLimitStore: RateLimitStore;
+  sendFactorChangeEmail: (input: {
+    to: string | null | undefined;
+    change: AdminMfaChange;
+    occurredAt: Date;
+  }) => Promise<unknown>;
 };
 
 export type AdminMfaNativeRoutesOptions = Partial<AdminMfaNativeRoutesDeps> & {
@@ -98,7 +109,10 @@ async function loadDefaultDeps(): Promise<AdminMfaNativeRoutesDeps> {
     "../features/admin-mfa/infrastructure/admin-mfa-repository.ts"
   );
 
+  const email = await import("../lib/email.ts");
+
   return {
+    sendFactorChangeEmail: email.sendAdminMfaChangeEmail,
     adminMfa: feature.createDefaultAdminMfaService(),
     createAdminSession: repository.createAdminSessionForActiveCredential,
     markAdminSessionMfaVerified: db.markAdminSessionMfaVerified,
@@ -155,6 +169,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
   const deps = {
     rateLimitStore: createMemoryRateLimitStore(),
     recordLoginFailedAttempt: async () => undefined,
+    sendFactorChangeEmail: async () => undefined,
     ...defaults,
     ...options,
   } as AdminMfaNativeRoutesDeps;
@@ -261,6 +276,29 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
         actor: { type: "admin_user", adminUserId },
       } as never,
     );
+  }
+
+  // Informativo: ni espera al transporte ni puede hacer fallar el cambio.
+  function notifyFactorChange(
+    request: FastifyRequest,
+    adminUserId: number,
+    change: AdminMfaChange,
+  ) {
+    const occurredAt = new Date(now());
+
+    void (async () => {
+      const admin = await deps.getAdminUserById(adminUserId);
+      await deps.sendFactorChangeEmail({
+        to: admin?.email,
+        change,
+        occurredAt,
+      });
+    })().catch((error) => {
+      logWarn("ADMIN_MFA_CHANGE_NOTICE_FAILED", {
+        requestId: request.id,
+        errorName: serializeError(error).name,
+      });
+    });
   }
 
   async function authenticate(request: FastifyRequest, reply: FastifyReply) {
@@ -534,6 +572,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
     await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_ENROLLED, auth.admin.id, {
       credentialRowId: registered.credentialRowId,
     });
+    notifyFactorChange(request, auth.admin.id, "enrolled");
     reply.header("set-cookie", buildAdminMfaCookie("", 0));
 
     // Con el segundo autenticador se entregan, una sola vez, los códigos.
@@ -584,6 +623,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       await writeAudit(request, AUDIT_EVENTS.ADMIN_MFA_REVOKED, auth.admin.id, {
         credentialRowId,
       });
+      notifyFactorChange(request, auth.admin.id, "revoked");
 
       return reply.code(200).send({ success: true });
     },
@@ -700,6 +740,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       AUDIT_EVENTS.ADMIN_MFA_RECOVERY_REGENERATED,
       auth.admin.id,
     );
+    notifyFactorChange(request, auth.admin.id, "recovery_codes_regenerated");
 
     return reply.code(200).send({ success: true, recoveryCodes });
   });
@@ -785,6 +826,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
       challenge.adminUserId,
       { viaRecovery: true },
     );
+    notifyFactorChange(request, challenge.adminUserId, "recovery_completed");
     reply.header("set-cookie", buildAdminMfaCookie("", 0));
 
     // Sin sesión: las anteriores se revocaron, hay que iniciar de nuevo.

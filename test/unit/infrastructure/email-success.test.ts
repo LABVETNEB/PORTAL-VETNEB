@@ -9,6 +9,7 @@ process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/post
 process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
 
 const {
+  sendAdminMfaChangeEmail,
   sendParticularTokenEmail,
   sendSpecialStainRequiredEmail,
 } = await import("../../../server/lib/email.ts");
@@ -192,4 +193,39 @@ test("sendSpecialStainRequiredEmail envia correo con payload esperado cuando SMT
   // VET-03: ninguna dirección de email real llega al log.
   assert.equal(JSON.stringify(infoCalls).includes("test@example.com"), false);
   assert.equal(JSON.stringify(infoCalls).includes("other@example.com"), false);
+});
+
+test("sendAdminMfaChangeEmail avisa al admin y omite cuentas sin email", async () => {
+  const sendMailCalls: Array<Record<string, unknown>> = [];
+  const dependencies = createEmailDependencies({
+    config: {
+      smtp: {
+        enabled: true,
+        host: "smtp-mfa.example.com",
+        port: 587,
+        secure: false,
+        user: "smtp-user",
+        pass: "smtp-pass",
+        from: "noreply@vetneb.com",
+      },
+    },
+    createSmtpTransport: () => ({
+      sendMail: async (payload) => {
+        sendMailCalls.push(payload);
+        return { messageId: "mfa-1" };
+      },
+    }),
+  });
+  const occurredAt = new Date("2026-12-23T12:00:00.000Z");
+
+  assert.deepEqual(
+    await sendAdminMfaChangeEmail({ to: null, change: "revoked", occurredAt }, dependencies),
+    { sent: false, reason: "no_recipients" },
+  );
+  assert.deepEqual(
+    await sendAdminMfaChangeEmail({ to: "Admin@Example.test", change: "revoked", occurredAt }, dependencies),
+    { sent: true, messageId: "mfa-1" },
+  );
+  assert.deepEqual(sendMailCalls.map((call) => call.to), ["admin@example.test"]);
+  assert.match(String(sendMailCalls[0].text), /Se revocó un autenticador/);
 });

@@ -943,6 +943,62 @@ export async function sendContactMessageEmail(
   };
 }
 
+const ADMIN_MFA_CHANGE_LABELS = {
+  enrolled: "Se registró un autenticador.",
+  revoked: "Se revocó un autenticador.",
+  recovery_completed:
+    "Se recuperó el acceso con un código y se registró un autenticador nuevo.",
+  recovery_codes_regenerated: "Se generaron códigos de recuperación nuevos.",
+} as const;
+
+export type AdminMfaChange = keyof typeof ADMIN_MFA_CHANGE_LABELS;
+
+export async function sendAdminMfaChangeEmail(
+  input: {
+    to: string | null | undefined;
+    change: AdminMfaChange;
+    occurredAt: Date;
+  },
+  dependencies: EmailDependencies = defaultEmailDependencies,
+): Promise<
+  | { sent: false; reason: "no_recipients" | "smtp_disabled" }
+  | { sent: true; messageId: string }
+> {
+  const recipients = normalizeRecipients([input.to]);
+
+  if (recipients.length === 0) {
+    console.info("[EMAIL] admin_mfa_change skipped: no recipients");
+
+    return { sent: false, reason: "no_recipients" as const };
+  }
+
+  const delivery = await sendConfiguredEmailMessage({
+    to: recipients,
+    subject: "[VETNEB] Cambio en la verificación en dos pasos",
+    text: [
+      "Hubo un cambio en los factores de tu cuenta de administrador.",
+      "",
+      ADMIN_MFA_CHANGE_LABELS[input.change],
+      `Fecha: ${formatDateTime(input.occurredAt)}`,
+      "",
+      "Si no fuiste vos, avisá al responsable de seguridad de inmediato.",
+    ].join("\n"),
+  }, dependencies);
+
+  if (!delivery) {
+    console.info("[EMAIL] admin_mfa_change skipped: smtp disabled");
+
+    return { sent: false, reason: "smtp_disabled" as const };
+  }
+
+  console.info("[EMAIL] admin_mfa_change sent", {
+    messageId: delivery.messageId,
+    transport: delivery.transport,
+  });
+
+  return { sent: true, messageId: delivery.messageId };
+}
+
 export async function sendParticularTokenEmail(
   input: {
     to: string;

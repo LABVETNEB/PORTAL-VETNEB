@@ -709,10 +709,14 @@ test("la recuperación por HTTP no entrega sesión y exige el desafío de login"
   const codes = await context.service.issueInitialRecoveryCodes(ADMIN.id, now);
   assert.ok(codes);
   const sessions: Array<Record<string, unknown>> = [];
+  const changes: string[] = [];
   const app = Fastify();
   await app.register(adminMfaNativeRoutes, {
     prefix: "/api/admin/auth/mfa",
     ...loginDeps(sessions),
+    sendFactorChangeEmail: async ({ change }: { change: string }) => {
+      changes.push(change);
+    },
     adminMfa: context.service,
     now: () => now,
   } as never);
@@ -755,6 +759,7 @@ test("la recuperación por HTTP no entrega sesión y exige el desafío de login"
     /admin_session_id/,
   );
   assert.deepEqual(sessions, []);
+  assert.deepEqual(changes, ["recovery_completed"]);
   await app.close();
 });
 
@@ -871,5 +876,47 @@ test("no emite sesión si la credencial se revocó tras verificar el segundo fac
     String(verified.headers["set-cookie"] ?? ""),
     /admin_session_id=/,
   );
+  await app.close();
+});
+
+test("revocar y regenerar avisan por email sin que un fallo de envío corte la operación", async () => {
+  const now = Date.now();
+  const context = await enrolled(now);
+  const { registered } = await addSecondCredential(context, now);
+  const { ENV } = await import("../../../../server/lib/env.ts");
+  const notices: Array<{ to: unknown; change: string }> = [];
+  const app = Fastify();
+  const fresh = { id: 5, adminUserId: ADMIN.id, expiresAt: new Date(now + 60_000), lastAccess: new Date(now), mfaVerifiedAt: new Date(now) };
+
+  await app.register(adminMfaNativeRoutes, {
+    prefix: "/api/admin/auth/mfa",
+    ...loginDeps([]),
+    getAdminUserById: async () => ({ ...ADMIN, email: "admin@example.test" }),
+    getAdminSessionByToken: async () => fresh,
+    updateAdminSessionLastAccess: async () => {},
+    sendFactorChangeEmail: async ({ to, change }: { to: unknown; change: string }) => {
+      notices.push({ to, change });
+      throw new Error("transporte caído");
+    },
+    adminMfa: context.service,
+    now: () => now,
+  } as never);
+
+  for (const path of [`/credentials/${registered.credentialRowId}/revoke`, "/recovery-codes"]) {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/admin/auth/mfa${path}`,
+      headers: { origin: ORIGIN, cookie: `${ENV.adminCookieName}=tok` },
+      payload: {},
+    });
+
+    assert.equal(response.statusCode, 200, `${path} ${response.body}`);
+  }
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(notices, [
+    { to: "admin@example.test", change: "revoked" },
+    { to: "admin@example.test", change: "recovery_codes_regenerated" },
+  ]);
   await app.close();
 });
