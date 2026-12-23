@@ -84,6 +84,21 @@ test("normalizeAuditListMetadata rechaza roots invalidas y conserva objetos dire
   assert.deepEqual(normalizeAuditListMetadata(directObject), directObject);
 });
 
+test("serializeAuditLogListItem y el CSV omiten patientName de filas historicas", () => {
+  const metadata = { fileName: "informe.pdf", patientName: "Paciente Sintetico" };
+
+  for (const stored of [metadata, JSON.stringify(metadata)]) {
+    const item = serializeAuditLogListItem({
+      id: 1,
+      event: "report.uploaded",
+      metadata: stored,
+    });
+
+    assert.deepEqual(item.metadata, { fileName: "informe.pdf" });
+    assert.doesNotMatch(buildAdminAuditCsv([item]), /patientName|Paciente Sintetico/);
+  }
+});
+
 test("serializeAuditLogListItem convierte campos numericos y limpia metadata o strings invalidos", () => {
   const createdAt = new Date("2026-04-22T12:34:56.789Z");
 
