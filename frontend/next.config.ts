@@ -34,6 +34,7 @@ export function buildSecurityHeaders(
       : options.siteUrl;
   const reportingConfig = buildCspReportingEndpointConfig(siteUrl);
   const contentSecurityPolicyReportOnly = buildReportOnlyCsp({
+    allowEval: !isProduction,
     reportUri: CSP_REPORT_URI_PATH,
     reportTo: reportingConfig?.reportToGroup,
   });
