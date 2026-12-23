@@ -108,6 +108,9 @@ export async function ensureStorageBucketExists(
   const { data: createdBucket, error: createBucketError } =
     await storage.createBucket(ENV.supabaseStorageBucket, {
       public: false,
+      // SEC-18: segunda barrera de Storage; no se aplica a un bucket ya creado.
+      fileSizeLimit: ENV.maxUploadFileSizeMb * 1024 * 1024,
+      allowedMimeTypes: [...ALLOWED_MIME_TYPES],
     });
 
   if (createBucketError) {
