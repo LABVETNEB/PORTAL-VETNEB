@@ -1415,7 +1415,7 @@ function handlePopulatedRequest(request, response, url) {
         filteredUsers.slice(offset, offset + limit),
         LONG_TEXT_USER_ROLE,
         (user) => user.userType === "clinic",
-      ),
+      ).map((user) => ({ ...user, disabledAt: null, disabledReasonCode: null })),
       total,
       limit,
       offset,
