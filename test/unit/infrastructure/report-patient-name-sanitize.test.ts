@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  runSanitize,
+  type SanitizeDeps,
+} from "../../../scripts/security/sanitize-report-audit-patient-name.ts";
+
+const URL_ENV = { AUDIT_SANITIZE_DATABASE_URL: "postgres://unused" };
+
+function harness(argv: string[], env: Record<string, string> = URL_ENV, stale = false) {
+  let rows = 3;
+  const calls: string[] = [];
+  const lines: string[] = [];
+  const deps: SanitizeDeps = {
+    argv,
+    env,
+    transact: async (_url, run) =>
+      run({
+        countAffected: async () => rows,
+        removePatientName: async () => {
+          calls.push("remove");
+          const updated = rows;
+          rows = stale ? 1 : 0;
+          return updated;
+        },
+      }),
+    log: (line) => lines.push(line),
+  };
+
+  return { deps, calls, lines };
+}
+
+test("sin --execute sólo cuenta y no modifica", async () => {
+  const { deps, calls, lines } = harness(["--environment", "staging"]);
+
+  assert.equal(await runSanitize(deps), 0);
+  assert.deepEqual(calls, []);
+  assert.match(lines.join("\n"), /DRY-RUN en staging: filas=3/);
+});
+
+test("--execute exige la confirmación exacta del entorno", async () => {
+  const { deps, calls } = harness(["--environment", "staging", "--execute", "--confirm", "patient-name@prod"]);
+
+  assert.equal(await runSanitize(deps), 2);
+  assert.deepEqual(calls, []);
+});
+
+test("--execute confirmado quita patientName", async () => {
+  const { deps, calls, lines } = harness(["--environment", "staging", "--execute", "--confirm", "patient-name@staging"]);
+
+  assert.equal(await runSanitize(deps), 0);
+  assert.deepEqual(calls, ["remove"]);
+  assert.match(lines.join("\n"), /APLICADO en staging: filas=3/);
+});
+
+test("si quedan filas afectadas la transacción falla", async () => {
+  const { deps } = harness(["--environment", "staging", "--execute", "--confirm", "patient-name@staging"], URL_ENV, true);
+
+  const failure = await runSanitize(deps).then(
+    () => "resolvió",
+    (error: Error) => error.message,
+  );
+
+  assert.match(failure, /transacción revertida/);
+});
+
+test("sin variable de conexión propia o con argumentos desconocidos no conecta", async () => {
+  const withoutUrl = harness(["--environment", "staging"], { DATABASE_URL: "postgres://otra" });
+  const unknownFlag = harness(["--environment", "staging", "--force", "x"]);
+
+  assert.equal(await runSanitize(withoutUrl.deps), 2);
+  assert.equal(await runSanitize(unknownFlag.deps), 2);
+});
