@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { ENV } from "./env.ts";
+import { logInfo } from "./logger.ts";
 
 export type VetnebSmtpTransportOptions =
   Parameters<typeof nodemailer.createTransport>[0] & {
@@ -941,6 +942,66 @@ export async function sendContactMessageEmail(
     sent: true,
     messageId: delivery.messageId,
   };
+}
+
+const ADMIN_MFA_CHANGE_LABELS = {
+  enrolled: "Se registró un autenticador.",
+  revoked: "Se revocó un autenticador.",
+  recovery_completed:
+    "Se recuperó el acceso con un código y se registró un autenticador nuevo.",
+  recovery_codes_regenerated: "Se generaron códigos de recuperación nuevos.",
+} as const;
+
+export type AdminMfaChange = keyof typeof ADMIN_MFA_CHANGE_LABELS;
+
+export async function sendAdminMfaChangeEmail(
+  input: {
+    to: string | null | undefined;
+    change: AdminMfaChange;
+    occurredAt: Date;
+    requestId?: string;
+  },
+  dependencies: EmailDependencies = defaultEmailDependencies,
+): Promise<
+  | { sent: false; reason: "no_recipients" | "smtp_disabled" }
+  | { sent: true; messageId: string }
+> {
+  const recipients = normalizeRecipients([input.to]);
+  const logOutcome = (outcome: string) =>
+    logInfo("ADMIN_MFA_CHANGE_NOTICE", {
+      requestId: input.requestId,
+      change: input.change,
+      outcome,
+    });
+
+  if (recipients.length === 0) {
+    logOutcome("no_recipients");
+
+    return { sent: false, reason: "no_recipients" as const };
+  }
+
+  const delivery = await sendConfiguredEmailMessage({
+    to: recipients,
+    subject: "[VETNEB] Cambio en la verificación en dos pasos",
+    text: [
+      "Hubo un cambio en los factores de tu cuenta de administrador.",
+      "",
+      ADMIN_MFA_CHANGE_LABELS[input.change],
+      `Fecha: ${formatDateTime(input.occurredAt)}`,
+      "",
+      "Si no fuiste vos, avisá al responsable de seguridad de inmediato.",
+    ].join("\n"),
+  }, dependencies);
+
+  if (!delivery) {
+    logOutcome("smtp_disabled");
+
+    return { sent: false, reason: "smtp_disabled" as const };
+  }
+
+  logOutcome("sent");
+
+  return { sent: true, messageId: delivery.messageId };
 }
 
 export async function sendParticularTokenEmail(

@@ -360,15 +360,17 @@ PR-SEC-19 D7 (sesión admin de 8 h como máximo: constante en `server/lib/sessio
 
 SEC-08 (redacción de `patientName` al leer auditoría en `server/lib/audit-log.ts`) lleva `server/lib` de 40/6.637 a 40/6.649. Total 262/55.787 → 262/55.799.
 
+PR-SEC-19 D11 (aviso por email de cambios de factores MFA: `server/lib/email.ts` y `server/routes/admin-mfa.fastify.ts`) lleva `server/lib` de 40/6.649 a 40/6.710 y `server/routes` de 40/23.625 a 40/23.669. Total 262/55.799 → 262/55.904.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 169 | 21.642 |
-| `server/routes` | 40 | 23.625 |
-| `server/lib` | 40 | 6.649 |
+| `server/routes` | 40 | 23.669 |
+| `server/lib` | 40 | 6.710 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.454 |
 | otros | 0 | 0 |
-| **Total `server`** | **262** | **55.799** |
+| **Total `server`** | **262** | **55.904** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
