@@ -29,8 +29,8 @@ Sin migración, variables nuevas ni cambios de dependencias.
 
 ## Riesgo residual
 
-Un admin sin email, o un despliegue sin transporte configurado, no recibe aviso (queda un log
-`admin_mfa_change skipped`). El envío es best-effort: puede perderse si el proceso termina antes. No hay
+Un admin sin email, o un despliegue sin transporte configurado, no recibe aviso (queda un log estructurado
+`ADMIN_MFA_CHANGE_NOTICE` con el `requestId` y el resultado). El envío es best-effort: puede perderse si el proceso termina antes. No hay
 evidencia runtime de entrega en staging ni producción.
 
 ## Rollback

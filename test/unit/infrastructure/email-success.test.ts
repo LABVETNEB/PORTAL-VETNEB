@@ -217,15 +217,29 @@ test("sendAdminMfaChangeEmail avisa al admin y omite cuentas sin email", async (
     }),
   });
   const occurredAt = new Date("2026-12-23T12:00:00.000Z");
+  const logged: string[] = [];
+  const originalLog = console.log;
+  console.log = (line: string) => {
+    logged.push(line);
+  };
+  test.after(() => {
+    console.log = originalLog;
+  });
 
   assert.deepEqual(
     await sendAdminMfaChangeEmail({ to: null, change: "revoked", occurredAt }, dependencies),
     { sent: false, reason: "no_recipients" },
   );
   assert.deepEqual(
-    await sendAdminMfaChangeEmail({ to: "Admin@Example.test", change: "revoked", occurredAt }, dependencies),
+    await sendAdminMfaChangeEmail({ to: "Admin@Example.test", change: "revoked", occurredAt, requestId: "00000000-0000-4000-8000-000000000001" }, dependencies),
     { sent: true, messageId: "mfa-1" },
   );
   assert.deepEqual(sendMailCalls.map((call) => call.to), ["admin@example.test"]);
   assert.match(String(sendMailCalls[0].text), /Se revocó un autenticador/);
+  const sent = JSON.parse(logged.at(-1) ?? "{}");
+  assert.deepEqual(
+    [sent.event, sent.requestId, sent.context.outcome],
+    ["ADMIN_MFA_CHANGE_NOTICE", "00000000-0000-4000-8000-000000000001", "sent"],
+  );
+  assert.doesNotMatch(logged.join(), /example\.test/i);
 });

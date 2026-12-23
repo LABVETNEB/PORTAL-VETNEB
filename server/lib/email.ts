@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { ENV } from "./env.ts";
+import { logInfo } from "./logger.ts";
 
 export type VetnebSmtpTransportOptions =
   Parameters<typeof nodemailer.createTransport>[0] & {
@@ -958,6 +959,7 @@ export async function sendAdminMfaChangeEmail(
     to: string | null | undefined;
     change: AdminMfaChange;
     occurredAt: Date;
+    requestId?: string;
   },
   dependencies: EmailDependencies = defaultEmailDependencies,
 ): Promise<
@@ -965,9 +967,15 @@ export async function sendAdminMfaChangeEmail(
   | { sent: true; messageId: string }
 > {
   const recipients = normalizeRecipients([input.to]);
+  const logOutcome = (outcome: string) =>
+    logInfo("ADMIN_MFA_CHANGE_NOTICE", {
+      requestId: input.requestId,
+      change: input.change,
+      outcome,
+    });
 
   if (recipients.length === 0) {
-    console.info("[EMAIL] admin_mfa_change skipped: no recipients");
+    logOutcome("no_recipients");
 
     return { sent: false, reason: "no_recipients" as const };
   }
@@ -986,15 +994,12 @@ export async function sendAdminMfaChangeEmail(
   }, dependencies);
 
   if (!delivery) {
-    console.info("[EMAIL] admin_mfa_change skipped: smtp disabled");
+    logOutcome("smtp_disabled");
 
     return { sent: false, reason: "smtp_disabled" as const };
   }
 
-  console.info("[EMAIL] admin_mfa_change sent", {
-    messageId: delivery.messageId,
-    transport: delivery.transport,
-  });
+  logOutcome("sent");
 
   return { sent: true, messageId: delivery.messageId };
 }

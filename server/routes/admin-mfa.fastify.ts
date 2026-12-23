@@ -93,6 +93,7 @@ export type AdminMfaNativeRoutesDeps = {
     to: string | null | undefined;
     change: AdminMfaChange;
     occurredAt: Date;
+    requestId: string;
   }) => Promise<unknown>;
 };
 
@@ -292,6 +293,7 @@ export const adminMfaNativeRoutes: FastifyPluginAsync<
         to: admin?.email,
         change,
         occurredAt,
+        requestId: request.id,
       });
     })().catch((error) => {
       logWarn("ADMIN_MFA_CHANGE_NOTICE_FAILED", {

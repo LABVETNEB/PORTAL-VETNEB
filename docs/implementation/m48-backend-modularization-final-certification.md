@@ -358,17 +358,17 @@ PR-SEC-19i-2 (review P1: la creación de sesiones bloquea la cuenta con `FOR SHA
 
 PR-SEC-19 D7 (sesión admin de 8 h como máximo: constante en `server/lib/session-expiry.ts` y `adminSessionTtlHours` en `server/lib/env.ts`) lleva `server/lib` de 40/6.631 a 40/6.637. Total 262/55.781 → 262/55.787.
 
-PR-SEC-19 D11 (aviso por email de cambios de factores MFA: `server/lib/email.ts` y `server/routes/admin-mfa.fastify.ts`) lleva `server/lib` de 40/6.637 a 40/6.693 y `server/routes` de 40/23.625 a 40/23.667. Total 262/55.787 → 262/55.885.
+PR-SEC-19 D11 (aviso por email de cambios de factores MFA: `server/lib/email.ts` y `server/routes/admin-mfa.fastify.ts`) lleva `server/lib` de 40/6.637 a 40/6.698 y `server/routes` de 40/23.625 a 40/23.669. Total 262/55.787 → 262/55.892.
 
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 169 | 21.642 |
-| `server/routes` | 40 | 23.667 |
-| `server/lib` | 40 | 6.693 |
+| `server/routes` | 40 | 23.669 |
+| `server/lib` | 40 | 6.698 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.454 |
 | otros | 0 | 0 |
-| **Total `server`** | **262** | **55.885** |
+| **Total `server`** | **262** | **55.892** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
