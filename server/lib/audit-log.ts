@@ -296,6 +296,18 @@ export function normalizeAuditListMetadata(
   return null;
 }
 
+// Rows written before SEC-08 still store patient data; it is never read back.
+function redactAuditListMetadata(
+  metadata: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (!metadata) {
+    return null;
+  }
+
+  const { patientName: _patientName, ...safeMetadata } = metadata;
+  return safeMetadata;
+}
+
 export function serializeAuditLogListItem(
   row: Record<string, unknown>,
 ): AuditLogListItem {
@@ -319,7 +331,7 @@ export function serializeAuditLogListItem(
     requestPath: toNullableString(row.request_path),
     ipAddress: toNullableString(row.ip_address),
     userAgent: toNullableString(row.user_agent),
-    metadata: normalizeAuditListMetadata(row.metadata),
+    metadata: redactAuditListMetadata(normalizeAuditListMetadata(row.metadata)),
     createdAt:
       row.created_at instanceof Date || typeof row.created_at === "string"
         ? row.created_at
