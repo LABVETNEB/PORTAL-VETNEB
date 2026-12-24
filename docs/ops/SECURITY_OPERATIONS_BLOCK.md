@@ -38,15 +38,26 @@ Parar si: un admin no puede entrar. No seguir al bloque E.
 
 - [ ] Completar los criterios de entrada de la §8 de los objetivos RPO/RTO; incluyen datos sintéticos
       y un backup dentro del RPO de 24 h. La exportación del 2026-06-08 no sirve para eso.
-- [ ] Restaurar y medir desde la autorización hasta que todas las validaciones estén PASSED
-      (DB: RTO 8 h).
+- [ ] Medir cada clase desde la autorización hasta que sus validaciones estén PASSED, y registrar RPO
+      (antigüedad del backup) y RTO por separado:
+
+| Clase | RPO | RTO | Validación mínima |
+|---|---:|---:|---|
+| PostgreSQL | 24 h | 8 h | schema, conectividad, auth, lecturas propias y mutaciones controladas |
+| Storage `reports` | 24 h | 12 h | objetos de prueba presentes, bucket privado, descarga propia, sin acceso cross-tenant |
+| Audit log | 24 h | 12 h | eventos de prueba presentes, orden y actor preservados, sin disclosure |
+
 - [ ] Validar schema, conectividad, smoke público, ruta privada bloqueada sin cookie y aislamiento entre
       dos clínicas sintéticas.
 - [ ] Restaurar y validar Storage por separado: el dump de la base no incluye los objetos.
 
 ## E. Activar MFA obligatorio
 
-Sólo con B y C completos.
+Sólo con B y C completos, y con el paso 9 del [checklist SEC-13](SEC13_ROLLOUT_CHECKLIST.md) en
+PASSED sobre el commit a desplegar (no es R3; puede pedirse a un agente):
+
+- [ ] Verificar en navegador: login con segundo factor, step-up, deshabilitar y reactivar.
+- [ ] Correr las cohortes `visual-contract`, `admin-mobile` y `extended`.
 
 - [ ] Definir `ADMIN_MFA_REQUIRED=true` y redesplegar.
 - [ ] Cada admin: entrar de nuevo.
