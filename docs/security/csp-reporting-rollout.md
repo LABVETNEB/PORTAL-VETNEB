@@ -18,7 +18,8 @@ the conditions required before any future promotion to enforcement.
 | `report-to` | only when `NEXT_PUBLIC_SITE_URL` resolves to a trusted canonical HTTPS origin |
 | `Reporting-Endpoints` | only when `NEXT_PUBLIC_SITE_URL` resolves to a trusted canonical HTTPS origin |
 | HSTS preload | **absent — intentional** |
-| Nonce runtime global | **absent — intentional** |
+| Nonce por solicitud | en `script-src` de cada documento, desde `frontend/src/proxy.ts` (PR-SEC-15b) |
+| `'unsafe-eval'` | sólo en desarrollo |
 
 Production telemetry (PR-SEC-15a): the sink emits one aggregate single-line JSON event per violation via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`), including every `csp-violation` entry of a Reporting API batch, up to 32 per request; any excess is counted in a single `csp-report-batch-truncated` event (`dropped`). A request body over 16 KB is still rejected with 413 and logs nothing. It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
 

@@ -27,10 +27,18 @@ import {
   applyClientIpHeaders,
   buildSignedClientIpHeaders,
 } from "./lib/security/client-ip-signing";
+import { generateNonce } from "./lib/security/csp-nonce";
+import {
+  buildCspReportingEndpointConfig,
+  buildReportOnlyCsp,
+  CSP_REPORT_URI_PATH,
+} from "./lib/security/csp-policy";
 
 const LOGIN_PATH = "/login";
 const ADMIN_DASHBOARD_PATH_PREFIX = "/dashboard/admin";
 const API_PATH_PREFIX = "/api/";
+const DASHBOARD_PATH_PREFIX = "/dashboard";
+const CSP_HEADER = "Content-Security-Policy-Report-Only";
 
 // SEC-10: en /api/* el proxy NO decide acceso. Sólo elimina cualquier identidad
 // de cliente enviada por el navegador y, si la cadena de reenvío valida, firma la
@@ -51,6 +59,31 @@ function forwardApiRequestWithSignedClientIp(request: NextRequest) {
   });
 }
 
+// Next reads the nonce from the request header and stamps its own scripts; the
+// response header is the one the browser evaluates.
+function forwardDocumentWithNonce(request: NextRequest) {
+  const policy = buildReportOnlyCsp({
+    nonce: generateNonce(),
+    allowEval: process.env.NODE_ENV !== "production",
+    reportUri: CSP_REPORT_URI_PATH,
+    reportTo: buildCspReportingEndpointConfig(process.env.NEXT_PUBLIC_SITE_URL)
+      ?.reportToGroup,
+  });
+  const headers = new Headers(request.headers);
+  headers.set(CSP_HEADER, policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set(CSP_HEADER, policy);
+
+  return response;
+}
+
+function isDashboardPath(pathname: string): boolean {
+  return (
+    pathname === DASHBOARD_PATH_PREFIX ||
+    pathname.startsWith(`${DASHBOARD_PATH_PREFIX}/`)
+  );
+}
+
 function isAdminDashboardPath(pathname: string): boolean {
   return (
     pathname === ADMIN_DASHBOARD_PATH_PREFIX ||
@@ -69,13 +102,16 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith(API_PATH_PREFIX)) {
     return forwardApiRequestWithSignedClientIp(request);
   }
+  if (!isDashboardPath(pathname)) {
+    return forwardDocumentWithNonce(request);
+  }
   const requiredCookieName = getRequiredSessionCookieName(pathname);
   const hasRequiredSession = Boolean(
     request.cookies.get(requiredCookieName)?.value,
   );
 
   if (hasRequiredSession) {
-    return NextResponse.next();
+    return forwardDocumentWithNonce(request);
   }
 
   const loginUrl = request.nextUrl.clone();
@@ -88,5 +124,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/:path*"],
+  // Documents only besides the two session and API areas: build assets and any
+  // path with a file extension keep the static headers of next.config.ts.
+  matcher: ["/dashboard/:path*", "/api/:path*", "/((?!api/|_next/|.*\\.).*)"],
 };
