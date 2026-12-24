@@ -340,3 +340,23 @@ repeticiones locales y la causa no se determinó: queda como posible intermitenc
 La corrida completa incluye las cohortes del paso 9 del
 [checklist SEC-13](../ops/SEC13_ROLLOUT_CHECKLIST.md), pero no reemplaza su verificación en navegador
 contra un backend real.
+
+### 11.7. MFA contra backend real en entorno local (2026-12-24, `main@f97b9efc`)
+
+Recorrido temporal (no versionado) con frontend en `next dev`, backend y PostgreSQL 17 locales
+migrados desde cero, datos sintéticos, Storage simulado y autenticadores virtuales WebAuthn de
+Chromium. Servidor y ceremonias fueron reales; el autenticador y el dominio, no. No es evidencia de
+staging ni de producción.
+
+| Control | Estado |
+|---|---|
+| Alta de dos autenticadores; el segundo exige step-up y entrega los códigos | PASSED |
+| Contraseña sola no abre sesión admin; login con segundo factor sí | PASSED |
+| Cuenta admin y de clínica: step-up cancelado no deshabilita | PASSED |
+| Cuenta admin y de clínica: deshabilitar cierra la sesión y bloquea el login | PASSED |
+| Cuenta admin y de clínica: reactivar no revive la sesión y permite login nuevo | PASSED |
+| Recuperación con código revoca los autenticadores anteriores; el código no se reutiliza | PASSED |
+| Break-glass y `ADMIN_MFA_REQUIRED=true` | NOT_RUN |
+
+El vencimiento del step-up se forzó editando la marca de la sesión en la base de prueba. La fila de
+§11.4 sobre autenticador real y break-glass sigue en NOT_RUN.
