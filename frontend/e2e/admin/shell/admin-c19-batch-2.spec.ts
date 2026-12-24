@@ -116,7 +116,9 @@ test("C19 Usuarios composes the C01 table and C13 detail with the same role filt
   for (const item of ["username", "clinic", "user-type", "role", "created", "updated"]) {
     await expect(dialog.locator(`[data-details-metadata-item="${item}"]`)).toHaveCount(1);
   }
-  await expect(dialog.locator("select, input")).toHaveCount(0);
+  // The only form control in the detail is the account-disable reason (SEC-13).
+  await expect(dialog.getByRole("region", { name: "Estado de la cuenta" }).getByRole("combobox", { name: "Motivo" })).toHaveCount(1);
+  await expect(dialog.locator("select, input")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();

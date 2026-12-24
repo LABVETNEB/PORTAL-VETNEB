@@ -3,13 +3,23 @@
 Documento docs-only. No ejecuta nada contra staging ni producción, y no cierra ningún control:
 todo lo que describe sale del código en `main` (`0927a6b1`) o de actas ya registradas.
 
+## 0. Actualización 2026-12-23 (`main@bdd640f4`)
+
+Actualizó la fila C de §1 y el punto 2 de §6; el resto conserva su fecha.
+
+- **C. MFA y ciclo de vida:** implementado en `main` (auditoría Drive §11.4; D7 en #2105, D11 en
+  #2108). Pendiente de operación: enrolar autenticadores, ensayar recuperación y activar
+  `ADMIN_MFA_REQUIRED`.
+- **Restauración:** los objetivos RPO/RTO están documentados; no hay drill observado.
+- Orden de los pasos manuales: [bloque operativo](../ops/SECURITY_OPERATIONS_BLOCK.md).
+
 ## 1. Bloques abiertos
 
 | Bloque | Estado | Qué falta | Quién destraba |
 |---|---|---|---|
 | A. CSP | En observación | Cumplir la ventana (no antes del 2026-12-25 14:48Z), analizar, luego 15b y 15c | Tiempo; la captura diaria está programada |
 | B. Bucket y RLS | EV-02 cerrado; RLS BLOCKED | Los criterios de §3 | Delegación R3 de Nico |
-| C. MFA y ciclo de vida | Pendiente | Decisiones D1–D12 del [ADR](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md) | Nico |
+| C. MFA y ciclo de vida | Implementado en `main`; pendiente de operación | Enrolar autenticadores, ensayar recuperación y activar `ADMIN_MFA_REQUIRED` ([ADR](../architecture/PR-SEC-19-mfa-account-lifecycle-adr.md)) | Delegación R3 de Nico |
 | D. Aislamiento entre clínicas | Local cubierto | Smoke CT-01..CT-16 en un entorno nombrado (§5) | Delegación R3 de Nico |
 | E. Verificación productiva | Pendiente | Observar los valores de §4 | Delegación R3 de Nico |
 
@@ -87,6 +97,6 @@ ejecutarlo hacen falta:
 ## 6. Orden recomendado
 
 1. Decidir si `PORTAL-VETNEB`, que no sirve el dominio, debe seguir activo con acceso a Storage.
-2. Decidir D1 del ADR de MFA.
+2. Seguir el [bloque operativo](../ops/SECURITY_OPERATIONS_BLOCK.md) de MFA.
 3. Nombrar o crear el entorno no productivo (destraba D y gran parte de §3).
 4. A partir del 2026-12-25, veredicto CSP y decisión sobre PR-SEC-15b.
