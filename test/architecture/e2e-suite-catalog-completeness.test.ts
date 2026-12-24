@@ -146,7 +146,8 @@ const EXPECTED_LAYER_COUNTS = new Map<E2eLayer, number>([
 const EXPECTED_CURRENT_COUNTS = new Map([
   // +3: E2E-GLOBAL-03 simulated auth boundary specs, promoted straight to
   // smoke per LIMPIEZA E2E's own acceptance criteria (do not demote).
-  ["smoke", 12],
+  // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
+  ["smoke", 13],
   // +1: C04 Clínicas admin column sort, routed admin-mobile like its clinics siblings.
   ["admin-mobile", 15],
   // +1: B10, routed to visual-contract like B08 and B09 (AGENTS.md §7).
@@ -227,10 +228,10 @@ const EXPECTED_EXECUTION_COUNTS = new Map<E2eExecutionCohort, number>([
   // +1: DRV V8 container-driven table columns (DRV-01 contract) runs in ci.
   // +1: list font-size theme parity runs in ci.
   // +1: GLOBAL-SEARCH-2 belongs to visual-contract and therefore the CI union.
-  ["ci", 100],
-  // +1: G11 axe matrix, full-only like the A02 baseline whose surfaces it audits.
   // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
-  ["extended", 29],
+  ["ci", 101],
+  // +1: G11 axe matrix, full-only like the A02 baseline whose surfaces it audits.
+  ["extended", 28],
   // -1: E2E-GLOBAL-10 (R-16). `evidence` keeps the generator that does assert
   // layout (dashboard-runtime-post-ux1-visual-evidence) and loses the one that
   // asserted nothing.
@@ -465,7 +466,7 @@ function validateCatalog(
   }
 
   const currentUnion = unique([...currentMemberships.keys()]).sort();
-  assert.equal(currentUnion.length, 100);
+  assert.equal(currentUnion.length, 101);
   assert.deepEqual(E2E_COHORT_SPECS.ci, currentUnion, "ci must equal the current four-cohort union");
 
   for (const cohort of ["extended", "evidence", "visual-linux", "full"] as const) {
@@ -595,7 +596,7 @@ test("affected selection fails closed for empty or shared changes", async () => 
 
   const sharedSelection = runner.classifyAffectedPaths(["frontend/e2e/helpers/admin-mobile-contracts.ts"]);
   assert.equal(sharedSelection.fallback, true);
-  assert.equal(sharedSelection.specs.length, 100);
+  assert.equal(sharedSelection.specs.length, 101);
   assert.match(sharedSelection.reason, /shared E2E infrastructure/);
 });
 

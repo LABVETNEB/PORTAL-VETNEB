@@ -186,15 +186,21 @@ test("my security registers a backup authenticator and forgets the codes on clos
     createdAt: "2026-01-01T00:00:00.000Z",
     lastUsedAt: null,
   };
+  let registered = false;
   await page.route(
     (url) => url.pathname.startsWith("/api/admin/auth/mfa/credentials"),
-    (route) =>
-      json(route, {
+    async (route) => {
+      const isVerify = route.request().url().endsWith("/verify");
+      if (isVerify) registered = true;
+      await json(route, {
         success: true,
         options: {},
-        credentials: [credential],
-        recoveryCodes: route.request().url().endsWith("/verify") ? [RECOVERY_CODE] : undefined,
-      }),
+        credentials: registered
+          ? [credential, { ...credential, id: 2, label: "Respaldo" }]
+          : [credential],
+        recoveryCodes: isVerify ? [RECOVERY_CODE] : undefined,
+      });
+    },
   );
 
   await setAdminSession(page, "populated");
@@ -218,6 +224,9 @@ test("my security registers a backup authenticator and forgets the codes on clos
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await trigger.click();
-  await expect(dialog.getByRole("button", { name: "Revocar" })).toBeVisible();
+  const registeredList = dialog.getByRole("list", { name: "Autenticadores registrados" });
+  await expect(registeredList.getByRole("listitem")).toHaveCount(2);
+  await expect(registeredList).toContainText("Respaldo");
+  await expect(dialog.getByRole("button", { name: "Revocar" }).first()).toBeEnabled();
   await expect(page.getByText(RECOVERY_CODE)).toHaveCount(0);
 });
