@@ -199,7 +199,7 @@ archivos del PR fusionado, sin releer el código.
 | URLs firmadas / revocación | SEC-10 | Acotado: `SIGNED_URL_MAX_EXPIRES_IN_SECONDS = 900` validado en `env.ts` (#2028); vencimiento obligatorio del token público (#2045). Una URL ya emitida sigue vigente hasta expirar, por diseño | código + commit |
 | V-12 tokens de particular | SEC-03 | Cerrado: `expires_at`/`revoked_at` (#2047); login y sesión comprueban ambos campos (#2048); migración 0032 aplicada en producción (#2051) | código + commit |
 | V-14 orden de subida | SEC-09 | Cerrado: `runReportPersistence` agrupa en una transacción el bloqueo del token, el informe, el vínculo, el seguimiento, la notificación y el audit; si falla, `compensateUnpersistedUpload` borra el objeto sólo si la ruta es exacta y no está referenciada, y ante commit ambiguo relee por `storagePath`. Los casos `preserved_*` dejan el objeto a propósito y se registran. Inventario de huérfanos de sólo lectura para admin (#2030–#2035) | código |
-| V-15 / V-16 bucket y RLS | SEC-18 | **Parcial.** `ensureStorageBucketExists` registra `STORAGE_BUCKET_NOT_PRIVATE` (warn) si el bucket existente tiene `public !== false`, y continúa sin corregirlo ni abortar; si no existe lo crea con `public: false`. No hay alerta sobre ese evento. EV-02 PASSED el 2026-12-14 para el bucket `reports`: `public=false`, sin policies de Storage y RLS activa en `storage.objects`; la correspondencia con el backend live es temporal, no por identificador. Sin `file_size_limit` ni `allowed_mime_types` en el bucket (la validación vive en la app). No se probó acceso anónimo por HTTP. **RLS de `public` sigue BLOQUEADA** por §14 | código + acta |
+| V-15 / V-16 bucket y RLS | SEC-18 | **Parcial.** `ensureStorageBucketExists` registra `STORAGE_BUCKET_NOT_PRIVATE` (warn) si el bucket existente tiene `public !== false`, y continúa sin corregirlo ni abortar; si no existe lo crea con `public: false`. No hay alerta sobre ese evento. EV-02 PASSED el 2026-12-14 para el bucket `reports`: `public=false`, sin policies de Storage y RLS activa en `storage.objects`; la correspondencia con el backend live es temporal, no por identificador. El bucket observado no tenía `file_size_limit` ni `allowed_mime_types`. Desde #2111 el inicializador fija ambos sólo al **crear** un bucket; el existente no se modificó ([límites](../implementation/PR-SEC-18-storage-bucket-limits.md)). No se probó acceso anónimo por HTTP. **RLS de `public` sigue BLOQUEADA** por §14 | código + acta |
 | V-18 JSON-LD | SEC-17 | Cerrado: los `dangerouslySetInnerHTML` JSON-LD usan `serializeJsonLd` (#2026) | código |
 | Cookies `SameSite=None` | SEC-12 | Cerrado: `cookieSameSite: "lax"` | código |
 | Fail-open de rate limit y logs no-op | SEC-06 | Cerrado: 0 usos de `request.log.`/`app.log.` en `server/`; login de clínica, admin y particular responde 503 con `Retry-After` si el store de rate limit falla | código |
@@ -208,7 +208,7 @@ archivos del PR fusionado, sin releer el código.
 | `/` y `/health` | SEC-16 | Cerrado: `GET /` responde sólo `success` y `service`; `/health` y `/api/health` sólo `success` y `status` (allowlist, #2027). El detalle (`checks`, `uptimeSeconds`, latencia) vive en `/api/admin/system/health`, que autentica admin. Las sondas públicas siguen revelando si la app está degradada; no es un hallazgo | código |
 | Sesión sin vencimiento / inactividad | SEC-14 / SEC-13 | `expiresAt` nulo ⇒ expirada (`session-expiry.ts`); tope de `SESSION_TTL_HOURS` e inactividad admin (#2000) | código |
 | MFA y estado «deshabilitado» | SEC-13 | **Implementado en `main`** (actualizado el 2026-12-22 contra `3a942390`; detalle en §11.4): segundo factor WebAuthn para admin, step-up en acciones sensibles y deshabilitación de cuentas de admin, usuario de clínica y clínica. **Pendiente de operación:** la obligatoriedad (`ADMIN_MFA_REQUIRED`) no se activó en este trabajo y no hay evidencia runtime del login ni de una ceremonia WebAuthn real; D7 (sesión admin de 8 h como máximo) implementada después (#2105, contrastada el 2026-12-23 contra `81e22805`); D11 (aviso por email de cambios de factores) implementada (#2108), sin evidencia de entrega real | código + catálogo de la base |
-| Datos de paciente en auditoría y logs (hallazgo del roadmap, no de §8.2) | SEC-08 | **Cerrado en escritura y lectura:** la metadata del audit de subida de informe ya no incluye `patientName` y el log de fallo de notificación registra sólo el nombre del error (#2025; contrastado el 2026-12-23 contra `81e22805`). Las lecturas y exportaciones omiten `patientName` (#2107). **Riesgo residual:** las filas `report.uploaded` anteriores no se modificaron ([PR-SEC-03](../implementation/PR-SEC-03-report-audit-privacy.md)); sanearlas es R3 y requiere tarea propia, y no se consultó cuántas hay en ninguna base. `fileName` se conserva y puede contener un nombre | código |
+| Datos de paciente en auditoría y logs (hallazgo del roadmap, no de §8.2) | SEC-08 | **Cerrado en escritura y lectura:** la metadata del audit de subida de informe ya no incluye `patientName` y el log de fallo de notificación registra sólo el nombre del error (#2025; contrastado el 2026-12-23 contra `81e22805`). Las lecturas y exportaciones omiten `patientName` (#2107). **Riesgo residual:** las filas `report.uploaded` anteriores no se modificaron ([PR-SEC-03](../implementation/PR-SEC-03-report-audit-privacy.md)); #2110 agregó un saneador offline ([runbook](../ops/REPORT_AUDIT_PATIENT_NAME_SANITIZE_RUNBOOK.md)); ejecutarlo es R3 [MANUAL-NICO], no hay acta de ejecución y no se consultó cuántas filas hay en ninguna base. `fileName` se conserva y puede contener un nombre | código |
 
 ### 11.1. Pendientes del experimento Drive
 
@@ -298,3 +298,20 @@ comprobó por identificador, así que estas lecturas no son evidencia atribuible
 | Ceremonia WebAuthn con autenticador real y ensayo de break-glass | NOT_RUN |
 | Activación de `ADMIN_MFA_REQUIRED` | NOT_RUN |
 | E2E de la UI de cuentas y MFA con navegador en local | NOT_RUN |
+
+### 11.5. Pendientes al 2026-12-23 (`main@bdd640f4`)
+
+No se identificó código de los hallazgos de §8.2 que pueda implementarse hoy sin una precondición
+externa. Sólo se releyó lo que tocan #2110 y #2111; el resto resume las filas anteriores.
+
+| Pendiente | Precondición | Actor |
+|---|---|---|
+| SEC-11: analizar reportes CSP y decidir PR-SEC-15b (nonce, sin `'unsafe-eval'`) y luego 15c | No antes del 2026-12-25 14:48Z | Análisis y código: agente con autorización R2 |
+| SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
+| SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | No hay sistema de alertas | Decisión de Nico |
+| SEC-18: RLS | Criterios de entrada de `AGENTS.md` §14 | BLOCKED |
+| SEC-13: verificación operativa (§11.4) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
+| Smoke cross-tenant CT-01..CT-16 | Entorno y datos de prueba nombrados | Delegación R3 |
+| Drive E1, E5 (BLOCKED) y E6, E7, E9 (PARTIAL) | §11.1 | Experimento, fuera del repositorio |
