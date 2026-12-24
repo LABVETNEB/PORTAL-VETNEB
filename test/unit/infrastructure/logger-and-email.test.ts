@@ -299,6 +299,7 @@ test("send*Email usan ENV, nodemailer y fetch global como dependencias por defec
     senders.map((match) => match[1]),
     [
       "sendContactMessageEmail",
+      "sendAdminMfaChangeEmail",
       "sendParticularTokenEmail",
       "sendSpecialStainRequiredEmail",
     ],

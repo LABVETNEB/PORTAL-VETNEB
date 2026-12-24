@@ -49,6 +49,13 @@ test("ensureStorageBucketExists crea bucket cuando getBucket devuelve error", as
   assert.equal(capturedBucketName, "reports");
   assert.deepEqual(capturedCreateOptions, {
     public: false,
+    fileSizeLimit: 20 * 1024 * 1024,
+    allowedMimeTypes: [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ],
   });
 });
 
