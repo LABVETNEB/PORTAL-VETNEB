@@ -12,13 +12,19 @@
 // - This module MUST NOT emit Content-Security-Policy (enforcing).
 // - This module MUST NOT emit `report-to` unless a caller provides a reporting
 //   group after validating a confirmed absolute canonical origin.
-// - `'unsafe-inline'` and `'unsafe-eval'` are kept temporarily (see #747).
+// - `'unsafe-inline'` is kept temporarily (see #747); browsers that honour a
+//   nonce in `script-src` ignore it.
+// - `'unsafe-eval'` is emitted only when the caller asks (development tooling).
 
 export type BuildReportOnlyCspOptions = {
   /**
-   * If provided, `'nonce-<nonce>'` is appended to `script-src` and `style-src`.
+   * If provided, `'nonce-<nonce>'` is appended to `script-src`. `style-src`
+   * keeps `'unsafe-inline'`: a nonce there cannot cover style attributes.
    */
   nonce?: string;
+
+  /** Adds `'unsafe-eval'` to `script-src`. Never in production. */
+  allowEval?: boolean;
 
   /**
    * If provided, `report-uri <uri>` is appended as the last directive.
@@ -36,14 +42,17 @@ export type BuildReportOnlyCspOptions = {
 };
 
 function buildDirectives(options: BuildReportOnlyCspOptions): readonly string[] {
-  const { nonce, reportUri, reportTo } = options;
+  const { nonce, allowEval, reportUri, reportTo } = options;
 
-  const scriptSrc: string[] = ["'self'", "'unsafe-inline'", "'unsafe-eval'"];
+  const scriptSrc: string[] = ["'self'", "'unsafe-inline'"];
   const styleSrc: string[] = ["'self'", "'unsafe-inline'"];
+
+  if (allowEval) {
+    scriptSrc.push("'unsafe-eval'");
+  }
 
   if (nonce) {
     scriptSrc.push(`'nonce-${nonce}'`);
-    styleSrc.push(`'nonce-${nonce}'`);
   }
 
   const directives: string[] = [

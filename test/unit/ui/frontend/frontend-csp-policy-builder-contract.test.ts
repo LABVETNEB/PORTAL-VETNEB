@@ -22,7 +22,7 @@ const EXPECTED_BASE_DIRECTIVES: readonly string[] = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "script-src 'self' 'unsafe-inline'",
   "connect-src 'self' https:",
   "frame-src https://www.google.com https://maps.google.com",
   "manifest-src 'self'",
@@ -43,19 +43,20 @@ test("buildReportOnlyCsp() returns a single-line header value", () => {
   assert.ok(csp.includes("default-src 'self'; "));
 });
 
-test("buildReportOnlyCsp({ nonce }) appends 'nonce-...' to script-src and style-src", () => {
+test("buildReportOnlyCsp({ nonce }) appends 'nonce-...' to script-src only", () => {
   const nonce = "abc123TESTNONCE==";
   const directives = buildReportOnlyCspDirectives({ nonce });
   const scriptSrc = directives.find((d) => d.startsWith("script-src "));
   const styleSrc = directives.find((d) => d.startsWith("style-src "));
   assert.ok(scriptSrc?.includes(`'nonce-${nonce}'`));
-  assert.ok(styleSrc?.includes(`'nonce-${nonce}'`));
+  assert.equal(styleSrc, "style-src 'self' 'unsafe-inline'");
 });
 
-test("buildReportOnlyCsp({ nonce }) keeps 'unsafe-inline' and 'unsafe-eval'", () => {
+test("'unsafe-eval' is emitted only when the caller allows it", () => {
   const csp = buildReportOnlyCsp({ nonce: "abc123TESTNONCE==" });
   assert.ok(csp.includes("'unsafe-inline'"));
-  assert.ok(csp.includes("'unsafe-eval'"));
+  assert.ok(!csp.includes("'unsafe-eval'"));
+  assert.ok(buildReportOnlyCsp({ allowEval: true }).includes("'unsafe-eval'"));
 });
 
 test("buildReportOnlyCsp() preserves Google Maps frame-src", () => {

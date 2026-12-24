@@ -26,8 +26,8 @@ const REPO_ROOT = resolve(dirname(TEST_FILE), "..", "..");
 process.chdir(REPO_ROOT);
 
 // +1: GLOBAL-SEARCH-2 record search (platform/app-shell/dashboard-global-search.spec.ts).
-const EXPECTED_WORKSPACE_SPEC_COUNT = 135;
-const EXPECTED_CATALOG_SPEC_COUNT = 135;
+const EXPECTED_WORKSPACE_SPEC_COUNT = 136;
+const EXPECTED_CATALOG_SPEC_COUNT = 136;
 const EXPECTED_MANUAL_ONLY_SPEC_COUNT = 0;
 const EXPECTED_DOMAIN_COUNTS = new Map([
   // +1: C04 Clínicas admin column sort (admin-clinics-column-sort.spec.ts).
@@ -35,7 +35,8 @@ const EXPECTED_DOMAIN_COUNTS = new Map([
   // +1: C18 admin batch 1 (Tokens, Clínicas, Auditoría).
   // +1: C19 admin batch 2 (Usuarios, Sesiones, Intentos fallidos).
   // +1: C20 admin batch 3 (Precios, Mantenimiento, Estado, Resumen).
-  ["admin", 24],
+  // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
+  ["admin", 25],
   // +1: CMP-12 cross-role runtime parity contract
   // (clinic-mobile-admin-parity-contract.spec.ts, RC-017 closure).
   // +1: CLINIC-DT clinic desktop/tablet space contract
@@ -113,7 +114,8 @@ const EXPECTED_LAYER_COUNTS = new Map<E2eLayer, number>([
   // +1: G11 fulfills the A02 surface stubs and the clinic particular-tokens window.
   // +1: GLOBAL-SEARCH-2 fulfills GET /api/search and /api/admin/search with a
   // spec-local model of the GLOBAL-SEARCH-1 contract (client component).
-  ["mocked", 52],
+  // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
+  ["mocked", 53],
   // -1: E2E-GLOBAL-10 removed the assertion-free evidence generator (R-16);
   // +1 fixture / -1 mocked: §23 remediation moved dashboard keyboard a11y
   // off browser response stubs and onto the shared populated fixture.
@@ -144,7 +146,8 @@ const EXPECTED_LAYER_COUNTS = new Map<E2eLayer, number>([
 const EXPECTED_CURRENT_COUNTS = new Map([
   // +3: E2E-GLOBAL-03 simulated auth boundary specs, promoted straight to
   // smoke per LIMPIEZA E2E's own acceptance criteria (do not demote).
-  ["smoke", 12],
+  // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
+  ["smoke", 13],
   // +1: C04 Clínicas admin column sort, routed admin-mobile like its clinics siblings.
   ["admin-mobile", 15],
   // +1: B10, routed to visual-contract like B08 and B09 (AGENTS.md §7).
@@ -225,7 +228,8 @@ const EXPECTED_EXECUTION_COUNTS = new Map<E2eExecutionCohort, number>([
   // +1: DRV V8 container-driven table columns (DRV-01 contract) runs in ci.
   // +1: list font-size theme parity runs in ci.
   // +1: GLOBAL-SEARCH-2 belongs to visual-contract and therefore the CI union.
-  ["ci", 100],
+  // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
+  ["ci", 101],
   // +1: G11 axe matrix, full-only like the A02 baseline whose surfaces it audits.
   ["extended", 28],
   // -1: E2E-GLOBAL-10 (R-16). `evidence` keeps the generator that does assert
@@ -237,7 +241,8 @@ const EXPECTED_EXECUTION_COUNTS = new Map<E2eExecutionCohort, number>([
   // +1: DRV V8 column and truncation probe, an evidence generator for DRV-01.
   ["evidence", 4],
   ["visual-linux", 3],
-  ["full", 135],
+  // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
+  ["full", 136],
   ["affected", 0],
 ]);
 const E2E_GLOBAL_06_PROMOTED_P1_SPECS = [
@@ -461,7 +466,7 @@ function validateCatalog(
   }
 
   const currentUnion = unique([...currentMemberships.keys()]).sort();
-  assert.equal(currentUnion.length, 100);
+  assert.equal(currentUnion.length, 101);
   assert.deepEqual(E2E_COHORT_SPECS.ci, currentUnion, "ci must equal the current four-cohort union");
 
   for (const cohort of ["extended", "evidence", "visual-linux", "full"] as const) {
@@ -533,11 +538,11 @@ test("catalog validation catches missing and duplicate entries in memory", async
 
   assert.throws(
     () => validateCatalog(missing, workspaceSpecs, E2E_MANUAL_ONLY_SPECS),
-    /134|classified/,
+    /135|classified/,
   );
   assert.throws(
     () => validateCatalog(duplicated, workspaceSpecs, E2E_MANUAL_ONLY_SPECS),
-    /135|unique/,
+    /136|unique/,
   );
 });
 
@@ -591,7 +596,7 @@ test("affected selection fails closed for empty or shared changes", async () => 
 
   const sharedSelection = runner.classifyAffectedPaths(["frontend/e2e/helpers/admin-mobile-contracts.ts"]);
   assert.equal(sharedSelection.fallback, true);
-  assert.equal(sharedSelection.specs.length, 100);
+  assert.equal(sharedSelection.specs.length, 101);
   assert.match(sharedSelection.reason, /shared E2E infrastructure/);
 });
 

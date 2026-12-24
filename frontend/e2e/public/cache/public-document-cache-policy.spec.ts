@@ -78,31 +78,17 @@ test.describe("documents of a stable URL", () => {
       expect(head.status()).toBe(200);
       expect(head.headers()["cache-control"]).toBe(document.headers()["cache-control"]);
 
-      const validator = document.headers()["etag"];
+      // Each response carries its own script nonce (SEC-11). A 304 would pair
+      // a stored body with a new nonce, so no validator may be offered.
+      expect(document.headers()["etag"], "a per-request document carries no validator").toBeUndefined();
 
-      if (isProductionRunner) {
-        expect(validator, "a prerendered document carries a validator").toBeTruthy();
-      }
+      const fromAnotherBuild = await request.get(path, {
+        maxRedirects: 0,
+        headers: { "If-None-Match": '"validator-of-another-build"' },
+      });
 
-      if (validator) {
-        // A 304 renews the stored copy with the headers it carries: it must
-        // not hand back the lifetime the 200 withheld.
-        const unchanged = await request.get(path, {
-          maxRedirects: 0,
-          headers: { "If-None-Match": validator },
-        });
-
-        expect(unchanged.status()).toBe(304);
-        expectPolicy("revalidated", unchanged, `304 ${path}`);
-
-        const fromAnotherBuild = await request.get(path, {
-          maxRedirects: 0,
-          headers: { "If-None-Match": '"validator-of-another-build"' },
-        });
-
-        expect(fromAnotherBuild.status()).toBe(200);
-        expectPolicy(surface, fromAnotherBuild, `GET ${path} with a foreign validator`);
-      }
+      expect(fromAnotherBuild.status()).toBe(200);
+      expectPolicy(surface, fromAnotherBuild, `GET ${path} with a foreign validator`);
     });
   }
 

@@ -315,3 +315,48 @@ externa. Sólo se releyó lo que tocan #2110 y #2111; el resto resume las filas 
 | SEC-13: verificación operativa (§11.4) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
 | Smoke cross-tenant CT-01..CT-16 | Entorno y datos de prueba nombrados | Delegación R3 |
 | Drive E1, E5 (BLOCKED) y E6, E7, E9 (PARTIAL) | §11.1 | Experimento, fuera del repositorio |
+
+### 11.6. E2E de la UI de cuentas y MFA (2026-12-24, `main@f97b9efc`)
+
+[PR #2113](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2113), fusionada, agrega
+`admin-mfa-account-lifecycle.spec.ts` a la cohorte `smoke`: segundo factor en el login, recuperación,
+step-up con reintento y cancelación, deshabilitar/reactivar y autenticador de respaldo. Los endpoints
+de seguridad y la ceremonia WebAuthn son fabricados: prueba el cableado de la UI, no el servidor, un
+autenticador real ni producción. Actualiza la última fila de §11.4; el resto de §11.4 y §11.5 no
+cambia.
+
+El head verificado `c8cdeae2` tiene el mismo árbol git que `main@f97b9efc`.
+
+| Control | Estado |
+|---|---|
+| Spec nuevo y `admin-c19-batch-2.spec.ts`, local (17 casos, `next dev`, Chromium 1248, sobre `9d8a4415`) | PASSED |
+| `validate-frontend` sobre `c8cdeae2` | PASSED en el intento 2 |
+| `E2E Completeness` (`e2e:full`) sobre `c8cdeae2` | PASSED |
+
+En el intento 1 de `frontend-heavy-validation` falló un caso de `dashboard-global-search.spec.ts`
+(«admin Informes … opens report 7435»: el detalle no apareció en 25 s). No se reprodujo en 8
+repeticiones locales y la causa no se determinó: queda como posible intermitencia.
+
+La corrida completa incluye las cohortes del paso 9 del
+[checklist SEC-13](../ops/SEC13_ROLLOUT_CHECKLIST.md), pero no reemplaza su verificación en navegador
+contra un backend real.
+
+### 11.7. MFA contra backend real en entorno local (2026-12-24, `main@f97b9efc`)
+
+Recorrido temporal (no versionado) con frontend en `next dev`, backend y PostgreSQL 17 locales
+migrados desde cero, datos sintéticos, Storage simulado y autenticadores virtuales WebAuthn de
+Chromium. Servidor y ceremonias fueron reales; el autenticador y el dominio, no. No es evidencia de
+staging ni de producción.
+
+| Control | Estado |
+|---|---|
+| Alta de dos autenticadores; el segundo exige step-up y entrega los códigos | PASSED |
+| Contraseña sola no abre sesión admin; login con segundo factor sí | PASSED |
+| Cuenta admin y de clínica: step-up cancelado no deshabilita | PASSED |
+| Cuenta admin y de clínica: deshabilitar cierra la sesión y bloquea el login | PASSED |
+| Cuenta admin y de clínica: reactivar no revive la sesión y permite login nuevo | PASSED |
+| Recuperación con código revoca los autenticadores anteriores; el código no se reutiliza | PASSED |
+| Break-glass y `ADMIN_MFA_REQUIRED=true` | NOT_RUN |
+
+El vencimiento del step-up se forzó editando la marca de la sesión en la base de prueba. La fila de
+§11.4 sobre autenticador real y break-glass sigue en NOT_RUN.
