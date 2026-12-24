@@ -19,6 +19,9 @@ Catorce páginas antes estáticas se renderizan en cada visita: se pierde la rev
 aumenta el trabajo del servidor. No se midió latencia ni capacidad. Las cabeceras `Cache-Control`
 declaradas se mantienen en `/`, `/login` y `/offline`.
 
+Los documentos dejan de ofrecer `ETag`: no hay respuestas 304, porque emparejarían un cuerpo guardado con
+un nonce nuevo. El spec `public-document-cache-policy` pasa a exigir que no haya validador.
+
 ## Fuera de alcance
 
 Pasar a `Content-Security-Policy` enforced (PR-SEC-15c).
