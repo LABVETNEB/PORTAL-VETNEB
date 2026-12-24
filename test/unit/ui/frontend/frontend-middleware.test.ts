@@ -26,7 +26,7 @@ test("frontend proxy separates clinic and admin dashboard session cookies", () =
   assert.ok(source.includes(": CLINIC_SESSION_COOKIE_NAME"));
   assert.ok(source.includes("request.cookies.get(requiredCookieName)?.value"));
   assert.ok(source.includes("if (hasRequiredSession) {"));
-  assert.ok(source.includes("return NextResponse.next();"));
+  assert.ok(source.includes("return forwardDocumentWithNonce(request);"));
   assert.equal(source.includes("hasClinicSession || hasAdminSession"), false);
 });
 
@@ -58,7 +58,7 @@ test("frontend proxy remains scoped to dashboard routes only", () => {
   const source = read(MIDDLEWARE_PATH);
 
   assert.ok(source.includes("export const config = {"));
-  assert.ok(source.includes('matcher: ["/dashboard/:path*", "/api/:path*"]'));
+  assert.ok(source.includes(String.raw`matcher: ["/dashboard/:path*", "/api/:path*", "/((?!api/|_next/|.*\\.).*)"]`));
   assert.equal(source.split('"/api/:path*"').length - 1, 1, "/api only as the SEC-10 signed-client-ip forwarder");
   assert.equal(source.includes('"/login/:path*"'), false);
   assert.equal(source.includes('"/contacto/:path*"'), false);

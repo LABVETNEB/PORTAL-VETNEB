@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 
 import { AppVersionGate } from "@/components/app-version/AppVersionGate";
@@ -16,11 +17,13 @@ export const viewport: Viewport = {
   themeColor: SITE_THEME_COLOR,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // A CSP nonce exists only per request: a prerendered document cannot carry it.
+  await connection();
   const orgJsonLd = getOrganizationJsonLd();
 
   return (

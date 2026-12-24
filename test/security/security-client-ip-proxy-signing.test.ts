@@ -170,7 +170,7 @@ test("applyClientIpHeaders elimina SIEMPRE la identidad enviada por el navegador
 
 test("contrato del proxy: /api/* sólo reenvía con identidad propia y /dashboard conserva su compuerta", () => {
   const source = readSourceFile("frontend/src/proxy.ts");
-  assert.ok(source.includes('matcher: ["/dashboard/:path*", "/api/:path*"]'));
+  assert.ok(source.includes(String.raw`matcher: ["/dashboard/:path*", "/api/:path*", "/((?!api/|_next/|.*\\.).*)"]`));
   assert.ok(source.includes("applyClientIpHeaders(request.headers, signed)"));
   assert.ok(source.includes("process.env.CLIENT_IP_SIGNING_SECRET"));
   assert.ok(source.includes("process.env.CLIENT_IP_EDGE_CIDRS"));
