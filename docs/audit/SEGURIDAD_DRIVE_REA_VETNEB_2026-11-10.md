@@ -360,3 +360,46 @@ staging ni de producción.
 
 El vencimiento del step-up se forzó editando la marca de la sesión en la base de prueba. La fila de
 §11.4 sobre autenticador real y break-glass sigue en NOT_RUN.
+
+### 11.8. Verificaciones desde sesión remota (2026-12-25, `main@a1d25ef`)
+
+**SEC-11: PR-SEC-15b se publicó antes de la fecha fijada.**
+[PR #2121](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2121) (nonce, sin `'unsafe-eval'`, sigue en
+Report-Only) indicaba no publicar antes del 2026-12-25 14:48Z. El despliegue automático de Render lo
+dejó `live` en `portal-vetneb-frontend-staging` (`dep-dcml9u3bc2fs73c99bq0`, commit `5f19ae0`) el
+2026-12-24 a las 17:25Z, unas 21 h 23 min antes. Según
+[ACTA-EV-01](../implementation/ACTA-EV-01-production-client-ip-source-2026-12-11.md), ese servicio
+atiende `www.vetneb.com.ar` (no releído). La observación de PR-SEC-15a con la política anterior quedó en
+unos 13 días en lugar de 14.
+
+**Reportes CSP.** En los registros de aplicación de ese servicio, consultados el 2026-12-25 a las 03:28Z
+con el filtro `csp-report`, no hubo ningún evento. Los registros disponibles empiezan el 2026-12-18: el
+tramo 2026-12-11 a 2026-12-18 no se pudo revisar. Cero eventos no prueba ausencia de violaciones; sigue
+sin control positivo desde un navegador real. No alcanza para decidir PR-SEC-15c.
+
+**MFA obligatorio en local.** Backend y PostgreSQL 16 locales migrados desde cero, un admin sintético sin
+autenticador y peticiones HTTP sin navegador. La app se levantó sin el preflight de Storage. No es
+evidencia de staging ni de producción.
+
+| Comprobación | `ADMIN_MFA_REQUIRED=false` | `ADMIN_MFA_REQUIRED=true` |
+|---|---|---|
+| Login con contraseña | 200, emite `admin_session_id` | 200 `mfaRequired`, emite sólo `admin_mfa_challenge` |
+| `GET /api/admin/auth/me` y `/api/admin/clinics` | 200 | 401 |
+| Filas en `admin_sessions` | 1 | 0 |
+
+No se probó el alta del primer autenticador ni el login completo con `true`. El script de break-glass no se
+ejecutó contra ninguna base: su runbook lo reserva a una persona.
+
+**CI sobre el mismo árbol.** El head `912c9ab3` de
+[PR #2116](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2116) tiene el mismo árbol git que
+`main@a1d25ef`, y en él pasaron `validate-backend`, `validate-frontend` y `E2E Completeness`
+(`e2e:full`, que incluye las cohortes `visual-contract`, `admin-mobile` y `extended`).
+
+| Control | Estado |
+|---|---|
+| Fila «Break-glass y `ADMIN_MFA_REQUIRED=true`» de §11.7: `true`, primer paso del login | PASSED (local) |
+| Misma fila: alta y login completo con `true` | NOT_RUN |
+| Misma fila: break-glass contra PostgreSQL | NOT_RUN |
+| Tests unitarios de MFA obligatorio y break-glass (9 casos) | PASSED |
+| Cohortes del bloque E sobre `a1d25ef` (por árbol idéntico en CI) | PASSED |
+| Verificación en navegador del bloque E contra backend real desplegado | NOT_RUN |
