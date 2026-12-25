@@ -363,6 +363,9 @@ El vencimiento del step-up se forzó editando la marca de la sesión en la base 
 
 ### 11.8. Verificaciones desde sesión remota (2026-12-25, `main@a1d25ef`)
 
+**Operador:** agente Claude Code en una sesión remota, a pedido de Nico. Las consultas a Render fueron
+de sólo lectura; las horas son UTC.
+
 **SEC-11: PR-SEC-15b se publicó antes de la fecha fijada.**
 [PR #2121](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2121) (nonce, sin `'unsafe-eval'`, sigue en
 Report-Only) indicaba no publicar antes del 2026-12-25 14:48Z. El despliegue automático de Render lo
