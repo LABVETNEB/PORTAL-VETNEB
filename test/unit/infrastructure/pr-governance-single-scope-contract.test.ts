@@ -472,3 +472,30 @@ test("trusted Dependabot metadata inference rejects documentation changes", () =
     ),
   );
 });
+
+test("trusted Dependabot visual baselines require a @playwright/test version change", () => {
+  const baseline =
+    "frontend/e2e/regression/visual/visual-regression-public.spec.ts-snapshots/public-login-320-chromium-linux.png";
+  const manifest = (version: string) =>
+    JSON.stringify({ devDependencies: { "@playwright/test": version } });
+  const evaluate = (headVersion: string, path = baseline, status = "M") =>
+    evaluateDependabotAutomationContract({
+      event: trustedDependabotEvent(),
+      entries: [
+        { status: "M", path: "frontend/package.json" },
+        { status, path },
+      ],
+      baseSha: "base",
+      headSha: "head",
+      readBlob: (revision) => manifest(revision === "base" ? "~1.65.2" : headVersion),
+    });
+
+  assert.deepEqual(evaluate("~1.66.1").failures, []);
+  for (const rejected of [
+    evaluate("~1.65.2"),
+    evaluate("~1.66.1", baseline, "A"),
+    evaluate("~1.66.1", "frontend/public/logo.png"),
+  ]) {
+    assert.match(rejected.failures.join("\n"), /Unsupported change/);
+  }
+});

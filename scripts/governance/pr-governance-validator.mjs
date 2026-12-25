@@ -39,6 +39,7 @@ const DEPENDABOT_ALLOWED_PATH_PATTERNS = [
   /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$/i,
   /^\.github\/workflows\/[^/]+\.ya?ml$/i,
 ];
+const VISUAL_BASELINE_PATH_RE = /^frontend\/e2e\/regression\/visual\/[^/]+-snapshots\/[^/]+\.png$/;
 const DEPENDABOT_ACTIONS_BRANCH_PREFIX = "dependabot/github_actions/";
 export const DEPENDABOT_ACTIONS_CONTRACT_TESTS = Object.freeze([
   "test/architecture/toolchain-contract.test.ts",
@@ -666,6 +667,22 @@ export function evaluateDependabotActionsRealignment({
   return { failures, details };
 }
 
+function playwrightVersionChanged({ entries, baseSha, headSha, readBlob }) {
+  const manifest = "frontend/package.json";
+  if (!entries.some((entry) => normalizePath(entry.path) === manifest)) return false;
+  if (typeof readBlob !== "function" || !baseSha || !headSha) return false;
+
+  const [before, after] = [baseSha, headSha].map((sha) => {
+    try {
+      return JSON.parse(readBlob(sha, manifest))?.devDependencies?.["@playwright/test"];
+    } catch {
+      return undefined;
+    }
+  });
+
+  return Boolean(before) && Boolean(after) && before !== after;
+}
+
 export function evaluateDependabotAutomationContract({
   event,
   entries,
@@ -706,6 +723,7 @@ export function evaluateDependabotAutomationContract({
     details.push(...realignment.details);
   }
 
+  const baselinesAllowed = playwrightVersionChanged({ entries, baseSha, headSha, readBlob });
   const unsupportedEntries = entries.filter(
     (entry) =>
       entry.status !== "M" ||
@@ -713,13 +731,14 @@ export function evaluateDependabotAutomationContract({
         DEPENDABOT_ALLOWED_PATH_PATTERNS.some((pattern) =>
           pattern.test(normalizePath(entry.path)),
         ) ||
-        (realigned && DEPENDABOT_ACTIONS_CONTRACT_TESTS.includes(normalizePath(entry.path)))
+        (realigned && DEPENDABOT_ACTIONS_CONTRACT_TESTS.includes(normalizePath(entry.path))) ||
+        (baselinesAllowed && VISUAL_BASELINE_PATH_RE.test(normalizePath(entry.path)))
       ),
   );
 
   if (unsupportedEntries.length > 0) {
     failures.push(
-      `Trusted Dependabot metadata inference only permits modified package manifests, lockfiles, or GitHub Actions workflows. Unsupported change(s): ${unsupportedEntries
+      `Trusted Dependabot metadata inference only permits modified package manifests, lockfiles, GitHub Actions workflows, or visual baselines alongside a @playwright/test update. Unsupported change(s): ${unsupportedEntries
         .map((entry) => entry.display ?? entry.path)
         .join("; ")}.`,
     );
