@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts";
@@ -11,6 +11,10 @@ const SCROLL_REVEAL_PATH =
   "frontend/src/components/public/PublicScrollReveal.tsx";
 const HERO_IMAGE_PATH =
   "frontend/public/images/hero-microscope-vetneb.webp";
+const SPECIMEN_IMAGES_DIR = "frontend/public/images/muestras";
+const SPECIMEN_IMAGES_PATH = "frontend/src/lib/public-specimen-images.ts";
+const SPECIMEN_STYLES_PATH = "frontend/src/styles/public/specimen.css";
+const SPECIMEN_REVEAL_PATH = "frontend/src/components/public/SpecimenReveal.tsx";
 
 test("home hero uses optimized Next image as LCP candidate", () => {
   const source = read(HOME_PAGE_PATH);
@@ -157,4 +161,44 @@ test("TEST-GLOBAL-08 G06-P13 kills M-P02 when unmount cleanup skips GSAP context
   const mutant = source.replace("ctx?.revert();", "if (false) ctx?.revert();");
   assert.notEqual(mutant, source, "M-P02 must be applicable");
   assert.equal(await run(mutant), 0, "M-P02 leaves GSAP context active after unmount");
+});
+
+test("every specimen file has one entry, one static import and a bounded weight", () => {
+  const source = read(SPECIMEN_IMAGES_PATH);
+  const files = readdirSync(resolve(process.cwd(), SPECIMEN_IMAGES_DIR));
+  const names = [...source.matchAll(/^ {2}"([a-z0-9-]+)": \{ image/gm)].map((match) => `${match[1]}.webp`);
+
+  assert.deepEqual([...files].sort(), [...names].sort());
+
+  for (const file of files) {
+    assert.ok(source.includes(`from "../../public/images/muestras/${file}"`), `${file} must be imported`);
+    assert.ok(statSync(resolve(process.cwd(), SPECIMEN_IMAGES_DIR, file)).size <= 600_000, `${file} is too heavy`);
+  }
+});
+
+test("the veil keeps white text at 4.5:1 over a plain white photo for every tone", () => {
+  const css = read(SPECIMEN_STYLES_PATH);
+  const veil = Number(/rgb\(var\(--specimen-deep\) \/ ([\d.]+)\)/.exec(css)?.[1]);
+  const tones = [...css.matchAll(/="(\w+)"\] \{ --specimen-mid: [\d ]+; --specimen-deep: (\d+) (\d+) (\d+);/g)];
+  const channel = (value: number) => {
+    const unit = value / 255;
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  };
+
+  assert.deepEqual(tones.map((tone) => tone[1]), ["blue", "teal", "amber", "slate", "cyan"]);
+
+  for (const tone of tones) {
+    const [r, g, b] = tone.slice(2).map((value) => channel(Number(value) * veil + 255 * (1 - veil)));
+    const contrast = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+    assert.ok(contrast >= 4.5, `${tone[1]} gives ${contrast.toFixed(2)}:1`);
+  }
+});
+
+test("the reveal asks for the large photo only with hover and full motion", () => {
+  const source = read(SPECIMEN_REVEAL_PATH);
+
+  assert.ok(source.includes('"(hover: hover) and (prefers-reduced-motion: no-preference)"'));
+  assert.ok(source.includes("window.matchMedia(REVEAL_MEDIA).matches"));
+  assert.ok(source.includes("near.disconnect()"));
+  assert.ok(source.includes("resize.disconnect()"));
 });
