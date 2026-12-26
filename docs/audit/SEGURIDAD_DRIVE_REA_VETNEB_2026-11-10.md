@@ -455,11 +455,17 @@ que no haya habido bloqueos.
 | Pendiente | Precondición | Actor |
 |---|---|---|
 | SEC-11: paneles (incluido particular) y vista previa y descarga de informes en producción | Cuentas e informes de prueba | Cuentas: Nico. Recorrido: agente con delegación R3 |
-| SEC-13: obligatoriedad, autenticador real y break-glass (§11.4) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
+| SEC-11: CSP en Firefox, Safari y móviles (§11.9) | Navegadores y dispositivos | Nico o agente con delegación R3 |
+| SEC-13: atar el schema 0033 y 0034 a la base del backend productivo (BLOCKED, §11.4) | Deploy identificado | [MANUAL-NICO], R3 |
+| SEC-13: login de admin y clínica en producción con cuentas de prueba (§11.4; en §11.10 sólo informativo) | Cuentas de prueba | Agente con delegación R3; inicios de sesión: Nico |
+| SEC-13: obligatoriedad, autenticador real, break-glass y navegador contra el backend desplegado (§11.4, §11.8) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
+| SEC-13: break-glass contra PostgreSQL (§11.8) | Base local; su runbook lo reserva a una persona | [MANUAL-NICO] |
+| SEC-13: entrega real del aviso de factores (D11) y vencimiento de sesión admin (D7) | Deploy identificado | [MANUAL-NICO], R3 |
 | SEC-13: alta y login completo con `ADMIN_MFA_REQUIRED=true` en local (§11.8) | PostgreSQL local | Agente |
 | SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
 | SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
 | SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: probar el acceso anónimo por HTTP al bucket (§11) | Entorno nombrado | Agente con delegación R3 |
 | SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | No hay sistema de alertas | Decisión de Nico |
 | SEC-18: RLS | Criterios de entrada de `AGENTS.md` §14 | BLOCKED |
 | Smoke cross-tenant CT-01..CT-16 | Entorno y datos de prueba nombrados | Delegación R3 |
