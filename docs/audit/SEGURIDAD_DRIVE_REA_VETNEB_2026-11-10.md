@@ -194,7 +194,7 @@ archivos del PR fusionado, sin releer el código.
 | V-01 revocación al cambiar contraseña | SEC-01 | Cerrado: `changeClinicUserPasswordAndRevokeOtherSessions` y `changeAdminPasswordAndRevokeOtherSessions` | código |
 | V-02 / V-13 auditoría | SEC-07 | Cerrado en eventos de particular y logout (#2029); log de particular acotado a sus eventos (#2057). `writeAuditLog` presente en las rutas de particular (7 usos) y clínica (10) | código + commit |
 | V-03 `TRUST_PROXY` | SEC-02 | **Abierto.** `ENV.trustProxy` cae a `false` sin `TRUST_PROXY`/`TRUST_PROXY_CHAIN`; `registerSignedClientIp` sólo actúa con `CLIENT_IP_SIGNING_SECRET` y, si falta, `request.ip` no cambia. El guard que exigía una de las tres variables en producción (#2064) hizo fallar el deploy y se revirtió (#2068); ya no existe en `env.ts`. EV-01 FAILED, acotado al deploy observado: el 2026-12-12 el log de arranque del intento de desplegar `150aea39` (que incluía #2064) en `portal-vetneb-backend-staging`, servicio de `api.vetneb.com.ar`, mostró que no tenía ninguna de las tres variables. Tras el revert el servicio quedó `live` en `f7e97aad` y las variables no se releyeron: su configuración actual no está verificada. La IP firmada no basta: el proxy de Next sólo firma con `CLIENT_IP_EDGE_CIDRS`, sin validar (E4 bloqueado); `TRUST_PROXY_CHAIN` exige rangos edge publicados que Render no garantiza. Postura aceptada: los topes críticos de login no dependen de la IP (#2010); permanecen el bucket compartido por IP y la atribución degradada en audit. Cierre: obtener una fuente de IP validada (E4) y reponer el fail-fast | código + acta |
-| CSP | SEC-11 | **Abierto, en observación** (actualizado el 2026-12-26, §11.9). La política sigue siendo sólo `Content-Security-Policy-Report-Only`. Desde #2121 cada documento lleva un nonce y producción no emite `'unsafe-eval'`; `'unsafe-inline'` se mantiene. Declara `frame-ancestors 'none'`, `object-src 'none'` y `default-src 'self'`, pero nada se aplica. El sink `/api/security/csp-report` emite un evento agregado por violación (directiva, disposición, origen bloqueado; sin URL, ruta ni muestra; #2046, #2062). El control positivo desde un navegador real se cumplió el 2026-12-26. Pendiente: PR-SEC-15c (enforced) | código + acta |
+| CSP | SEC-11 | **Implementado en `main`** (actualizado el 2026-12-26, §11.10): #2125 (PR-SEC-15c) emite `Content-Security-Policy` enforced, con nonce por documento, sin `'unsafe-eval'` en producción y conservando `'unsafe-inline'`. El sink de reportes se mantiene. Fusionada con precondiciones abiertas; en producción verificada sólo la superficie pública (§11.10) | código |
 | Caché de informes públicos | SEC-04 | Cerrado: hook `onRequest` fija `cache-control: no-store` en todas las respuestas del plugin (#2024) | código |
 | URLs firmadas / revocación | SEC-10 | Acotado: `SIGNED_URL_MAX_EXPIRES_IN_SECONDS = 900` validado en `env.ts` (#2028); vencimiento obligatorio del token público (#2045). Una URL ya emitida sigue vigente hasta expirar, por diseño | código + commit |
 | V-12 tokens de particular | SEC-03 | Cerrado: `expires_at`/`revoked_at` (#2047); login y sesión comprueban ambos campos (#2048); migración 0032 aplicada en producción (#2051) | código + commit |
@@ -306,7 +306,7 @@ externa. Sólo se releyó lo que tocan #2110 y #2111; el resto resume las filas 
 
 | Pendiente | Precondición | Actor |
 |---|---|---|
-| SEC-11: decidir PR-SEC-15c (enforced); PR-SEC-15b ya está publicada (§11.9) | Decisión sobre la cobertura de §11.9 | Decisión: Nico. Código: agente con autorización R2 |
+| SEC-11: verificar en producción login y paneles con la política obligatoria (§11.10) | Inicios de sesión; cuentas de prueba para que compute | Agente con delegación R3; inicios de sesión: Nico |
 | SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
 | SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
 | SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
@@ -419,3 +419,24 @@ ejecutó contra ninguna base: su runbook lo reserva a una persona.
 | Reporte de una violación provocada desde Chrome instalado hasta los registros | PASSED |
 | Panel de particular, Firefox, Safari y móviles | NOT_RUN |
 | PR-SEC-15c (política enforced) | NOT_RUN |
+
+### 11.10. CSP obligatoria fusionada (2026-12-26, `main@2ee4e7bf`)
+
+[PR #2125](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2125) fusionada a las 05:45Z
+([documento](../implementation/PR-SEC-15c-csp-enforce.md)). Actualiza la última fila de §11.9, que
+queda como registro histórico. Sobre `bef394ed` pasaron todos los checks, incluida `E2E Completeness`,
+con datos fabricados. Se fusionó sin los paneles de producción con cuentas de prueba, sin el panel de
+particular ni otros navegadores, y con menos de dos semanas de observación de la política con nonce.
+
+| Control | Estado |
+|---|---|
+| Política obligatoria en `main` | PASSED (lectura) |
+| Deploy del frontend: `dep-dcnl92a9lscs73btvoi0`, commit `2ee4e7bf`, `live` 05:47Z | PASSED |
+| Superficie pública (15 rutas, anchos 1366 y 390, Chrome, 05:48–05:50Z): sin bloqueos ni errores de página, service worker registrado | PASSED |
+| Registros del frontend 05:46–05:50Z sin `csp-violation` | PASSED (lectura) |
+| Paneles con la política obligatoria, con cuentas de prueba (§17) | BLOCKED: no existen cuentas de prueba |
+| Panel de particular, vista previa y descarga de informes | NOT_RUN |
+
+Informativo, no es evidencia (§17, cuenta real): a las 05:52Z el login de admin funcionó y la carga
+de sus 10 módulos no registró bloqueos en el navegador ni en los registros del frontend.
+Lo mismo a las 06:00Z con el login de clínica y sus 5 módulos.
