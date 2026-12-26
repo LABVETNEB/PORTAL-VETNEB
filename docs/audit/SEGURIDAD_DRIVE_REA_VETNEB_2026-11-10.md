@@ -443,3 +443,24 @@ Lo mismo a las 06:00Z con el login de clínica y sus 5 módulos.
 
 Pendiente de SEC-11: verificar con cuentas de prueba los paneles (incluido particular) y la vista
 previa y descarga de informes.
+
+### 11.11. Pendientes al 2026-12-26 (`main@42eaeb55`)
+
+Reemplaza la lista de §11.5. No se releyó código: resume §11 a §11.10.
+
+**CSP obligatoria, lectura posterior.** Registros del frontend entre las 05:46Z y las 14:35Z, con
+`2ee4e7bf` todavía `live`: ningún evento `csp-violation` (PASSED, sólo lectura). Cero eventos no prueba
+que no haya habido bloqueos.
+
+| Pendiente | Precondición | Actor |
+|---|---|---|
+| SEC-11: paneles (incluido particular) y vista previa y descarga de informes en producción | Cuentas e informes de prueba | Cuentas: Nico. Recorrido: agente con delegación R3 |
+| SEC-13: obligatoriedad, autenticador real y break-glass (§11.4) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
+| SEC-13: alta y login completo con `ADMIN_MFA_REQUIRED=true` en local (§11.8) | PostgreSQL local | Agente |
+| SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
+| SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | No hay sistema de alertas | Decisión de Nico |
+| SEC-18: RLS | Criterios de entrada de `AGENTS.md` §14 | BLOCKED |
+| Smoke cross-tenant CT-01..CT-16 | Entorno y datos de prueba nombrados | Delegación R3 |
+| Drive E1, E5 (BLOCKED) y E6, E7, E9 (PARTIAL) | §11.1 | Experimento, fuera del repositorio |
