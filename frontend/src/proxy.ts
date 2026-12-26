@@ -30,7 +30,7 @@ import {
 import { generateNonce } from "./lib/security/csp-nonce";
 import {
   buildCspReportingEndpointConfig,
-  buildReportOnlyCsp,
+  buildCsp,
   CSP_REPORT_URI_PATH,
 } from "./lib/security/csp-policy";
 
@@ -38,7 +38,7 @@ const LOGIN_PATH = "/login";
 const ADMIN_DASHBOARD_PATH_PREFIX = "/dashboard/admin";
 const API_PATH_PREFIX = "/api/";
 const DASHBOARD_PATH_PREFIX = "/dashboard";
-const CSP_HEADER = "Content-Security-Policy-Report-Only";
+const CSP_HEADER = "Content-Security-Policy";
 
 // SEC-10: en /api/* el proxy NO decide acceso. Sólo elimina cualquier identidad
 // de cliente enviada por el navegador y, si la cadena de reenvío valida, firma la
@@ -62,7 +62,7 @@ function forwardApiRequestWithSignedClientIp(request: NextRequest) {
 // Next reads the nonce from the request header and stamps its own scripts; the
 // response header is the one the browser evaluates.
 function forwardDocumentWithNonce(request: NextRequest) {
-  const policy = buildReportOnlyCsp({
+  const policy = buildCsp({
     nonce: generateNonce(),
     allowEval: process.env.NODE_ENV !== "production",
     reportUri: CSP_REPORT_URI_PATH,

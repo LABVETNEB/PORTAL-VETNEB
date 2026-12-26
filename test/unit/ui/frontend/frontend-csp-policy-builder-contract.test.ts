@@ -1,13 +1,13 @@
 // test/frontend-csp-policy-builder-contract.test.ts
-// VETNEB #748 - Contract tests for buildReportOnlyCsp.
+// VETNEB #748 - Contract tests for buildCsp.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
   buildCspReportingEndpointConfig,
-  buildReportOnlyCsp,
-  buildReportOnlyCspDirectives,
+  buildCsp,
+  buildCspDirectives,
   CSP_REPORT_TO_GROUP,
   CSP_REPORT_URI_PATH,
   resolveCanonicalReportingOrigin,
@@ -32,20 +32,20 @@ const EXPECTED_BASE_DIRECTIVES: readonly string[] = [
 
 // ----- #747 invariants (must not regress) -----
 
-test("buildReportOnlyCsp() without options matches the #746/#747 contract exactly", () => {
-  assert.deepEqual(buildReportOnlyCspDirectives(), EXPECTED_BASE_DIRECTIVES);
+test("buildCsp() without options matches the #746/#747 contract exactly", () => {
+  assert.deepEqual(buildCspDirectives(), EXPECTED_BASE_DIRECTIVES);
 });
 
-test("buildReportOnlyCsp() returns a single-line header value", () => {
-  const csp = buildReportOnlyCsp();
+test("buildCsp() returns a single-line header value", () => {
+  const csp = buildCsp();
   assert.equal(typeof csp, "string");
   assert.ok(!csp.includes("\n"));
   assert.ok(csp.includes("default-src 'self'; "));
 });
 
-test("buildReportOnlyCsp({ nonce }) appends 'nonce-...' to script-src only", () => {
+test("buildCsp({ nonce }) appends 'nonce-...' to script-src only", () => {
   const nonce = "abc123TESTNONCE==";
-  const directives = buildReportOnlyCspDirectives({ nonce });
+  const directives = buildCspDirectives({ nonce });
   const scriptSrc = directives.find((d) => d.startsWith("script-src "));
   const styleSrc = directives.find((d) => d.startsWith("style-src "));
   assert.ok(scriptSrc?.includes(`'nonce-${nonce}'`));
@@ -53,22 +53,22 @@ test("buildReportOnlyCsp({ nonce }) appends 'nonce-...' to script-src only", () 
 });
 
 test("'unsafe-eval' is emitted only when the caller allows it", () => {
-  const csp = buildReportOnlyCsp({ nonce: "abc123TESTNONCE==" });
+  const csp = buildCsp({ nonce: "abc123TESTNONCE==" });
   assert.ok(csp.includes("'unsafe-inline'"));
   assert.ok(!csp.includes("'unsafe-eval'"));
-  assert.ok(buildReportOnlyCsp({ allowEval: true }).includes("'unsafe-eval'"));
+  assert.ok(buildCsp({ allowEval: true }).includes("'unsafe-eval'"));
 });
 
-test("buildReportOnlyCsp() preserves Google Maps frame-src", () => {
+test("buildCsp() preserves Google Maps frame-src", () => {
   assert.ok(
-    buildReportOnlyCsp().includes(
+    buildCsp().includes(
       "frame-src https://www.google.com https://maps.google.com",
     ),
   );
 });
 
-test("buildReportOnlyCsp() preserves worker-src and manifest-src", () => {
-  const csp = buildReportOnlyCsp();
+test("buildCsp() preserves worker-src and manifest-src", () => {
+  const csp = buildCsp();
   assert.ok(csp.includes("worker-src 'self' blob:"));
   assert.ok(csp.includes("manifest-src 'self'"));
 });
@@ -79,8 +79,8 @@ test("CSP_REPORT_URI_PATH is the canonical same-origin endpoint", () => {
   assert.equal(CSP_REPORT_URI_PATH, "/api/security/csp-report");
 });
 
-test("buildReportOnlyCsp({ reportUri }) appends report-uri as the LAST directive", () => {
-  const directives = buildReportOnlyCspDirectives({
+test("buildCsp({ reportUri }) appends report-uri as the LAST directive", () => {
+  const directives = buildCspDirectives({
     reportUri: CSP_REPORT_URI_PATH,
   });
   assert.equal(
@@ -89,15 +89,15 @@ test("buildReportOnlyCsp({ reportUri }) appends report-uri as the LAST directive
   );
 });
 
-test("buildReportOnlyCsp({ reportUri }) preserves all base directives in order before report-uri", () => {
-  const directives = buildReportOnlyCspDirectives({
+test("buildCsp({ reportUri }) preserves all base directives in order before report-uri", () => {
+  const directives = buildCspDirectives({
     reportUri: CSP_REPORT_URI_PATH,
   });
   assert.deepEqual(directives.slice(0, -1), EXPECTED_BASE_DIRECTIVES);
 });
 
-test("buildReportOnlyCsp({ nonce, reportUri }) supports both at once", () => {
-  const csp = buildReportOnlyCsp({
+test("buildCsp({ nonce, reportUri }) supports both at once", () => {
+  const csp = buildCsp({
     nonce: "abc123TESTNONCE==",
     reportUri: CSP_REPORT_URI_PATH,
   });
@@ -105,20 +105,20 @@ test("buildReportOnlyCsp({ nonce, reportUri }) supports both at once", () => {
   assert.ok(csp.endsWith(`report-uri ${CSP_REPORT_URI_PATH}`));
 });
 
-test("buildReportOnlyCsp() emits report-to only when a reporting group is provided", () => {
+test("buildCsp() emits report-to only when a reporting group is provided", () => {
   for (const opts of [
     {},
     { nonce: "x" },
     { reportUri: CSP_REPORT_URI_PATH },
   ]) {
-    const csp = buildReportOnlyCsp(opts);
+    const csp = buildCsp(opts);
     assert.ok(
       !/\breport-to\b/.test(csp),
       `report-to must require an explicit group (opts=${JSON.stringify(opts)})`,
     );
   }
 
-  const csp = buildReportOnlyCsp({
+  const csp = buildCsp({
     reportUri: CSP_REPORT_URI_PATH,
     reportTo: CSP_REPORT_TO_GROUP,
   });
@@ -127,19 +127,19 @@ test("buildReportOnlyCsp() emits report-to only when a reporting group is provid
   assert.ok(csp.endsWith(`report-to ${CSP_REPORT_TO_GROUP}`));
 });
 
-test("buildReportOnlyCsp() never claims an enforcing CSP", () => {
-  const csp = buildReportOnlyCsp({ reportUri: CSP_REPORT_URI_PATH });
+test("buildCsp() never claims an enforcing CSP", () => {
+  const csp = buildCsp({ reportUri: CSP_REPORT_URI_PATH });
   assert.ok(!csp.toLowerCase().includes("content-security-policy:"));
 });
 
 test("directive count: 14 base + optional report-uri/report-to directives", () => {
-  assert.equal(buildReportOnlyCspDirectives().length, 14);
+  assert.equal(buildCspDirectives().length, 14);
   assert.equal(
-    buildReportOnlyCspDirectives({ reportUri: CSP_REPORT_URI_PATH }).length,
+    buildCspDirectives({ reportUri: CSP_REPORT_URI_PATH }).length,
     15,
   );
   assert.equal(
-    buildReportOnlyCspDirectives({
+    buildCspDirectives({
       reportUri: CSP_REPORT_URI_PATH,
       reportTo: CSP_REPORT_TO_GROUP,
     }).length,

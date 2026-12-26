@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 
 import {
   buildCspReportingEndpointConfig,
-  buildReportOnlyCsp,
+  buildCsp,
   CSP_REPORT_TO_GROUP,
   CSP_REPORT_URI_PATH,
 } from "../../../../frontend/src/lib/security/csp-policy.ts";
@@ -29,27 +29,19 @@ function readIfExists(path: string): string {
 const nextConfigSrc = readIfExists(nextConfigPath);
 const footerSrc = readIfExists(footerPath);
 
-const cspValue = buildReportOnlyCsp({ reportUri: CSP_REPORT_URI_PATH });
+const cspValue = buildCsp({ reportUri: CSP_REPORT_URI_PATH });
 
-test("CSP Report-Only: declares Content-Security-Policy-Report-Only", () => {
+test("CSP: declares the enforcing Content-Security-Policy header", () => {
   assert.ok(nextConfigSrc.length > 0, "frontend/next.config.ts must be readable");
   assert.match(
     nextConfigSrc,
-    /["']Content-Security-Policy-Report-Only["']/,
-    "Content-Security-Policy-Report-Only header must be declared",
+    /key:\s*["']Content-Security-Policy["']/,
+    "Content-Security-Policy header must be declared",
   );
 });
 
-test("CSP Report-Only: does not declare enforcing Content-Security-Policy", () => {
-  const enforcingMatches = nextConfigSrc.match(
-    /["']Content-Security-Policy["'](?!-Report-Only)/g,
-  );
-
-  assert.equal(
-    enforcingMatches,
-    null,
-    "This PR must only add Content-Security-Policy-Report-Only, not enforcing CSP",
-  );
+test("CSP: does not leave a report-only twin behind", () => {
+  assert.doesNotMatch(nextConfigSrc, /Content-Security-Policy-Report-Only/);
 });
 
 test("CSP Report-Only: preserves browser security headers from PR 745", () => {
@@ -144,7 +136,7 @@ test("CSP Report-Only: adds report-to only with a matching Reporting-Endpoints h
   const reportingConfig = buildCspReportingEndpointConfig("https://Portal.Example.com/");
   assert.ok(reportingConfig, "expected a reporting config for a trusted origin");
 
-  const csp = buildReportOnlyCsp({
+  const csp = buildCsp({
     reportUri: CSP_REPORT_URI_PATH,
     reportTo: reportingConfig.reportToGroup,
   });
@@ -157,14 +149,14 @@ test("CSP Report-Only: adds report-to only with a matching Reporting-Endpoints h
   );
 });
 
-test("CSP Report-Only: header remains the last securityHeaders entry", () => {
-  const cspHeaderIndex = nextConfigSrc.indexOf('key: "Content-Security-Policy-Report-Only"');
+test("CSP Report-Only: header remains the last securityHeaders entry (enforced)", () => {
+  const cspHeaderIndex = nextConfigSrc.indexOf('key: "Content-Security-Policy"');
   const reportingHeaderIndex = nextConfigSrc.indexOf('key: "Reporting-Endpoints"');
 
-  assert.ok(cspHeaderIndex > 0, "Content-Security-Policy-Report-Only header must be present");
+  assert.ok(cspHeaderIndex > 0, "Content-Security-Policy header must be present");
   assert.ok(
     reportingHeaderIndex === -1 || cspHeaderIndex > reportingHeaderIndex,
-    "Content-Security-Policy-Report-Only must be the last security header",
+    "Content-Security-Policy must be the last security header",
   );
 });
 

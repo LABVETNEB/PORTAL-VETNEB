@@ -6,6 +6,9 @@ import { DASHBOARD_GEOMETRY_SESSION_COOKIE, DASHBOARD_GEOMETRY_SURFACES, install
 import { addAppCookies } from "../helpers/session";
 import { MAX_DOCUMENT_SCROLL_DELTA_PX } from "../helpers/zero-scroll-contract";
 
+// The injected harness is an inline script, which the enforced CSP blocks.
+test.use({ bypassCSP: true });
+
 const audit = DASHBOARD_GEOMETRY_SURFACES.find((surface) => surface.id === "admin-auditoria");
 if (!audit) throw new Error("C13: missing audit fixture surface");
 const PANEL = '[data-c13-harness="true"] .dashboard-utility-side-panel';

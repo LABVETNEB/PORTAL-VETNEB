@@ -692,18 +692,14 @@ test("frontend CSP report route file is at the correct App Router path and expor
   );
 });
 
-test("next.config.ts declara Content-Security-Policy-Report-Only y no el enforcing", () => {
-  // Production invariant: Report-Only must always be emitted.
-  // Enforcing Content-Security-Policy must remain absent until a dedicated PR
-  // with violation evidence is opened (see docs/security/csp-reporting-rollout.md).
+test("next.config.ts declara Content-Security-Policy enforced", () => {
+  // Production invariant since PR-SEC-15c: the policy is enforced. Going back to
+  // report-only is a deliberate rollback, not a side effect of another change.
   const file = "frontend/next.config.ts";
   const source = read(file);
 
-  assertContains(source, 'key: "Content-Security-Policy-Report-Only"', file);
-
-  // 'key: "Content-Security-Policy"' with a closing quote is NOT a substring of
-  // 'key: "Content-Security-Policy-Report-Only"', so this guard is unambiguous.
-  assertNotContains(source, 'key: "Content-Security-Policy"', file);
+  assertContains(source, 'key: "Content-Security-Policy"', file);
+  assertNotContains(source, "Content-Security-Policy-Report-Only", file);
 });
 
 test("docs/security/csp-reporting-rollout.md contiene términos críticos de enforcement readiness", () => {

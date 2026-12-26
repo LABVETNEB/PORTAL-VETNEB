@@ -10,20 +10,20 @@ import assert from "node:assert/strict";
 
 import {
   buildCspReportingEndpointConfig,
-  buildReportOnlyCsp,
+  buildCsp,
   CSP_REPORT_TO_GROUP,
   CSP_REPORT_URI_PATH,
 } from "../../../../frontend/src/lib/security/csp-policy.ts";
 import { readSourceFile } from "../../../helpers/tracked-source-files.ts";
 
 const NEXT_CONFIG_SOURCE = readSourceFile("frontend/next.config.ts");
-const BASELINE_CSP = buildReportOnlyCsp({ reportUri: CSP_REPORT_URI_PATH });
+const BASELINE_CSP = buildCsp({ reportUri: CSP_REPORT_URI_PATH });
 
-test("next.config.ts consumes buildReportOnlyCsp() as the CSP source of truth", () => {
+test("next.config.ts consumes buildCsp() as the CSP source of truth", () => {
   assert.match(
     NEXT_CONFIG_SOURCE,
-    /buildReportOnlyCsp\(\s*\{/,
-    "expected next.config.ts to build CSP through buildReportOnlyCsp()",
+    /buildCsp\(\s*\{/,
+    "expected next.config.ts to build CSP through buildCsp()",
   );
   assert.doesNotMatch(
     NEXT_CONFIG_SOURCE,
@@ -33,7 +33,7 @@ test("next.config.ts consumes buildReportOnlyCsp() as the CSP source of truth", 
   assert.match(
     NEXT_CONFIG_SOURCE,
     /reportUri:\s*CSP_REPORT_URI_PATH/,
-    "next.config.ts must pass the canonical report-uri path to buildReportOnlyCsp()",
+    "next.config.ts must pass the canonical report-uri path to buildCsp()",
   );
 });
 
@@ -45,14 +45,9 @@ test("next.config.ts CSP Report-Only references /api/security/csp-report", () =>
   );
 });
 
-test("next.config.ts does NOT introduce Content-Security-Policy enforcing", () => {
-  // Allow the Report-Only header. Forbid the enforcing one.
-  // Match the header KEY only, not the substring inside report-only.
-  const enforcing = /["']Content-Security-Policy["']\s*[,:]/i;
-  assert.ok(
-    !enforcing.test(NEXT_CONFIG_SOURCE),
-    "Content-Security-Policy (enforcing) must not appear as a header key",
-  );
+test("next.config.ts emits the enforcing Content-Security-Policy header key", () => {
+  assert.match(NEXT_CONFIG_SOURCE, /key:\s*"Content-Security-Policy"/);
+  assert.doesNotMatch(NEXT_CONFIG_SOURCE, /Content-Security-Policy-Report-Only/);
 });
 
 test("next.config.ts wires report-to and Reporting-Endpoints to the trusted origin guard", () => {
@@ -85,7 +80,7 @@ test("CSP builder omits report-to when no trusted canonical origin exists", () =
 test("CSP reporting config emits report-to and Reporting-Endpoints for a trusted canonical origin", () => {
   const reportingConfig = buildCspReportingEndpointConfig("https://Portal.Example.com/");
   assert.ok(reportingConfig, "expected a reporting config for a trusted origin");
-  const csp = buildReportOnlyCsp({
+  const csp = buildCsp({
     reportUri: CSP_REPORT_URI_PATH,
     reportTo: reportingConfig.reportToGroup,
   });
@@ -173,7 +168,7 @@ type SmokeHeaders = {
 function assembleReportingHeaders(siteUrl: string | null | undefined): SmokeHeaders {
   const reportingConfig = buildCspReportingEndpointConfig(siteUrl);
   return {
-    cspReportOnly: buildReportOnlyCsp({
+    cspReportOnly: buildCsp({
       reportUri: CSP_REPORT_URI_PATH,
       reportTo: reportingConfig?.reportToGroup,
     }),
