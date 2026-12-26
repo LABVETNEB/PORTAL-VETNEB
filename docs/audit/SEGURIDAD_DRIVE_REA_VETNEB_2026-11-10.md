@@ -306,7 +306,7 @@ externa. Sólo se releyó lo que tocan #2110 y #2111; el resto resume las filas 
 
 | Pendiente | Precondición | Actor |
 |---|---|---|
-| SEC-11: verificar en producción login y paneles con la política obligatoria (§11.10) | Inicios de sesión; cuentas de prueba para que compute | Agente con delegación R3; inicios de sesión: Nico |
+| SEC-11: decidir PR-SEC-15c (enforced); PR-SEC-15b ya está publicada (§11.9) | Decisión sobre la cobertura de §11.9 | Decisión: Nico. Código: agente con autorización R2 |
 | SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
 | SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
 | SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
@@ -440,3 +440,6 @@ particular ni otros navegadores, y con menos de dos semanas de observación de l
 Informativo, no es evidencia (§17, cuenta real): a las 05:52Z el login de admin funcionó y la carga
 de sus 10 módulos no registró bloqueos en el navegador ni en los registros del frontend.
 Lo mismo a las 06:00Z con el login de clínica y sus 5 módulos.
+
+Pendiente de SEC-11: verificar con cuentas de prueba los paneles (incluido particular) y la vista
+previa y descarga de informes.
