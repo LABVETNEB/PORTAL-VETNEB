@@ -3,6 +3,12 @@
 Estado: **PARCIAL.** Acta documental (docs-only): no modifica código, tests, variables, servicios ni
 despliegues. No contiene cookies, tokens, valores de variables, datos clínicos ni cuerpos de respuesta.
 
+**Desvío de `AGENTS.md` §17.** Las sesiones de admin y de clínica usaron cuentas reales, no usuarios ni
+tenant de prueba (confirmado por Nico el 2026-12-26). Los paneles pudieron mostrar datos reales en
+pantalla. No se capturó, registró ni copió contenido: sólo rutas, etiquetas de navegación, directivas y
+orígenes bloqueados. Por ese desvío, las observaciones de admin y clínica son informativas y **no
+cuentan como evidencia** para cerrar ningún control.
+
 ## 1. Alcance de la evidencia
 
 | Campo | Valor |
@@ -53,8 +59,8 @@ app de escritorio (Chromium 156, escritorio). Sólo se registraron directiva y o
 |---|---|---|
 | Público | `/`, `/contacto` (con el mapa), `/precios`, `/profesionales`, `/login`, `/particulares`, `/servicios`, `/clinicas`, `/histopatologia-veterinaria`, `/citologia-veterinaria`, `/informes-veterinarios`, `/laboratorio-patologico-veterinario` | 0 |
 | Público, navegación interna | 8 cambios de ruta desde `/` y cambio de tema | 0 |
-| Admin | Los 10 módulos, cada uno con carga completa | 0 |
-| Clínica | `operaciones`, `informes`, `logistica`, `perfil`, `tokens`, cada uno con carga completa | 0 |
+| Admin (cuenta real, §17) | Los 10 módulos, cada uno con carga completa | 0, informativo |
+| Clínica (cuenta real, §17) | `operaciones`, `informes`, `logistica`, `perfil`, `tokens`, cada uno con carga completa | 0, informativo |
 | Particular | Panel con sesión | NOT_RUN |
 
 No se abrieron diálogos ni informes, no se subieron archivos y no se guardó, borró ni modificó nada.
@@ -82,7 +88,8 @@ sección 3; la ausencia de eventos en los registros durante esas sesiones no pru
 |---|---|
 | Cabeceras de `/`, `/dashboard` sin sesión y enlace público inválido | PASSED (lectura) |
 | Cabeceras de documentos con sesión | NOT_RUN |
-| Público, admin y clínica sin violaciones | PASSED (alcance de la sección 3) |
+| Superficie pública sin violaciones | PASSED (alcance de la sección 3) |
+| Admin y clínica sin violaciones, con usuarios de prueba | BLOCKED (faltan cuentas y tenant de prueba) |
 | Panel de particular | NOT_RUN |
 | Envío y registro de reportes desde un navegador real | PASSED |
 | Firefox, Safari y móviles | NOT_RUN |
@@ -99,5 +106,5 @@ sección 3; la ausencia de eventos en los registros durante esas sesiones no pru
 - En Report-Only el navegador ignora `upgrade-insecure-requests` y lo avisa en consola.
 
 Para PR-SEC-15c, el [roadmap](../audit/AUDITORIA_SEGURIDAD_CAJA_BLANCA_ROADMAP_2026-11-11.md) pide
-PR-SEC-15b sin violaciones legítimas y EV-03. Esta acta aporta ambos dentro de su alcance; decidir si
-alcanza corresponde a Nico.
+PR-SEC-15b sin violaciones legítimas y EV-03. Esta acta aporta EV-03 y la ausencia de violaciones en la
+superficie pública. Para los paneles falta repetir la observación con cuentas de prueba.

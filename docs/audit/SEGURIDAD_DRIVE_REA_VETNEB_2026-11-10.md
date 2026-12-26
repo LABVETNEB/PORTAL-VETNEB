@@ -414,7 +414,8 @@ ejecutó contra ninguna base: su runbook lo reserva a una persona.
 
 | Control | Estado |
 |---|---|
-| 12 rutas públicas, 10 módulos de admin y 5 de clínica sin violaciones (Chromium de escritorio) | PASSED |
+| 12 rutas públicas sin violaciones (Chromium de escritorio) | PASSED |
+| 10 módulos de admin y 5 de clínica con usuarios de prueba | BLOCKED (se observaron con cuentas reales; no computa, §17) |
 | Reporte de una violación provocada desde Chrome instalado hasta los registros | PASSED |
 | Panel de particular, Firefox, Safari y móviles | NOT_RUN |
 | PR-SEC-15c (política enforced) | NOT_RUN |
