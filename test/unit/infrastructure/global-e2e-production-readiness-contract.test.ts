@@ -34,7 +34,7 @@ const GLOBAL_SURFACES: readonly GlobalSurface[] = [
         path: "frontend/next.config.ts",
         markers: [
           "buildSecurityHeaders",
-          "Content-Security-Policy-Report-Only",
+          "Content-Security-Policy",
           "X-Content-Type-Options",
         ],
       },
@@ -54,7 +54,7 @@ const GLOBAL_SURFACES: readonly GlobalSurface[] = [
       },
       {
         path: "test/unit/ui/frontend/frontend-next-config-security-headers.test.ts",
-        markers: ["X-Content-Type-Options", "Content-Security-Policy-Report-Only"],
+        markers: ["X-Content-Type-Options", "Content-Security-Policy"],
       },
     ],
   },

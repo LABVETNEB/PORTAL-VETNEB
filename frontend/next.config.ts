@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 import {
   buildCspReportingEndpointConfig,
-  buildReportOnlyCsp,
+  buildCsp,
   CSP_REPORT_URI_PATH,
 } from "./src/lib/security/csp-policy";
 import { INTER_FONT_PATH } from "./src/lib/fonts";
@@ -33,7 +33,7 @@ export function buildSecurityHeaders(
       ? process.env.NEXT_PUBLIC_SITE_URL
       : options.siteUrl;
   const reportingConfig = buildCspReportingEndpointConfig(siteUrl);
-  const contentSecurityPolicyReportOnly = buildReportOnlyCsp({
+  const contentSecurityPolicy = buildCsp({
     allowEval: !isProduction,
     reportUri: CSP_REPORT_URI_PATH,
     reportTo: reportingConfig?.reportToGroup,
@@ -74,8 +74,8 @@ export function buildSecurityHeaders(
         ]
       : []),
     {
-      key: "Content-Security-Policy-Report-Only",
-      value: contentSecurityPolicyReportOnly,
+      key: "Content-Security-Policy",
+      value: contentSecurityPolicy,
     },
   ];
 }

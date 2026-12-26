@@ -106,7 +106,7 @@ test("next.config.ts securityHeaders block has no duplicate keys", () => {
     "Permissions-Policy",
     "Strict-Transport-Security",
     "Reporting-Endpoints",
-    "Content-Security-Policy-Report-Only",
+    "Content-Security-Policy",
   ];
 
   for (const key of securityHeaderKeys) {
@@ -193,10 +193,10 @@ test("middleware session separation contract is intact after next.config changes
   );
 });
 
-test("the proxy stamps a report-only nonce on documents and the layout renders per request", () => {
+test("the proxy stamps an enforced nonce policy on documents and the layout renders per request", () => {
   const proxy = read(MIDDLEWARE_PATH);
   assert.ok(proxy.includes("nonce: generateNonce()"));
-  assert.ok(proxy.includes('const CSP_HEADER = "Content-Security-Policy-Report-Only";'));
+  assert.ok(proxy.includes('const CSP_HEADER = "Content-Security-Policy";'));
   assert.ok(proxy.includes("headers.set(CSP_HEADER, policy);"));
   assert.ok(proxy.includes("response.headers.set(CSP_HEADER, policy);"));
   assert.ok(read("frontend/src/app/layout.tsx").includes("await connection();"));

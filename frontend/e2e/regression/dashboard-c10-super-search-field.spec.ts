@@ -4,6 +4,9 @@ import { build } from "esbuild";
 import { resolve } from "node:path";
 import { DASHBOARD_GEOMETRY_SESSION_COOKIE, DASHBOARD_GEOMETRY_SURFACES, installSurfaceMocks, suppressNextDevChrome, waitForLayoutSettled } from "../helpers/dashboard-geometry-matrix";
 import { addAppCookies } from "../helpers/session";
+
+// The injected harness is an inline script, which the enforced CSP blocks.
+test.use({ bypassCSP: true });
 const audit = DASHBOARD_GEOMETRY_SURFACES.find((surface) => surface.id === "admin-auditoria");
 if (!audit) throw new Error("C10: missing audit fixture surface"); let harness = "";
 test.beforeAll(async () => {

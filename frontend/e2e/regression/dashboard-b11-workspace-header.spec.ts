@@ -16,6 +16,9 @@ import {
 import { A03_ADAPTIVE_DATASET_COOKIE } from "../helpers/dashboard-adaptive-limit-matrix";
 import { addAppCookies, sessionCookie } from "../helpers/session";
 
+// The injected harness is an inline script, which the enforced CSP blocks.
+test.use({ bypassCSP: true });
+
 // B11 is the target-geometry bridge for A02, the height-ledger analysis for
 // A03, and a zero-scroll-preserving change under A08. The complete matrices
 // remain owned by those three contracts; this spec proves the B11 delta itself

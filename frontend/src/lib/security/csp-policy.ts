@@ -1,22 +1,21 @@
 // frontend/src/lib/security/csp-policy.ts
-// VETNEB #748 - CSP Report-Only policy builder.
+// VETNEB #748 - CSP policy builder. Enforced since PR-SEC-15c.
 // Pure function. No I/O, no runtime side-effects, no external dependencies.
 //
 // INVARIANTS (do not break without explicit PR):
 // - Without options, returned policy MUST stay byte-equivalent (directive set
-//   and order) to the baseline Content-Security-Policy-Report-Only from
-//   previous PRs (#746/#747).
+//   and order) to the baseline from PRs #746/#747.
 // - Adding only `reportUri` appends `report-uri <uri>` as the LAST directive,
 //   preserving the rest of the order. If `reportTo` is present, it follows
 //   `report-uri` and MUST match a Reporting-Endpoints header.
-// - This module MUST NOT emit Content-Security-Policy (enforcing).
+// - This module builds the value only; callers choose the header name.
 // - This module MUST NOT emit `report-to` unless a caller provides a reporting
 //   group after validating a confirmed absolute canonical origin.
-// - `'unsafe-inline'` is kept temporarily (see #747); browsers that honour a
-//   nonce in `script-src` ignore it.
+// - `'unsafe-inline'` stays in `script-src` for documents that carry the static
+//   policy without a nonce; browsers that honour a nonce ignore it.
 // - `'unsafe-eval'` is emitted only when the caller asks (development tooling).
 
-export type BuildReportOnlyCspOptions = {
+export type BuildCspOptions = {
   /**
    * If provided, `'nonce-<nonce>'` is appended to `script-src`. `style-src`
    * keeps `'unsafe-inline'`: a nonce there cannot cover style attributes.
@@ -41,7 +40,7 @@ export type BuildReportOnlyCspOptions = {
   reportTo?: string;
 };
 
-function buildDirectives(options: BuildReportOnlyCspOptions): readonly string[] {
+function buildDirectives(options: BuildCspOptions): readonly string[] {
   const { nonce, allowEval, reportUri, reportTo } = options;
 
   const scriptSrc: string[] = ["'self'", "'unsafe-inline'"];
@@ -83,14 +82,14 @@ function buildDirectives(options: BuildReportOnlyCspOptions): readonly string[] 
   return directives;
 }
 
-export function buildReportOnlyCsp(
-  options: BuildReportOnlyCspOptions = {},
+export function buildCsp(
+  options: BuildCspOptions = {},
 ): string {
   return buildDirectives(options).join("; ");
 }
 
-export function buildReportOnlyCspDirectives(
-  options: BuildReportOnlyCspOptions = {},
+export function buildCspDirectives(
+  options: BuildCspOptions = {},
 ): readonly string[] {
   return buildDirectives(options);
 }

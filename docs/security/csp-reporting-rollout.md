@@ -9,22 +9,24 @@ the conditions required before any future promotion to enforcement.
 
 ## 2. Current state
 
+PR-SEC-15c enforces the policy. Sections that describe `Content-Security-Policy-Report-Only`
+record the earlier observation phase; section 9 keeps the pre-enforcement checklist as it was.
+
 | Attribute | Value |
 |---|---|
-| CSP mode | `Content-Security-Policy-Report-Only` |
-| Enforcing CSP | **absent — intentional** |
+| CSP mode | `Content-Security-Policy` (enforced, PR-SEC-15c) |
 | Report sink | `/api/security/csp-report` |
 | `report-uri` | always present (same-origin fallback, browser-compatible) |
 | `report-to` | only when `NEXT_PUBLIC_SITE_URL` resolves to a trusted canonical HTTPS origin |
 | `Reporting-Endpoints` | only when `NEXT_PUBLIC_SITE_URL` resolves to a trusted canonical HTTPS origin |
 | HSTS preload | **absent — intentional** |
 | Nonce por solicitud | en `script-src` de cada documento, desde `frontend/src/proxy.ts` (PR-SEC-15b) |
+| `'unsafe-inline'` | retenido: estilos, y scripts de documentos con la política estática sin nonce |
 | `'unsafe-eval'` | sólo en desarrollo |
 
 Production telemetry (PR-SEC-15a): the sink emits one aggregate single-line JSON event per violation via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`), including every `csp-violation` entry of a Reporting API batch, up to 32 per request; any excess is counted in a single `csp-report-batch-truncated` event (`dropped`). A request body over 16 KB is still rejected with 413 and logs nothing. It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
 
-Report-Only mode collects violation reports without blocking any resource.
-No request is rejected. No user session is disrupted.
+A violation now blocks the resource in the browser and is still reported to the sink.
 
 ## 3. Headers emitted per environment
 
@@ -152,10 +154,10 @@ Unset or clear `NEXT_PUBLIC_SITE_URL` in the production environment.
 The guard will reject the empty/unsafe value and fall back to report-uri-only
 mode automatically. No code change is required.
 
-### Disable all CSP reporting
+### Return to Report-Only
 
-Remove or comment out the `Content-Security-Policy-Report-Only` block in
-`frontend/next.config.ts` → `buildSecurityHeaders()`. Requires a deploy.
+Revert the PR-SEC-15c commit and redeploy. The header name goes back to
+`Content-Security-Policy-Report-Only`; reporting stays the same. There is no data to migrate.
 
 ### Disable the report endpoint
 
