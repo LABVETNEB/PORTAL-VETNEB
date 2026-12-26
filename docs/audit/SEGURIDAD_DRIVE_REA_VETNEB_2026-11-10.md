@@ -455,7 +455,7 @@ que no haya habido bloqueos.
 | Pendiente | Precondición | Actor |
 |---|---|---|
 | SEC-11: paneles (incluido particular) y vista previa y descarga de informes en producción | Cuentas e informes de prueba | Cuentas: Nico. Recorrido: agente con delegación R3 |
-| SEC-11: CSP en Firefox, Safari y móviles (§11.9) | Navegadores y dispositivos | Nico o agente con delegación R3 |
+| SEC-11: CSP en Safari real y en dispositivos móviles (§11.13) | Dispositivos | Nico |
 | SEC-13: atar el schema 0033 y 0034 a la base del backend productivo (BLOCKED, §11.4) | Deploy identificado | [MANUAL-NICO], R3 |
 | SEC-13: login de admin y clínica en producción con cuentas de prueba (§11.4; en §11.10 sólo informativo) | Cuentas de prueba | Agente con delegación R3; inicios de sesión: Nico |
 | SEC-13: obligatoriedad, autenticador real, break-glass y navegador contra el backend desplegado (§11.4, §11.8) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
@@ -489,3 +489,15 @@ Para activarlo en producción se confirma la secuencia de
 [PR-SEC-19g](../implementation/PR-SEC-19g-admin-mfa-required.md): enrolar dos autenticadores por admin
 antes de poner `true`. Un admin sin autenticador sólo entra con un código de recuperación, que para una
 cuenta que nunca enroló emite el break-glass.
+
+### 11.13. CSP en Firefox y WebKit (2026-12-26, `main@42eaeb55`)
+
+Frontend `live` en `42eaeb55`. Firefox 162.0.1 y WebKit 27.2 de Playwright en Windows, sin iniciar
+sesión ni enviar formularios, 15:24–15:29Z.
+
+| Control | Estado |
+|---|---|
+| 15 rutas públicas en anchos 1366 y 390, por cada motor: política obligatoria, sin violaciones ni errores | PASSED |
+| Navegación interna y registro del service worker | PASSED |
+| Registros del frontend 14:35–15:30Z sin `csp-violation` | PASSED (lectura) |
+| Safari real, dispositivos móviles y paneles en estos motores | NOT_RUN |
