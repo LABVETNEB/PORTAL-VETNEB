@@ -60,34 +60,38 @@ test.describe("home hero — evidence-first (PR-10)", () => {
 
 });
 
-test.describe("home hero - production image optimizer (P2)", () => {
-  test("hero next/image se sirve por el optimizador sharp con dimensiones reales (P2)", async ({
+test.describe("home hero - production image file (P2)", () => {
+  test("hero next/image se sirve como archivo publicado, sin conversión en el servidor (P2)", async ({
     page,
   }) => {
-    const optimizedResponsePromise = page.waitForResponse((response) => {
+    const conversions: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/_next/image") conversions.push(request.url());
+    });
+    const heroResponsePromise = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
-        url.pathname === "/_next/image" &&
-        url.searchParams.get("url")?.includes("hero-microscope-vetneb") === true
+        url.pathname.startsWith("/_next/static/media/") &&
+        url.pathname.includes("hero-microscope-vetneb")
       );
     });
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
-    const optimizedResponse = await optimizedResponsePromise;
+    const heroResponse = await heroResponsePromise;
 
     const heroImage = page.getByAltText(
       "Microscopio en laboratorio patológico veterinario",
     );
     await expect(heroImage).toBeVisible();
-    await expect(heroImage).toHaveAttribute("src", /\/_next\/image\?/);
+    await expect(heroImage).toHaveAttribute("src", /\/_next\/static\/media\/hero-microscope-vetneb/);
 
-    expect(optimizedResponse.status()).toBe(200);
-    expect(optimizedResponse.ok()).toBe(true);
-    expect(optimizedResponse.headers()["content-type"]).toMatch(/^image\//);
+    expect(heroResponse.status()).toBe(200);
+    expect(heroResponse.ok()).toBe(true);
+    expect(heroResponse.headers()["content-type"]).toMatch(/^image\//);
 
-    const optimizedBody = await optimizedResponse.body();
-    expect(optimizedBody.byteLength).toBeGreaterThan(0);
+    const heroBody = await heroResponse.body();
+    expect(heroBody.byteLength).toBeGreaterThan(0);
 
     await expect
       .poll(() =>
@@ -105,5 +109,6 @@ test.describe("home hero - production image optimizer (P2)", () => {
 
     expect(naturalDimensions.naturalWidth).toBeGreaterThan(0);
     expect(naturalDimensions.naturalHeight).toBeGreaterThan(0);
+    expect(conversions).toEqual([]);
   });
 });

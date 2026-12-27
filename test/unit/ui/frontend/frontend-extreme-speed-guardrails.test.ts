@@ -254,11 +254,11 @@ test("next.config enables compress and strips powered-by header", () => {
   );
 });
 
-test("next.config serves optimized images as webp only", () => {
+test("next.config never converts images on the server", () => {
   const source = read("frontend/next.config.ts");
 
-  assert.ok(source.includes('formats: ["image/webp"]'), "next.config must serve webp images");
-  assert.ok(!source.includes("image/avif"), "avif encoding exhausts the 512 MB frontend service");
+  assert.ok(source.includes("unoptimized: true"), "on-demand conversion exhausts the 512 MB frontend service");
+  assert.ok(!source.includes("formats:"), "image formats only apply to on-demand conversion");
 });
 
 test("next.config sets sw.js no-cache and Service-Worker-Allowed header", () => {
