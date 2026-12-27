@@ -79,9 +79,9 @@ function PricingSkeletonGrid() {
   return (
     <div data-pricing-skeleton="true">
       <p className="sr-only">Cargando precios disponibles...</p>
-      <div className="public-duo" aria-hidden="true">
+      <div className="public-grid" aria-hidden="true">
         {[0, 1].map((i) => (
-          <div key={i} className="public-price-list">
+          <div key={i} className="public-card">
             <div className="clinical-skeleton h-12 w-2/3 rounded-xl" />
             {[0, 1, 2, 3].map((j) => (
               <div key={j} className="clinical-skeleton mt-5 h-10 w-full rounded-xl" />
@@ -186,7 +186,7 @@ export function PreciosContent() {
           <>
             <div className="public-included">
               <p className="public-subtitle">Incluido en cada estudio</p>
-              <ul className="public-uses">
+              <ul className="public-feature-list">
                 {[
                   "Informe diagnóstico digital",
                   "Acceso al portal para consulta del caso",
@@ -197,12 +197,16 @@ export function PreciosContent() {
               </ul>
             </div>
 
-            <div className="public-duo">
+            <div className="public-grid">
               {pricingCategories.map((category) => {
                 const categoryHeadingId = `pricing-category-${toSemanticId(category.category)}`;
 
                 return (
-                  <article key={category.category} aria-labelledby={categoryHeadingId}>
+                  <article
+                    key={category.category}
+                    aria-labelledby={categoryHeadingId}
+                    className="public-card"
+                  >
                     <h3 id={categoryHeadingId} className="public-subtitle">
                       {category.category}
                     </h3>
@@ -222,7 +226,7 @@ export function PreciosContent() {
                       <PublicRouteControl
                         href="/contacto"
                         variant="bare"
-                        className="public-pill public-pill-line"
+                        className="public-pill"
                       >
                         Consultar este estudio
                         <PublicPillArrow />
@@ -232,32 +236,36 @@ export function PreciosContent() {
                 );
               })}
             </div>
-
-            {hasConsultarItems(pricingCategories) && (
-              <div className="public-card public-card-bar">
-                <div>
-                  <p className="public-card-heading">Estudios con valor a Consultar</p>
-                  <p>
-                    El precio depende de la complejidad, las tinciones
-                    especiales requeridas o la coordinación previa con
-                    el laboratorio.
-                  </p>
-                </div>
-                <PublicRouteControl
-                  href="/contacto"
-                  variant="bare"
-                  className="public-pill"
-                >
-                  Coordinar por contacto
-                  <PublicPillArrow />
-                </PublicRouteControl>
-              </div>
-            )}
           </>
         ) : (
           <p className="public-note">No hay precios disponibles.</p>
         )}
       </section>
+
+      {hasConsultarItems(pricingCategories) && (
+        <section
+          className="public-section public-section-mint"
+          aria-labelledby="pricing-consult-heading"
+        >
+          <h2 id="pricing-consult-heading" className="public-title">
+            Estudios con valor a Consultar
+          </h2>
+          <p className="public-lead">
+            El precio depende de la complejidad, las tinciones especiales
+            requeridas o la coordinación previa con el laboratorio.
+          </p>
+          <div className="public-actions">
+            <PublicRouteControl
+              href="/contacto"
+              variant="bare"
+              className="public-pill"
+            >
+              Coordinar por contacto
+              <PublicPillArrow />
+            </PublicRouteControl>
+          </div>
+        </section>
+      )}
     </PublicLayout>
   );
 }

@@ -37,11 +37,12 @@ test("precios page keeps category priority with citologías then histopatología
 test("precios page renders responsive side-by-side category cards with formal medical visual style", () => {
   const source = read(PRECIOS_CONTENT_PATH);
 
-  assert.ok(source.includes('className="public-duo"'));
+  assert.ok(source.includes('className="public-grid"'));
+  assert.ok(source.includes('className="public-card"'));
   assert.ok(source.includes('<h3 id={categoryHeadingId} className="public-subtitle">'));
   assert.ok(source.includes('className="public-price-list"'));
   assert.equal(source.includes("bg-[hsl(var(--vetneb-navy))]"), false);
-  assert.ok(source.includes('className="public-pill public-pill-line"'));
+  assert.ok(source.includes('className="public-pill"'));
   assert.equal(source.includes("estudios disponibles"), false);
 });
 

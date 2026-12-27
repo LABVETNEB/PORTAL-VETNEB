@@ -236,18 +236,19 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-section-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px clamp(28px, 6vw, 110px);
   margin-bottom: clamp(36px, 5vw, 84px);
 }
 
 .public-section-head :is(.public-title, .public-title + *) { margin-top: 0; }
 .public-solo { max-width: 1050px; }
-.public-duo { display: grid; gap: clamp(36px, 7vw, 120px); align-items: start; }
+.public-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(36px, 7vw, 120px); align-items: start; }
 .public-copy-block { max-width: 44em; margin-top: 22px; color: var(--page-soft); font-size: 17px; line-height: 1.6; }
 
 /* Columns with a round sample */
 
-.public-cols { display: grid; border-top: var(--page-bold-line); }
+.public-cols { display: grid; grid-template-columns: minmax(0, 1fr); border-top: var(--page-bold-line); }
 .public-cols > * { padding: 24px 0; }
 .public-cols > * + * { border-top: 1px solid hsl(var(--vetneb-line)); }
 .public-cols h3,
@@ -292,7 +293,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 /* Cards */
 
-.public-grid { display: grid; gap: clamp(12px, 1.3vw, 20px); }
+.public-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(12px, 1.3vw, 20px); }
 .public-grid > * { height: 100%; }
 
 .public-card {
@@ -441,7 +442,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-price > p { min-width: 0; overflow-wrap: anywhere; }
 .public-price > .public-price-value { flex: none; max-width: 50%; color: hsl(var(--vetneb-teal-ink)); font-weight: 500; text-align: right; }
-.public-included { display: grid; gap: 28px; margin-bottom: clamp(48px, 6vw, 104px); }
+.public-included { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-bottom: clamp(38px, 4.4vw, 76px); }
+.public-included li { font-size: 19px; }
 
 .public-note {
   max-width: 1050px;
@@ -695,7 +697,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 /* Short statements */
 
-.public-uses { display: grid; column-gap: clamp(20px, 3vw, 50px); border-top: var(--page-bold-line); }
+.public-uses { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: clamp(20px, 3vw, 50px); border-top: var(--page-bold-line); }
 
 .public-uses li {
   padding: 24px 0 30px;
@@ -722,7 +724,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 /* Numbered steps; `trail` adds the line that fills while scrolling */
 
-.public-path { display: grid; gap: clamp(36px, 7vw, 130px); }
+.public-path { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(36px, 7vw, 130px); }
 
 .public-steps {
   --steps-number: hsl(var(--vetneb-teal));
@@ -784,6 +786,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   .public-path { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   .public-path-aside { position: sticky; top: 120px; align-self: start; }
   .public-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-included { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: end; }
   .public-grid > .public-grid-wide { grid-column: 1 / -1; }
   .public-card-wide .public-feature-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
   .public-uses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -845,6 +848,23 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   .public-search .public-pill { width: 100%; }
   .public-search { flex-wrap: wrap; padding: 12px 14px 14px 22px; border-radius: 26px; }
   .public-search input { flex-basis: 100%; }
+
+  /* Long words and long labels have to fit a phone: the page clips what sticks out. */
+  .public-actions .public-pill { white-space: normal; text-align: left; }
+  .public-row { column-gap: 12px; }
+  .public-row h3 { font-size: clamp(20px, 6.1vw, 26px); }
+  .public-card-top { gap: 12px; }
+  .public-card-top > div:first-child { min-width: 0; }
+  :is(.public-row, .public-card-top) h3 { overflow-wrap: break-word; }
+  .public-card-wide h3 { font-size: clamp(20px, 6.3vw, 34px); letter-spacing: -0.025em; }
+}
+
+@media (max-width: 359px) {
+  .public-row { grid-template-columns: 48px minmax(0, 1fr) 42px; }
+  .public-row .public-specimen-lens { width: 48px; }
+  .public-card-top .public-specimen-lens { width: 56px; }
+  .public-card-top h3 { font-size: 20px; }
+  :is(.public-row, .public-card-wide) h3 { font-size: 18.5px; }
 }
 
 /* Pointer feedback */

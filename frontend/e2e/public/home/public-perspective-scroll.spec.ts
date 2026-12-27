@@ -143,6 +143,30 @@ test("contact explains a wrong field and ticks a right one without sending anyth
   expect(sent).toBe(0);
 });
 
+// The page clips what sticks out, so its own width does not reveal a cut card.
+test("phones show every title, text and control whole", async ({ page }) => {
+  for (const path of ["/", "/servicios", "/clinicas", "/contacto", "/precios", "/histopatologia-veterinaria"]) {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(path);
+    await waitForHydration(page);
+
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const cut = await page.locator(".public-shell > main, .public-footer").evaluateAll((areas) =>
+        areas.flatMap((area) =>
+          [...area.querySelectorAll<HTMLElement>("h1, h2, h3, p, li, button, input, textarea, article")]
+            .filter((element) => {
+              const { left, right, width: size } = element.getBoundingClientRect();
+              return size > 1 && element.checkVisibility() && (left < -1 || right > window.innerWidth + 1);
+            })
+            .map((element) => element.textContent?.trim().slice(0, 40)),
+        ),
+      );
+      expect(cut, `${path} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
 test("the specimen trail fills with scroll and the header steps aside and returns", async ({ page }) => {
   await page.goto("/");
   await waitForHydration(page);
