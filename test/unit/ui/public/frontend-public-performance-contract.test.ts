@@ -12,6 +12,7 @@ const SCROLL_REVEAL_PATH =
 const HERO_IMAGE_PATH =
   "frontend/public/images/hero-microscope-vetneb.webp";
 const SPECIMEN_IMAGES_DIR = "frontend/public/images/muestras";
+const SPECIMEN_LENSES_DIR = "frontend/public/images/muestras-lente";
 const SPECIMEN_IMAGES_PATH = "frontend/src/lib/public-specimen-images.ts";
 const SPECIMEN_STYLES_PATH = "frontend/src/styles/public/specimen.css";
 const SPECIMEN_REVEAL_PATH = "frontend/src/components/public/SpecimenReveal.tsx";
@@ -164,16 +165,22 @@ test("TEST-GLOBAL-08 G06-P13 kills M-P02 when unmount cleanup skips GSAP context
   assert.equal(await run(mutant), 0, "M-P02 leaves GSAP context active after unmount");
 });
 
-test("every specimen file has one entry, one static import and a bounded weight", () => {
+test("every specimen file has one entry, a small copy of the same photo and a bounded weight", async () => {
   const source = read(SPECIMEN_IMAGES_PATH);
   const files = readdirSync(resolve(process.cwd(), SPECIMEN_IMAGES_DIR));
   const names = [...source.matchAll(/^ {2}"([a-z0-9-]+)": \{ image/gm)].map((match) => `${match[1]}.webp`);
 
+  const { lensDifference } = await import("../../../../frontend/scripts/build-specimen-lenses.mjs");
+
   assert.deepEqual([...files].sort(), [...names].sort());
+  assert.deepEqual(readdirSync(resolve(process.cwd(), SPECIMEN_LENSES_DIR)).sort(), [...files].sort());
 
   for (const file of files) {
     assert.ok(source.includes(`from "../../public/images/muestras/${file}"`), `${file} must be imported`);
     assert.ok(statSync(resolve(process.cwd(), SPECIMEN_IMAGES_DIR, file)).size <= 250_000, `${file} is too heavy`);
+    assert.ok(source.includes(`from "../../public/images/muestras-lente/${file}"`), `${file} must import its small copy`);
+    assert.ok(statSync(resolve(process.cwd(), SPECIMEN_LENSES_DIR, file)).size <= 80_000, `the small ${file} is too heavy`);
+    assert.ok((await lensDifference(file)) < 4, `${file} changed: run frontend/scripts/build-specimen-lenses.mjs`);
   }
 });
 
@@ -200,6 +207,7 @@ test("the reveal asks for the large photo only with hover and full motion", () =
 
   assert.ok(source.includes('"(hover: hover) and (prefers-reduced-motion: no-preference)"'));
   assert.ok(source.includes("window.matchMedia(REVEAL_MEDIA).matches"));
+  assert.ok(source.includes("resize.unobserve(card)"), "a card far from the screen must drop its large photo");
   assert.ok(source.includes("near.disconnect()"));
   assert.ok(source.includes("resize.disconnect()"));
 });

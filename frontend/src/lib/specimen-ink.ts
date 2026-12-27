@@ -101,6 +101,11 @@ export function createInkPainter(canvas: HTMLCanvasElement, palette: SpecimenInk
   };
 }
 
+/** Frees the graphics memory of a canvas that will not be drawn again. */
+export function releaseInk(canvas: HTMLCanvasElement) {
+  canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+}
+
 type InkStill = { palette: SpecimenInkPalette; scale: number; spread?: number; seed: number };
 
 /** Draws one motionless frame of a stain, then frees its WebGL context. */
@@ -108,13 +113,16 @@ export function drawInkStill(target: HTMLCanvasElement, ink: InkStill, width: nu
   const source = document.createElement("canvas");
   const paint = createInkPainter(source, ink.palette, ink.scale, ink.spread ?? 0.3);
 
-  if (!paint) return false;
+  if (!paint) {
+    releaseInk(source);
+    return false;
+  }
 
   paint(width, height, ink.seed, new Float32Array(INK_DROP_COUNT * 3).fill(-1));
   target.width = source.width;
   target.height = source.height;
   target.getContext("2d")?.drawImage(source, 0, 0);
-  source.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+  releaseInk(source);
 
   return true;
 }

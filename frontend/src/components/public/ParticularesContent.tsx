@@ -481,8 +481,10 @@ export function ParticularesContent() {
       if (cleaned) {
         setToken(cleaned);
       }
+      setErrorMessage(cleaned ? null : PARTICULAR_CLIPBOARD_MANUAL_HINT);
     } catch {
-      // Usuario denegó permiso o portapapeles no disponible; fallo silencioso.
+      // Permiso denegado o portapapeles no disponible.
+      setErrorMessage(PARTICULAR_CLIPBOARD_MANUAL_HINT);
     } finally {
       setIsPasting(false);
     }

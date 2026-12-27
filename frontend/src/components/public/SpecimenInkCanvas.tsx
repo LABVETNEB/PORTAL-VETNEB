@@ -6,6 +6,7 @@ import {
   canAnimateInk,
   createInkPainter,
   INK_DROP_COUNT,
+  releaseInk,
   type SpecimenInkPalette,
 } from "@/lib/specimen-ink";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,12 @@ export function SpecimenInkCanvas({
 
     if (!canvas || !paint) return;
 
+    // The browser keeps the graphics memory of a page that was left. A canvas
+    // still on the page is only restarting its effect and needs its context.
+    const release = () => {
+      if (!canvas.isConnected) releaseInk(canvas);
+    };
+
     const draw = (seconds: number, drops: Float32Array) => {
       const ratio = Math.min(1, MAX_WIDTH / Math.max(1, canvas.clientWidth));
       paint(canvas.clientWidth * ratio, canvas.clientHeight * ratio, seconds, drops);
@@ -56,7 +63,10 @@ export function SpecimenInkCanvas({
       const resize = new ResizeObserver(() => draw(seed, still));
       resize.observe(canvas);
 
-      return () => resize.disconnect();
+      return () => {
+        resize.disconnect();
+        release();
+      };
     }
 
     let frame = 0;
@@ -104,6 +114,7 @@ export function SpecimenInkCanvas({
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("pointermove", addDrop);
+      release();
     };
   }, [palette, scale, seed, spread]);
 

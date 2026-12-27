@@ -10,7 +10,7 @@ import "@/styles/public/pages.css";
 
 export const metadata: Metadata = {
   ...createPageMetadata(
-    "Iniciar sesión — Portal VETNEB",
+    "Iniciar sesión",
     "Acceda al portal privado de Portal VETNEB para gestionar informes, estudios y logística veterinaria.",
     "/login",
   ),
@@ -19,11 +19,11 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="public-shell public-login">
+    <main className="public-shell public-login">
       <SpecimenInkCanvas {...HERO_INK.login} />
       <Suspense fallback={null}>
         <LoginContent />
       </Suspense>
-    </div>
+    </main>
   );
 }

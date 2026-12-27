@@ -63,10 +63,15 @@ export function SpecimenReveal({ name, children, className }: SpecimenRevealProp
     const resize = new ResizeObserver(measure);
     const near = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          near.disconnect();
+        if (entries.at(-1)?.isIntersecting) {
           resize.observe(card);
+          return;
         }
+
+        // An open photo takes about 15 MB: only the cards around the screen keep it.
+        resize.unobserve(card);
+        setMeasured(null);
+        setReady(false);
       },
       { rootMargin: "300px 0px" },
     );
@@ -97,7 +102,6 @@ export function SpecimenReveal({ name, children, className }: SpecimenRevealProp
             src={image}
             alt=""
             loading="eager"
-            sizes={`${Math.ceil(measured.open.width)}px`}
             className="public-specimen-photo"
             style={measured.open}
             onLoad={() => setReady(true)}
