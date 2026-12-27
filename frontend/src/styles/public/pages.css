@@ -803,7 +803,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
   .public-steps-row { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; column-gap: 22px; }
   .public-steps-row li { display: block; }
-  .public-steps-row:not(.public-steps-trail) li { border-top: 1.5px solid currentColor; padding-top: 26px; }
+  .public-steps-row:not(.public-steps-trail) { border-top: 1.5px solid currentColor; }
+  .public-steps-row:not(.public-steps-trail) > li:nth-child(n) { border-top: 0; padding-top: 26px; }
   .public-steps-row .public-steps-number { display: block; margin-bottom: clamp(24px, 3vw, 50px); }
   .public-steps-row h3 { font-size: clamp(20px, 1.7vw, 27px); }
 
