@@ -20,6 +20,10 @@
 /* `hidden` would make main a scroll container: sticky and scroll timelines die. */
 html:not([data-particular-operational-viewport]) .public-shell > .public-page-canvas { overflow: clip; }
 
+/* Plain page ground: the stains are the only texture. */
+.public-shell > .public-page-canvas { background: hsl(var(--background)); }
+.public-shell > .public-page-canvas::before { content: none; }
+
 /* Hero: moving stain, veil and text */
 
 .public-ink-hero {
@@ -28,8 +32,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: min(66svh, 680px);
-  padding: clamp(72px, 9vw, 140px) var(--shell-pad) clamp(44px, 5vw, 84px);
+  min-height: calc(min(66svh, 680px) + var(--shell-over));
+  padding: calc(clamp(72px, 9vw, 140px) + var(--shell-over)) var(--shell-pad) clamp(44px, 5vw, 84px);
   overflow: hidden;
   background: linear-gradient(110deg, hsl(207 72% 18%), hsl(177 64% 25%));
   color: #fff;
@@ -93,8 +97,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-home-hero {
   justify-content: space-between;
   gap: 40px;
-  min-height: max(calc(100svh - 77px), 660px);
-  padding-top: clamp(44px, 8vh, 110px);
+  min-height: max(calc(100svh - 77px + var(--shell-over)), 660px);
+  padding-top: calc(clamp(44px, 8vh, 110px) + var(--shell-over));
   padding-bottom: clamp(22px, 2.4vw, 36px);
 }
 
@@ -378,9 +382,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px 20px;
-  align-content: space-between;
   align-items: end;
-  min-height: clamp(210px, 19vw, 300px);
   text-align: left;
   transition: translate 0.5s var(--ease-out-soft), box-shadow 0.5s var(--ease-out-soft);
 }
@@ -388,12 +390,12 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-intent > .public-kicker { grid-column: 1 / -1; align-self: start; }
 .public-intent > .public-card-heading { grid-column: 1; }
 .public-intent > .public-pill-icon { grid-area: 2 / 2; }
-.public-intent-copy { grid-column: 1 / -1; color: var(--row-soft); font-size: 17px; line-height: 1.5; }
+.public-intent-copy { grid-column: 1 / -1; margin-top: 18px; color: var(--row-soft); font-size: 17px; line-height: 1.5; }
 
 /* Product groups */
 
 .public-module + .public-module { margin-top: clamp(40px, 4.4vw, 72px); }
-.public-module > h3 { margin-bottom: 18px; color: hsl(var(--vetneb-teal-ink)); font-size: 20px; font-weight: 500; letter-spacing: -0.014em; }
+.public-module > h3 { margin-bottom: 20px; color: inherit; font-size: clamp(23px, 2.3vw, 36px); font-weight: 500; line-height: 1.12; letter-spacing: -0.022em; }
 
 .public-module-lead .public-card { --page-edge: rgb(255 255 255 / 0.22); --row-soft: rgb(255 255 255 / 0.92); background: var(--shell-panel); color: #fff; }
 .public-module-lead article + article .public-card { background: hsl(177 64% 24%); }
@@ -412,7 +414,16 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-data dt { color: var(--page-soft); font-size: 16px; }
 .public-data dd { overflow-wrap: anywhere; font-size: clamp(19px, 1.7vw, 27px); line-height: 1.2; letter-spacing: -0.018em; }
-.public-text-link { border-radius: 6px; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+/* The underline is redrawn from the left when pointed at. */
+.public-text-link {
+  padding-bottom: 3px;
+  border-radius: 2px;
+  background: linear-gradient(currentColor, currentColor) left bottom / 100% 1.5px no-repeat;
+  text-align: left;
+}
+
+.public-data dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.public-data .public-copy-control { color: var(--shell-link); }
 
 .public-price-list { margin-top: clamp(20px, 2.2vw, 34px); border-bottom: 1px solid hsl(var(--vetneb-line)); }
 
@@ -443,6 +454,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 }
 
 .public-note.clinical-alert-error { background: revert-layer; color: revert-layer; }
+:root:not([data-theme="dark-gray"]) .public-shell .clinical-alert-error { color: hsl(356 75% 38%); }
 
 /* Directory */
 
@@ -479,8 +491,10 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-profile > :is(.public-avatar, .public-specimen-lens) { width: clamp(96px, 13vw, 200px); }
 .public-profile .public-chip + .public-lead { margin-top: 22px; }
 .public-profile-sections { display: grid; gap: clamp(44px, 5vw, 80px); }
-.public-contact-hint { height: auto; margin-top: 34px; }
-.public-contact-hint p { margin-top: 14px; }
+.public-contact-hint { margin-top: clamp(34px, 3.4vw, 56px); }
+.public-contact-hint h3 { font-size: clamp(23px, 2.3vw, 36px); font-weight: 500; line-height: 1.12; letter-spacing: -0.022em; }
+.public-contact-hint p { max-width: 44em; margin-top: 14px; font-size: 17px; line-height: 1.6; }
+.public-search .public-pill { --pill-bg: hsl(177 64% 27%); --pill-icon-fg: hsl(177 64% 27%); }
 
 /* Forms */
 
@@ -515,6 +529,47 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-shell :is(.public-panel, [data-auth-login-card]) .relative > svg + input { padding-left: 46px; }
 .public-shell [data-auth-login-card] input[data-auth-credential-input] { padding-right: 54px; }
 
+/* The form keeps company: a tick when a field is right, a word when it is not. */
+
+.public-field { position: relative; }
+.public-field-box { position: relative; display: block; }
+.public-shell .public-form .public-field-box :is(input, textarea) { display: block; padding-right: 54px; }
+.public-shell .public-form .public-field-box [aria-invalid="true"] { border-color: hsl(var(--vetneb-amber-ink)); }
+
+.public-tick {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: hsl(177 64% 31%);
+  color: #fff;
+}
+
+.public-tick svg { width: 15px; height: 15px; stroke-width: 3; }
+.public-tick path { stroke-dasharray: 24; }
+
+.public-field .public-tick {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  opacity: 0;
+  scale: 0.5;
+  pointer-events: none;
+  transition: opacity 0.25s, scale 0.5s var(--ease-out-soft);
+}
+
+.public-field .public-tick path { stroke-dashoffset: 24; transition: stroke-dashoffset 0.45s 0.08s var(--ease-out-soft); }
+.public-field-box :is(input, textarea):not(:invalid, :placeholder-shown) ~ .public-tick { opacity: 1; scale: 1; }
+.public-field-box :is(input, textarea):not(:invalid, :placeholder-shown) ~ .public-tick path { stroke-dashoffset: 0; }
+.public-field-error { margin-top: 8px; color: hsl(var(--vetneb-amber-ink)); font-size: 16px; font-weight: 500; line-height: 1.35; }
+
+.public-form-done { display: grid; gap: 14px; justify-items: start; margin-top: clamp(24px, 2.6vw, 40px); scroll-margin-top: 110px; }
+.public-form-done > .public-tick { width: 58px; height: 58px; margin-bottom: 8px; }
+.public-form-done > .public-tick svg { width: 32px; height: 32px; }
+.public-form-done h3 { font-size: clamp(23px, 2.3vw, 36px); font-weight: 500; line-height: 1.12; letter-spacing: -0.022em; outline: 0; }
+.public-form-done p { font-size: 17px; line-height: 1.6; }
+
 /* Access pages: stain behind, form panel in front. Looks only. */
 
 .public-gate,
@@ -526,7 +581,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   color: #fff;
 }
 
-.public-gate { padding: clamp(28px, 6vw, 104px) 0 clamp(52px, 6vw, 96px); }
+.public-gate { padding: calc(clamp(28px, 6vw, 104px) + var(--shell-over)) 0 clamp(52px, 6vw, 96px); }
 .public-gate > canvas,
 .public-login > canvas { z-index: -2; }
 
@@ -587,7 +642,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 /* Token form within the first screen on phones and short laptops. */
 @media (max-width: 640px), (max-height: 800px) {
-  .public-gate { padding-top: 20px; }
+  .public-gate { padding-top: calc(20px + var(--shell-over)); }
   .public-panel .particular-operational-header { padding: 20px 22px 0; }
   .public-panel .particular-operational-header h3 { font-size: 26px; }
   .public-panel .particular-operational-description { margin-top: 6px; font-size: 16px; line-height: 1.4; }
@@ -636,6 +691,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 }
 
 .public-shell :is(.public-panel, [data-auth-login-card]) button.public-cta-primary { background: var(--shell-panel); color: #fff; }
+.public-shell .public-panel button.public-cta-primary { background: hsl(177 64% 27%); }
 
 /* Short statements */
 
@@ -778,7 +834,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 @media (max-width: 560px) {
   .public-ink-hero { min-height: 0; }
-  .public-home-hero { min-height: calc(100svh - 77px); }
+  .public-home-hero { min-height: calc(100svh - 77px + var(--shell-over)); }
   .public-home-hero h1 { font-size: 22vw; }
   .public-hero-action-tile { padding: 17px 18px 17px 20px; }
   .public-hero-action-tile-title { font-size: 22px; }
@@ -802,6 +858,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   :is(.public-hero-action-tile, .public-row, .public-card-link, .public-intent):hover .public-pill-icon svg { translate: 46px 0; }
   :is(.public-hero-action-tile, .public-row, .public-card-link, .public-intent):hover .public-pill-icon svg + svg { translate: 0 0; }
 
+  .public-text-link:hover { animation: public-redraw 0.7s var(--ease-out-soft); }
+
   .public-cols .public-specimen-lens { transition: scale 0.9s var(--ease-out-soft); }
   .public-cols .public-specimen-photo { transition: scale 1.4s var(--ease-out-soft), rotate 1.4s var(--ease-out-soft); }
   .public-cols > :hover .public-specimen-lens { scale: 1.18; }
@@ -811,6 +869,10 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 /* Scroll and entrance motion */
 
 @media (prefers-reduced-motion: no-preference) {
+  .public-field-error { animation: public-show 0.4s var(--ease-out-soft); }
+  .public-form-done { animation: public-show 0.7s var(--ease-out-soft); }
+  .public-form-done > .public-tick path { animation: public-draw 0.7s 0.25s var(--ease-out-soft) both; }
+
   .public-home-scope { animation: public-scope-focus 3.6s 0.2s cubic-bezier(0.25, 0.6, 0.3, 1) backwards; }
 
   @supports (animation-timeline: view()) {
@@ -880,6 +942,16 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   }
 }
 
+@keyframes public-show { from { opacity: 0; translate: 0 14px; } }
+@keyframes public-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+@keyframes public-redraw {
+  0% { background-position: right bottom; background-size: 100% 1.5px; }
+  45% { background-position: right bottom; background-size: 0 1.5px; }
+  46% { background-position: left bottom; background-size: 0 1.5px; }
+  100% { background-position: left bottom; background-size: 100% 1.5px; }
+}
+
 @keyframes public-scope-focus {
   from { filter: grayscale(1) contrast(1.12) brightness(1.14) blur(22px); }
 }
@@ -893,5 +965,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 @media (prefers-reduced-motion: reduce) {
   .public-shell :is(.public-hero-action-tile, .public-row, .public-card, .public-intent, .public-row p, .public-card :is(p, li)),
-  .public-cols :is(.public-specimen-lens, .public-specimen-photo) { transition: none; }
+  .public-cols :is(.public-specimen-lens, .public-specimen-photo),
+  .public-field .public-tick,
+  .public-field .public-tick path { transition: none; }
+  .public-text-link:hover { animation: none; }
 }

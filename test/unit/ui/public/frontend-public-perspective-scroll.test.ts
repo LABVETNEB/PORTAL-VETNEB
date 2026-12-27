@@ -8,6 +8,7 @@ const SEQUENCE_PATH = "frontend/src/lib/public-page-sequence.ts";
 const INK_PATH = "frontend/src/components/public/SpecimenInkCanvas.tsx";
 const ENGINE_INK_PATH = "frontend/src/lib/specimen-ink.ts";
 const FOLLOW_PATH = "frontend/src/components/public/PublicFollow.tsx";
+const TITLES_PATH = "frontend/src/lib/public-titles.ts";
 const ENGINE_PATH = "frontend/src/lib/public-continuity.ts";
 const CONTINUITY_CSS_PATH = "frontend/src/styles/public/continuity.css";
 const PAGES_CSS_PATH = "frontend/src/styles/public/pages.css";
@@ -171,6 +172,16 @@ test("reduced motion keeps the closing band but leaves scrolling to the browser"
             calls.push("start");
             return () => calls.push("stop");
           },
+          watchPublicHeader: () => {
+            calls.push("header");
+            return () => calls.push("header off");
+          },
+        },
+        "@/lib/public-titles": {
+          startPublicTitles: () => {
+            calls.push("titles");
+            return () => calls.push("titles off");
+          },
         },
       },
       { IntersectionObserver: class { observe() {} disconnect() {} } },
@@ -179,8 +190,67 @@ test("reduced motion keeps the closing band but leaves scrolling to the browser"
     return calls;
   };
 
-  assert.deepEqual(started(true), ["lift"]);
-  assert.deepEqual(started(false), ["lift", "start", "stop"]);
+  assert.deepEqual(started(true), ["lift", "header", "header off"]);
+  assert.deepEqual(started(false), ["lift", "header", "titles", "start", "stop", "titles off", "header off"]);
+});
+
+test("titles rise word by word and give their plain text back, on finish and on leaving", () => {
+  class FakeNode {
+    className = "";
+    kids: Array<FakeNode | string> = [];
+    parentNode: FakeNode | null = null;
+    animation = { play: () => undefined, pause: () => undefined, cancel: () => undefined, onfinish: () => undefined };
+    top: number;
+    constructor(text = "", top = 0) { this.kids = text ? [text] : []; this.top = top; }
+    get textContent(): string { return this.kids.map((kid) => (typeof kid === "string" ? kid : kid.textContent)).join(""); }
+    set textContent(text: string) { this.replaceChildren(text); }
+    get childElementCount() { return this.kids.filter((kid) => typeof kid !== "string").length; }
+    get firstElementChild() { return this.kids.find((kid) => typeof kid !== "string"); }
+    replaceChildren(...kids: Array<FakeNode | string>) {
+      for (const kid of this.kids) if (typeof kid !== "string") kid.parentNode = null;
+      this.kids = [];
+      this.append(...kids);
+    }
+    append(...kids: Array<FakeNode | string>) {
+      for (const kid of kids) if (typeof kid !== "string") kid.parentNode = this;
+      this.kids.push(...kids);
+    }
+    getBoundingClientRect() { return { top: this.top }; }
+    animate() { return this.animation; }
+  }
+
+  const run = (arriving: boolean) => {
+    const hero = new FakeNode("Portal para clínicas", 100);
+    const below = new FakeNode("Cómo opera tu clínica", 2000);
+    let show = (_entries: object[]) => undefined as void;
+    const { startPublicTitles } = runModule(parseTsx(read(TITLES_PATH), TITLES_PATH), {}, {
+      window: { innerHeight: 900 },
+      document: { querySelectorAll: () => [hero, below], createElement: () => new FakeNode() },
+      IntersectionObserver: class {
+        constructor(callback: typeof show) { show = callback; }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    }) as { startPublicTitles: (arriving: boolean) => () => void };
+
+    return { hero, below, enter: (target: FakeNode) => show([{ isIntersecting: true, target }]), stop: startPublicTitles(arriving) };
+  };
+
+  const first = run(false);
+  assert.equal(first.hero.childElementCount, 0, "a title already on screen stays still");
+  assert.equal(first.below.childElementCount, 4);
+  assert.equal(first.below.textContent, "Cómo opera tu clínica");
+  first.enter(first.below);
+  ((first.below.kids.at(-1) as FakeNode).firstElementChild as FakeNode).animation.onfinish();
+  assert.deepEqual(first.below.kids, ["Cómo opera tu clínica"]);
+
+  const second = run(true);
+  assert.equal(second.hero.childElementCount, 3, "the page that arrives under a cover presents its title");
+  second.below.textContent = "Título nuevo";
+  second.stop();
+  assert.deepEqual(second.hero.kids, ["Portal para clínicas"]);
+  assert.deepEqual(second.below.kids, ["Título nuevo"], "a title rewritten meanwhile is kept");
 });
 
 // ─── Continuity ──────────────────────────────────────────────────────────────

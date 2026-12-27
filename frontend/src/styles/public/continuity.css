@@ -105,15 +105,53 @@ html[data-particular-operational-viewport] .public-follow { display: none; }
 
 .public-cover-flight[data-open]::after { animation-name: public-cover-deep; }
 
+/* Curtain with the page's name, for the header, the footer and any other control. */
+.public-cover-curtain {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: hsl(177 64% 27%);
+  color: #fff;
+  font-size: clamp(38px, 7vw, 110px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-align: center;
+}
+
 @keyframes public-cover-leave { to { opacity: 0; } }
 @keyframes public-cover-tone { from { opacity: 0; } }
 @keyframes public-cover-deep { from { opacity: 0.85; } }
 
+/* Titles rise word by word; the plain text returns when they finish. */
+
+.public-word {
+  display: inline-block;
+  margin: -0.06em -0.05em -0.16em;
+  padding: 0.06em 0.05em 0.16em;
+  overflow: clip;
+  vertical-align: top;
+}
+
+.public-word > span { display: inline-block; }
+
+@media print {
+  .public-word > span { transform: none !important; }
+  .public-shell > main :is(section, article, div, li) { opacity: 1 !important; }
+}
+
+/* Light and dark melt into each other. */
+
+:root[data-theme-fade]:has(.public-shell) :is(*, *::before, *::after) { transition: none !important; }
+:root[data-theme-fade]:has(.public-shell)::view-transition-old(root),
+:root[data-theme-fade]:has(.public-shell)::view-transition-new(root) { animation-duration: 0.6s; animation-timing-function: ease-in-out; }
+
 /* Header: steps aside on the way down, returns on the way up. */
 
-.public-header { transition: translate 0.55s cubic-bezier(0.3, 0, 0.1, 1), box-shadow 0.5s; }
+.public-header { transition: translate 0.55s cubic-bezier(0.3, 0, 0.1, 1), box-shadow 0.5s, background-color 0.5s var(--ease-out-soft), color 0.5s var(--ease-out-soft); }
 .public-header[data-away] { translate: 0 calc(-100% - 2px); }
-.public-header[data-moved]:not([data-away], :has([open])) { box-shadow: 0 1px 3px hsl(var(--shell-shadow) / 0.07), 0 18px 30px -20px hsl(var(--shell-shadow) / 0.38); }
+.public-header[data-past]:not([data-away], :has([open])) { box-shadow: 0 1px 3px hsl(var(--shell-shadow) / 0.07), 0 18px 30px -20px hsl(var(--shell-shadow) / 0.38); }
 
 /* Browser details in brand green */
 

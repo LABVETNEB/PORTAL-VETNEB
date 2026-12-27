@@ -85,11 +85,12 @@ export function Navbar() {
             className="public-pill public-pill-small public-pill-line"
           >
             Iniciar sesión
+            <PublicPillArrow />
           </PublicRouteControl>
           <PublicRouteControl
             href={ROUTES.contacto}
             variant="bare"
-            className="public-pill public-pill-small hidden sm:inline-flex xl:hidden 2xl:inline-flex"
+            className="public-pill public-pill-small public-pill-teal hidden sm:inline-flex xl:hidden 2xl:inline-flex"
           >
             Solicitar acceso
             <PublicPillArrow />

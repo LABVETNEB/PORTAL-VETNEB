@@ -28,13 +28,14 @@ test.describe("clinicas product landing (PR-20)", () => {
       await expect(ol.locator("[data-clinic-op-step]")).toHaveCount(5);
     });
 
-    test("aligns each operation number with the start of its content on desktop", async ({
+    test("sets each operation number beside its content, in one column, on desktop", async ({
       page,
     }) => {
       const steps = page.locator("[data-clinic-op-step]");
+      const columns = new Set<number>();
 
       for (const step of await steps.all()) {
-        const startDelta = await step.evaluate((element) => {
+        const starts = await step.evaluate((element) => {
           const number = element.querySelector<HTMLElement>(
             "[data-clinic-op-step-number]",
           );
@@ -56,12 +57,18 @@ test.describe("clinicas product landing (PR-20)", () => {
             return left;
           };
 
-          return Math.abs(startWithinStep(number) - startWithinStep(content));
+          return {
+            numberEnd: startWithinStep(number) + number.offsetWidth,
+            content: startWithinStep(content),
+          };
         });
 
-        expect(startDelta).not.toBeNull();
-        expect(startDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+        expect(starts).not.toBeNull();
+        expect(starts!.content).toBeGreaterThanOrEqual(starts!.numberEnd);
+        columns.add(starts!.content);
       }
+
+      expect(columns.size).toBe(1);
     });
 
     test("renders derivación step", async ({ page }) => {

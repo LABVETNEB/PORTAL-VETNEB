@@ -1,8 +1,10 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { FormEvent, useState } from "react";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
+import { PublicCopyButton } from "@/components/public/PublicCopyButton";
 import { PublicPillArrow } from "@/components/public/PublicPill";
 import {
   PublicExternalControl,
@@ -24,18 +26,55 @@ const contactInfo = [
     label: "WhatsApp",
     value: "3534138946",
     href: WHATSAPP_HREF,
+    copyLabel: "número de WhatsApp",
   },
   {
     label: "Email",
     value: "lab.vetneb@gmail.com",
     href: "mailto:lab.vetneb@gmail.com",
+    copyLabel: "mail",
   },
   {
     label: "Ubicación",
     value: "Villa María, Córdoba, Argentina",
     href: null,
+    copyLabel: null,
   },
 ];
+
+type ContactField = HTMLInputElement | HTMLTextAreaElement;
+
+const MISSING_FIELD_MESSAGES: Record<string, string> = {
+  nombre: "Escriba su nombre.",
+  email: "Escriba su email para poder responderle.",
+  mensaje: "Escriba su consulta.",
+};
+
+/** The browser decides whether a field is right; this only puts it in words. */
+function describeFieldProblem(field: ContactField) {
+  if (field.validity.valid) return "";
+  if (field.validity.valueMissing) return MISSING_FIELD_MESSAGES[field.id] ?? "Complete este campo.";
+  if (field.validity.typeMismatch) return "Revise el email. Debe ser como nombre@clinica.com.";
+  if (field.validity.tooShort) return "Cuente un poco más: al menos 10 letras.";
+  return field.validationMessage;
+}
+
+function isContactField(target: EventTarget): target is ContactField {
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+}
+
+function focusConfirmation(heading: HTMLHeadingElement | null) {
+  heading?.focus({ preventScroll: true });
+  heading?.parentElement?.scrollIntoView({ block: "nearest" });
+}
+
+function FieldTick() {
+  return (
+    <span className="public-tick" aria-hidden="true">
+      <Check />
+    </span>
+  );
+}
 
 export function ContactoContent() {
   const [nombre, setNombre] = useState("");
@@ -47,6 +86,43 @@ export function ContactoContent() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldProblems, setFieldProblems] = useState<Record<string, string>>({});
+
+  function reviewField(field: ContactField, tell: boolean) {
+    const problem = describeFieldProblem(field);
+
+    setFieldProblems((current) => {
+      if ((current[field.id] ?? "") === problem || (!tell && !current[field.id])) return current;
+      return { ...current, [field.id]: problem };
+    });
+  }
+
+  function handleInvalid(event: FormEvent<HTMLFormElement>) {
+    if (!isContactField(event.target)) return;
+    // The page's own words replace the browser's bubble.
+    event.preventDefault();
+    reviewField(event.target, true);
+    if (event.currentTarget.querySelector(":invalid") === event.target) event.target.focus();
+  }
+
+  function fieldState(id: string) {
+    return fieldProblems[id]
+      ? ({ "aria-invalid": true, "aria-describedby": `${id}-error` } as const)
+      : {};
+  }
+
+  function fieldProblem(id: string) {
+    return fieldProblems[id] ? (
+      <p id={`${id}-error`} className="public-field-error">
+        {fieldProblems[id]}
+      </p>
+    ) : null;
+  }
+
+  function writeAnother() {
+    clearFeedbackMessages();
+    requestAnimationFrame(() => document.getElementById("nombre")?.focus());
+  }
 
   function clearFeedbackMessages() {
     setErrorMessage(null);
@@ -155,7 +231,7 @@ export function ContactoContent() {
           <PublicRouteControl
             href="#contact-form"
             variant="bare"
-            className="public-card public-card-navy public-intent"
+            className="public-card public-intent"
             data-contact-intent="clinic-registration"
             data-contact-target="#contact-form"
           >
@@ -215,163 +291,200 @@ export function ContactoContent() {
       <div className="public-section public-section-white">
         <div className="public-duo">
           <section id="contact-form" aria-labelledby="contact-form-heading">
-            <h2 id="contact-form-heading" className="public-subtitle">
+            <h2 id="contact-form-heading" className="public-title">
               Envíenos un mensaje
             </h2>
-            <p className="public-copy-block">
+            <p className="public-lead">
               Complete el formulario con su consulta clínica o
               institucional. Nuestro equipo responderá por el canal
               indicado para coordinar próximos pasos.
             </p>
 
-            <form
-              className="public-form"
-              aria-label="Formulario de contacto"
-              onSubmit={handleSubmit}
-            >
-              <div className="public-form-pair">
-                <div>
-                  <label htmlFor="nombre" className="field-label">
-                    Nombre
-                  </label>
-                  <Input
-                    id="nombre"
-                    type="text"
-                    placeholder="Su nombre"
-                    autoComplete="given-name"
-                    required
-                    value={nombre}
-                    onChange={(event) => {
-                      clearFeedbackMessages();
-                      setNombre(event.target.value);
-                    }}
-                    disabled={isSubmitting}
-                    suppressHydrationWarning
-                  />
-                </div>
-                <div>
-                  <label htmlFor="apellido" className="field-label">
-                    Apellido
-                  </label>
-                  <Input
-                    id="apellido"
-                    type="text"
-                    placeholder="Su apellido"
-                    autoComplete="family-name"
-                    value={apellido}
-                    onChange={(event) => {
-                      clearFeedbackMessages();
-                      setApellido(event.target.value);
-                    }}
-                    disabled={isSubmitting}
-                    suppressHydrationWarning
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="email" className="field-label">
-                  Email
-                </label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="su@email.com"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => {
-                    clearFeedbackMessages();
-                    setEmail(event.target.value);
-                  }}
-                  disabled={isSubmitting}
-                  suppressHydrationWarning
-                />
-              </div>
-              <div>
-                <label htmlFor="clinica" className="field-label">
-                  Nombre de la clínica (opcional)
-                </label>
-                <Input
-                  id="clinica"
-                  type="text"
-                  placeholder="Clínica Veterinaria..."
-                  autoComplete="organization"
-                  value={clinica}
-                  onChange={(event) => {
-                    clearFeedbackMessages();
-                    setClinica(event.target.value);
-                  }}
-                  disabled={isSubmitting}
-                  suppressHydrationWarning
-                />
-              </div>
-              <div>
-                <label htmlFor="mensaje" className="field-label">
-                  Mensaje
-                </label>
-                <textarea
-                  id="mensaje"
-                  rows={5}
-                  placeholder="Describa su consulta o solicitud de acceso, e incluya tipo de muestra cuando corresponda..."
-                  className="field-textarea"
-                  required
-                  minLength={10}
-                  value={mensaje}
-                  onChange={(event) => {
-                    clearFeedbackMessages();
-                    setMensaje(event.target.value);
-                  }}
-                  disabled={isSubmitting}
-                  suppressHydrationWarning
-                />
-              </div>
-
-              {errorMessage ? (
-                <p
-                  className="clinical-alert-error px-3 py-2"
-                  role="alert"
-                >
-                  {errorMessage}
-                </p>
-              ) : null}
-
-              {successMessage ? (
-                <p
-                  className="clinical-alert-success px-3 py-2"
-                  role="status"
-                  aria-live="polite"
-                >
+            {successMessage ? (
+              <div className="public-form-done">
+                <FieldTick />
+                <h3 ref={focusConfirmation} tabIndex={-1}>
+                  Gracias por su consulta.
+                </h3>
+                <p role="status" aria-live="polite">
                   {successMessage}
                 </p>
-              ) : null}
-
-              {warningMessage ? (
-                <p
-                  className="clinical-alert-warning px-3 py-2"
-                  role="status"
-                  aria-live="polite"
-                >
-                  {warningMessage}
-                </p>
-              ) : null}
-
-              <button
-                type="submit"
-                className="public-pill"
-                disabled={isSubmitting}
-                aria-busy={isSubmitting}
+                <button type="button" className="public-text-link" onClick={writeAnother}>
+                  Escribir otra consulta
+                </button>
+              </div>
+            ) : (
+              <form
+                className="public-form"
+                aria-label="Formulario de contacto"
+                onSubmit={handleSubmit}
+                onInvalidCapture={handleInvalid}
+                onInput={(event) => {
+                  if (isContactField(event.target)) reviewField(event.target, false);
+                }}
+                onBlur={(event) => {
+                  if (isContactField(event.target) && event.target.value.trim()) reviewField(event.target, true);
+                }}
               >
-                {isSubmitting ? "Enviando mensaje..." : "Enviar mensaje"}
-                <PublicPillArrow />
-              </button>
-            </form>
+                <div className="public-form-pair">
+                  <div className="public-field">
+                    <label htmlFor="nombre" className="field-label">
+                      Nombre
+                    </label>
+                    <span className="public-field-box">
+                      <Input
+                        id="nombre"
+                        type="text"
+                        placeholder="Su nombre"
+                        autoComplete="given-name"
+                        required
+                        value={nombre}
+                        onChange={(event) => {
+                          clearFeedbackMessages();
+                          setNombre(event.target.value);
+                        }}
+                        disabled={isSubmitting}
+                        suppressHydrationWarning
+                        {...fieldState("nombre")}
+                      />
+                      <FieldTick />
+                    </span>
+                    {fieldProblem("nombre")}
+                  </div>
+                  <div className="public-field">
+                    <label htmlFor="apellido" className="field-label">
+                      Apellido
+                    </label>
+                    <span className="public-field-box">
+                      <Input
+                        id="apellido"
+                        type="text"
+                        placeholder="Su apellido"
+                        autoComplete="family-name"
+                        value={apellido}
+                        onChange={(event) => {
+                          clearFeedbackMessages();
+                          setApellido(event.target.value);
+                        }}
+                        disabled={isSubmitting}
+                        suppressHydrationWarning
+                        {...fieldState("apellido")}
+                      />
+                      <FieldTick />
+                    </span>
+                    {fieldProblem("apellido")}
+                  </div>
+                </div>
+                <div className="public-field">
+                  <label htmlFor="email" className="field-label">
+                    Email
+                  </label>
+                  <span className="public-field-box">
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="su@email.com"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={(event) => {
+                        clearFeedbackMessages();
+                        setEmail(event.target.value);
+                      }}
+                      disabled={isSubmitting}
+                      suppressHydrationWarning
+                      {...fieldState("email")}
+                    />
+                    <FieldTick />
+                  </span>
+                  {fieldProblem("email")}
+                </div>
+                <div className="public-field">
+                  <label htmlFor="clinica" className="field-label">
+                    Nombre de la clínica (opcional)
+                  </label>
+                  <span className="public-field-box">
+                    <Input
+                      id="clinica"
+                      type="text"
+                      placeholder="Clínica Veterinaria..."
+                      autoComplete="organization"
+                      value={clinica}
+                      onChange={(event) => {
+                        clearFeedbackMessages();
+                        setClinica(event.target.value);
+                      }}
+                      disabled={isSubmitting}
+                      suppressHydrationWarning
+                      {...fieldState("clinica")}
+                    />
+                    <FieldTick />
+                  </span>
+                  {fieldProblem("clinica")}
+                </div>
+                <div className="public-field">
+                  <label htmlFor="mensaje" className="field-label">
+                    Mensaje
+                  </label>
+                  <span className="public-field-box">
+                    <textarea
+                      id="mensaje"
+                      rows={5}
+                      placeholder="Describa su consulta o solicitud de acceso, e incluya tipo de muestra cuando corresponda..."
+                      className="field-textarea"
+                      required
+                      minLength={10}
+                      value={mensaje}
+                      onChange={(event) => {
+                        clearFeedbackMessages();
+                        setMensaje(event.target.value);
+                      }}
+                      disabled={isSubmitting}
+                      suppressHydrationWarning
+                      {...fieldState("mensaje")}
+                    />
+                    <FieldTick />
+                  </span>
+                  {fieldProblem("mensaje")}
+                </div>
+
+                {errorMessage ? (
+                  <p
+                    className="clinical-alert-error px-3 py-2"
+                    role="alert"
+                  >
+                    {errorMessage}
+                  </p>
+                ) : null}
+
+                {warningMessage ? (
+                  <p
+                    className="clinical-alert-warning px-3 py-2"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {warningMessage}
+                  </p>
+                ) : null}
+
+                <button
+                  type="submit"
+                  className="public-pill"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting}
+                >
+                  {isSubmitting ? "Enviando mensaje..." : "Enviar mensaje"}
+                  <PublicPillArrow />
+                </button>
+              </form>
+            )}
           </section>
 
           <section aria-labelledby="contact-info-heading">
-            <h2 id="contact-info-heading" className="public-subtitle">
+            <h2 id="contact-info-heading" className="public-title">
               Información de contacto
             </h2>
-            <p className="public-copy-block">
+            <p className="public-lead">
               Canales oficiales para coordinación de muestras, seguimiento
               e integración.
             </p>
@@ -392,12 +505,15 @@ export function ContactoContent() {
                     ) : (
                       info.value
                     )}
+                    {info.copyLabel ? (
+                      <PublicCopyButton label={info.copyLabel} value={info.value} />
+                    ) : null}
                   </dd>
                 </div>
               ))}
             </dl>
 
-            <div className="public-card public-card-teal public-contact-hint">
+            <div className="public-contact-hint">
               <h3>¿Es una clínica veterinaria?</h3>
               <p>
                 Si desea registrar su clínica en Portal VETNEB, indíquelo en

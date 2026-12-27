@@ -239,44 +239,46 @@ export default function ClinicasPage() {
 
         {/* Cómo opera tu clínica con VETNEB */}
         <section
-          className="public-section public-section-dark"
+          className="public-section public-section-white"
           aria-labelledby="clinicas-operations-heading"
         >
-          <PublicScrollReveal variant="section">
-            <div className="public-section-head">
-              <p className="public-kicker">Flujo operativo</p>
-              <h2 id="clinicas-operations-heading" className="public-title">
-                Cómo opera tu clínica con VETNEB
-              </h2>
-              <p className="public-lead">
-                Un proceso claro desde la coordinación de la derivación hasta la
-                entrega del informe diagnóstico digital. Sin fricciones, con
-                trazabilidad en cada etapa.
-              </p>
+          <div className="public-path">
+            <div className="public-path-aside">
+              <PublicScrollReveal variant="section">
+                <p className="public-kicker">Flujo operativo</p>
+                <h2 id="clinicas-operations-heading" className="public-title">
+                  Cómo opera tu clínica con VETNEB
+                </h2>
+                <p className="public-lead">
+                  Un proceso claro desde la coordinación de la derivación hasta la
+                  entrega del informe diagnóstico digital. Sin fricciones, con
+                  trazabilidad en cada etapa.
+                </p>
+              </PublicScrollReveal>
             </div>
-          </PublicScrollReveal>
 
-          <ol
-            aria-label="Pasos operativos de derivación con VETNEB"
-            className="public-steps public-steps-trail public-steps-row"
-          >
-            {operationSteps.map((step) => (
-              <li key={step.step} data-clinic-op-step={step.step}>
-                <span
-                  data-clinic-op-step-number
-                  className="public-steps-number"
-                  aria-hidden="true"
-                >
-                  {step.step}
-                </span>
-                <div data-clinic-op-step-content>
-                  <h3>{step.title}</h3>
-                  <p>{step.detail}</p>
-                  {step.tag && <span className="public-chip">{step.tag}</span>}
-                </div>
-              </li>
-            ))}
-          </ol>
+            <ol
+              aria-label="Pasos operativos de derivación con VETNEB"
+              className="public-steps public-steps-trail"
+            >
+              {operationSteps.map((step) => (
+                <li key={step.step} data-clinic-op-step={step.step}>
+                  <span
+                    data-clinic-op-step-number
+                    className="public-steps-number"
+                    aria-hidden="true"
+                  >
+                    {step.step}
+                  </span>
+                  <div data-clinic-op-step-content>
+                    <h3>{step.title}</h3>
+                    <p>{step.detail}</p>
+                    {step.tag && <span className="public-chip">{step.tag}</span>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         {/* Cómo comenzar */}

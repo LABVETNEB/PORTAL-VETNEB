@@ -6,10 +6,12 @@ const END_PAUSE_MS = 280;
 const PULL_IDLE_MS = 900;
 const TOUCH_PULL_PX = 150;
 const COVER_MS = 720;
+const CURTAIN_MS = 480;
 const FLIGHT_MS = 860;
 /** A navigation that never lands must not leave the page covered. */
 const ARRIVAL_LIMIT_MS = 6000;
 const SELF_SCROLLING = /auto|scroll/;
+const CURTAIN_EASING = "cubic-bezier(0.65, 0, 0.2, 1)";
 
 type Cover = { node: HTMLElement; faded: Animation[]; limit: number };
 type ContinuityOptions = { band: HTMLElement; navigate: (href: string) => void; prefetch: (href: string) => void };
@@ -33,20 +35,30 @@ export function paintBand(canvas: HTMLCanvasElement, page: PublicPagePath) {
   drawInkStill(canvas, HERO_INK[PUBLIC_PAGES[page].ink], 960, 400);
 }
 
+/** Uncovers the page that arrived. Tells whether there was a cover to lift. */
 export function liftCover() {
-  if (!cover) return;
+  if (!cover) return false;
 
   const { node, faded, limit } = cover;
   cover = null;
   window.clearTimeout(limit);
   faded.forEach((animation) => animation.cancel());
+  const isCurtain = node.matches(".public-cover-curtain");
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       node
-        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, easing: "ease-in-out", fill: "forwards" })
+        .animate(
+          isCurtain
+            ? [{ transform: "none" }, { transform: "translateY(-101%)" }]
+            : [{ opacity: 1 }, { opacity: 0 }],
+          isCurtain
+            ? { duration: 620, delay: 120, easing: CURTAIN_EASING, fill: "both" }
+            : { duration: 560, easing: "ease-in-out", fill: "forwards" },
+        )
         .finished.finally(() => node.remove());
     }),
   );
+  return true;
 }
 
 function raiseCover(node: HTMLElement, faded: Animation[] = []) {
@@ -130,6 +142,56 @@ function flyFrom(control: HTMLElement, href: string, page: PublicPagePath, land:
   ).onfinish = land;
 
   return true;
+}
+
+/** Closes over the page with the name of the next one. */
+function dropCurtain(page: PublicPagePath, land: () => void) {
+  const node = document.createElement("div");
+
+  node.className = "public-shell public-cover public-cover-curtain";
+  node.textContent = PUBLIC_PAGES[page].label;
+  raiseCover(node);
+  node.animate([{ transform: "translateY(101%)" }, { transform: "none" }], {
+    duration: CURTAIN_MS,
+    easing: CURTAIN_EASING,
+    fill: "forwards",
+  }).onfinish = land;
+}
+
+let isFading = false;
+
+/** Light and dark dissolve into each other; without support the change is plain. */
+function fadeTheme(toggle: HTMLElement) {
+  if (isFading || !document.startViewTransition) return false;
+  root().toggleAttribute("data-theme-fade", true);
+  const done = () => root().removeAttribute("data-theme-fade");
+
+  document
+    .startViewTransition(() => {
+      isFading = true;
+      toggle.click();
+      isFading = false;
+    })
+    .finished.then(done, done);
+
+  return true;
+}
+
+/** Tells the header where the page is: at rest, over the hero or past it. */
+export function watchPublicHeader() {
+  const header = document.querySelector<HTMLElement>(".public-header");
+  const hero = document.querySelector<HTMLElement>(".public-shell > main :is(.public-ink-hero, .public-gate)");
+  const listening = new AbortController();
+  const update = () => {
+    header?.toggleAttribute("data-moved", window.scrollY > 24);
+    header?.toggleAttribute("data-past", !hero || window.scrollY >= hero.offsetHeight - 80);
+  };
+
+  window.addEventListener("scroll", update, { passive: true, signal: listening.signal });
+  window.addEventListener("resize", update, { passive: true, signal: listening.signal });
+  update();
+
+  return () => listening.abort();
 }
 
 /** Header, soft wheel and page-to-page continuity. Returns its full cleanup. */
@@ -258,7 +320,6 @@ export function startPublicContinuity({ band, navigate, prefetch }: ContinuityOp
     const moved = y - seen;
     const stays = y < 120 || menuOpen() || (canHover && header.matches(":hover")) || header.querySelector(":focus-visible");
 
-    header.toggleAttribute("data-moved", y > 24);
     if (stays) {
       seen = y;
       header.removeAttribute("data-away");
@@ -286,6 +347,13 @@ export function startPublicContinuity({ band, navigate, prefetch }: ContinuityOp
   };
 
   const onClick = (event: MouseEvent) => {
+    const toggle = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-theme-toggle]") : null;
+    if (toggle && !paused() && fadeTheme(toggle)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+
     const control = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-public-route-href]") : null;
     const target = control?.dataset.publicRouteHref;
     const page = target ? publicPagePath(target) : null;
@@ -295,11 +363,13 @@ export function startPublicContinuity({ band, navigate, prefetch }: ContinuityOp
     if (control === band) {
       event.preventDefault();
       continueToNext();
-    } else if (flyFrom(control, target, page, () => navigate(target))) {
-      halt();
-      event.preventDefault();
-      prefetch(target);
+      return;
     }
+    if (target.split(/[?#]/)[0] === window.location.pathname) return;
+    halt();
+    event.preventDefault();
+    prefetch(target);
+    if (!flyFrom(control, target, page, () => navigate(target))) dropCurtain(page, () => navigate(target));
   };
 
   const onTouchMove = (event: TouchEvent) => {

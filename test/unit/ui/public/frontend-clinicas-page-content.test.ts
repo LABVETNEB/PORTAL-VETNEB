@@ -62,7 +62,7 @@ test("clinicas page renders a connected five-step operational timeline", () => {
   assert.ok(source.includes("operationSteps.map((step) =>"));
   assert.ok(source.includes("data-clinic-op-step={step.step}"));
   assert.ok(source.includes('aria-label="Pasos operativos de derivación con VETNEB"'));
-  assert.ok(source.includes('className="public-steps public-steps-trail public-steps-row"'));
+  assert.ok(source.includes('className="public-steps public-steps-trail"'));
   assert.ok(source.includes("Coordinás la derivación"));
   assert.ok(source.includes("Tu clínica recibe el informe digital"));
 });

@@ -104,6 +104,45 @@ test("a sample card grows into its page and back returns to the list", async ({ 
   await expect(page.getByRole("button", { name: "Ver Estudio Citológico" })).toBeVisible();
 });
 
+test("the header is clear over the hero and solid past it, and its links close a curtain", async ({ page }) => {
+  await page.goto("/servicios");
+  await waitForHydration(page);
+  const header = page.locator(".public-header");
+  const ground = () => header.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+  await expect.poll(ground).toBe("rgba(0, 0, 0, 0)");
+  await scrollToEnd(page);
+  await expect(header).toHaveAttribute("data-past", "");
+  await expect.poll(ground).not.toBe("rgba(0, 0, 0, 0)");
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const links = page.getByRole("navigation", { name: "Navegación principal" });
+  await links.getByRole("button", { name: "Contacto" }).click();
+  await expect(page.locator(".public-cover-curtain")).toHaveText("Contacto");
+  await expect(page).toHaveURL(/\/contacto$/);
+  await expect(cover(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Contacto" })).toBeInViewport();
+});
+
+test("contact explains a wrong field and ticks a right one without sending anything", async ({ page }) => {
+  let sent = 0;
+  await page.route("**/api/contact", (route) => {
+    sent += 1;
+    return route.abort();
+  });
+  await page.goto("/contacto");
+  await waitForHydration(page);
+
+  const name = page.getByLabel("Nombre", { exact: true });
+  await page.getByRole("button", { name: "Enviar mensaje" }).click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription("Escriba su nombre.");
+  await name.fill("Ana");
+  await expect(name).toHaveAccessibleDescription("");
+  await expect(page.locator(".public-field-box", { has: page.locator("#nombre") }).locator(".public-tick")).toHaveCSS("opacity", "1");
+  expect(sent).toBe(0);
+});
+
 test("the specimen trail fills with scroll and the header steps aside and returns", async ({ page }) => {
   await page.goto("/");
   await waitForHydration(page);

@@ -10,6 +10,7 @@
   --shell-panel: hsl(207 72% 22%);
   --shell-link: hsl(207 72% 30%);
   --shell-shadow: 207 60% 16%;
+  --shell-over: 0px;
 }
 
 :root[data-theme="dark-gray"] .public-shell {
@@ -51,6 +52,19 @@
 
 .public-pill:active { scale: 0.95; transition-duration: 0.12s; }
 
+/* Light from above: a thin bright edge, pressed in while it is held. */
+.public-pill:not(.public-pill-line)::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  pointer-events: none;
+  transition: box-shadow 0.3s;
+}
+
+.public-pill:not(.public-pill-line):active::before { box-shadow: inset 0 2px 5px hsl(207 72% 10% / 0.32); }
+
 .public-pill-light {
   --pill-bg: #fff;
   --pill-fg: hsl(205 58% 15%);
@@ -69,6 +83,9 @@
   border-color: color-mix(in srgb, currentColor 38%, transparent);
   box-shadow: none;
 }
+
+/* On a light section the outlined pill carries a filled icon. */
+.public-section:not(.public-section-dark) .public-pill-line { --pill-icon-bg: var(--shell-panel); --pill-icon-fg: #fff; }
 
 .public-pill-small {
   gap: 12px;
@@ -115,6 +132,49 @@
   color: hsl(var(--vetneb-ink));
 }
 
+.public-header .public-pill { box-shadow: none; }
+
+.public-header .public-pill-line {
+  --pill-icon-bg: var(--header-icon, var(--shell-panel));
+  --pill-icon-fg: var(--header-icon-ink, #fff);
+}
+
+/* Over a hero the header is clear glass: white text on the stain. It takes a
+   background once the page moves and its usual colours past the hero. Without
+   script it stays solid. */
+@media (scripting: enabled) {
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) { --shell-over: 77px; }
+  .public-shell > .public-page-canvas { margin-top: calc(var(--shell-over) * -1); }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header:not([data-past]) {
+    --header-icon: #fff;
+    --header-icon-ink: hsl(207 72% 22%);
+    border-color: transparent;
+    background: transparent;
+    color: #fff;
+  }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header:not([data-past], [data-moved])::before { opacity: 0; }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header:not([data-past], [data-moved])::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -50px;
+    z-index: -1;
+    background: linear-gradient(hsl(207 72% 11% / 0.78), transparent);
+    pointer-events: none;
+  }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header[data-moved]:not([data-past]) { background: hsl(207 72% 13% / 0.86); }
+}
+
+.public-shell > .public-header:has(.public-menu[open]) {
+  --header-icon: #fff;
+  --header-icon-ink: hsl(207 72% 22%);
+  background: hsl(207 72% 18%);
+  color: #fff;
+}
+
 /* On a pseudo-element: a filter on the header itself would trap the menu. */
 .public-header::before {
   content: "";
@@ -122,6 +182,7 @@
   inset: 0;
   z-index: -1;
   backdrop-filter: blur(16px);
+  transition: opacity 0.5s var(--ease-out-soft);
 }
 
 .public-header-bar {
@@ -161,15 +222,15 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
 .public-header-link-current::after { scale: 1 1; transform-origin: left; }
 
 .public-header-brand,
-.public-menu-toggle { font-weight: 700; letter-spacing: 0.02em; }
+.public-menu-toggle { font-size: 29px; font-weight: 750; line-height: 1; letter-spacing: -0.035em; }
 
 .public-header-brand {
-  margin-inline: 6px;
+  margin-inline: clamp(4px, 0.8vw, 14px);
   padding: 8px 4px;
-  color: var(--shell-link);
-  font-size: 23px;
-  line-height: 1.2;
+  transition: scale 0.5s var(--ease-out-soft);
 }
+
+.public-header-brand:active { scale: 0.97; }
 
 .public-header-tools { display: flex; align-items: center; gap: 10px; }
 
@@ -179,6 +240,7 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
   border: 0;
   border-radius: 50%;
   background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
   box-shadow: none;
 }
 
@@ -192,8 +254,6 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
   gap: 12px;
   min-height: 46px;
   border-radius: 8px;
-  color: var(--shell-link);
-  font-size: 21px;
   cursor: pointer;
   list-style: none;
 }
@@ -259,9 +319,15 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
 
 /* Both actions show from 1536px: tighter here so the links stay centred. */
 @media (min-width: 1536px) and (max-width: 1759px) {
-  .public-header-nav { gap: 15px; }
+  .public-header-nav { gap: 14px; }
+  .public-header-brand { margin-inline: 2px; }
   .public-header-tools .public-pill { padding-inline: 18px; }
   .public-header-tools .public-pill-icon { display: none; }
+}
+
+@media (max-width: 860px) {
+  .public-header-tools .public-pill-line { padding-inline: 20px; }
+  .public-header-tools .public-pill-line .public-pill-icon { display: none; }
 }
 
 @media (max-width: 420px) {
@@ -269,7 +335,11 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
   .public-header-tools { gap: 6px; }
   .public-header-theme { width: 42px; height: 42px; }
   .public-header .public-pill-line { padding-inline: 14px; font-size: 14px; }
-  .public-menu-toggle { gap: 9px; font-size: 19px; }
+  .public-menu-toggle { gap: 9px; }
+}
+
+@media (max-width: 359px) {
+  .public-menu-toggle { font-size: 22px; }
 }
 
 /* Questions */
@@ -495,6 +565,7 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
   .public-pill:hover .public-pill-icon svg { translate: 46px 0; }
   .public-pill:hover .public-pill-icon svg + svg { translate: 0 0; }
   .public-header-link:hover::after { scale: 1 1; transform-origin: left; }
+  .public-header-brand:hover { scale: 1.05; }
   .public-header-theme:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
   .public-faq summary:hover { padding-left: 12px; }
   .public-footer-link:hover { translate: 26px 0; }
@@ -511,7 +582,7 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .public-shell :is(.public-pill, .public-pill-icon svg, .public-header-link, .public-menu-lines, .public-faq summary, .public-faq-icon, .public-footer-link, .public-footer-link::before),
+  .public-shell :is(.public-pill, .public-pill-icon svg, .public-header-link, .public-header-brand, .public-menu-lines, .public-faq summary, .public-faq-icon, .public-footer-link, .public-footer-link::before),
   .public-header-link::after,
   .public-faq details::details-content { transition: none; }
 }
