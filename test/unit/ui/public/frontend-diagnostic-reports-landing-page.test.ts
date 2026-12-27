@@ -23,7 +23,7 @@ test("veterinary diagnostic reports landing page defines public SEO metadata", (
   assert.ok(source.includes('import { PublicRouteControl } from "@/components/public/PublicRouteControl";'));
   assert.ok(source.includes('import { PublicLayout } from "@/components/layout/PublicLayout";'));
   assert.ok(source.includes('import { PublicScrollReveal } from "@/components/public/PublicScrollReveal";'));
-  assert.ok(source.includes('import { VisualIcon } from "@/components/public/VisualAccents";'));
+  assert.ok(source.includes('import { SpecimenLens } from "@/components/public/SpecimenLens";'));
   assert.ok(source.includes("export const metadata: Metadata = createPageMetadata("));
   assert.ok(source.includes('"Informes Veterinarios | Resultados Veterinarios Online"'));
   assert.ok(source.includes('"/informes-veterinarios"'));

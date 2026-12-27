@@ -114,10 +114,10 @@ test("servicios page composes its diagnostic sections on the public rhythm syste
   const source = read(SERVICIOS_PAGE_PATH);
 
   assert.ok(source.includes('className="public-soft-canvas"'));
-  assert.ok(source.includes('className="py-16 md:py-20"'));
-  assert.ok(source.includes('className="public-evidence-band-light public-band"'));
-  assert.ok(source.includes('className="public-band-feature"'));
-  assert.ok(source.includes('className="public-evidence-band-muted public-band"'));
+  assert.ok(source.includes('className="public-section"'));
+  assert.ok(source.includes('className="public-section public-section-mint"'));
+  assert.ok(source.includes('className="public-section public-section-dark"'));
+  assert.ok(source.includes('className="public-section public-section-white"'));
   assert.equal(source.includes('className="bg-white py-16"'), false);
   assert.equal(source.includes('className="bg-blue-50 py-16"'), false);
   assert.equal(source.includes('className="bg-gray-50 py-16"'), false);
@@ -131,14 +131,9 @@ test("servicios page uses a hierarchical diagnostic bento", () => {
   assert.equal((source.match(/layout: "medium" as const/g) ?? []).length, 2);
   assert.equal((source.match(/layout: "connector" as const/g) ?? []).length, 2);
   assert.ok(source.includes('data-services-diagnostic-bento="true"'));
-  assert.ok(source.includes("grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6"));
-  assert.ok(source.includes('isDominant && "lg:col-span-12"'));
-  assert.ok(source.includes('isMedium && "lg:col-span-6"'));
-  assert.ok(source.includes('"lg:col-span-7"'));
-  assert.ok(source.includes('"lg:col-span-5"'));
+  assert.ok(source.includes('isDominant && "public-grid-wide"'));
+  assert.ok(source.includes('isDominant && "public-card-wide public-card-navy"'));
   assert.ok(source.includes('data-service-layout={service.layout}'));
-  assert.ok(source.includes("isConnector"));
-  assert.ok(source.includes('"premium-card-muted"'));
 });
 
 test("servicios page consolidates repeated bands into composed sections", () => {
@@ -178,9 +173,8 @@ test("servicios page hides service link typography while keeping link semantics"
   assert.ok(source.includes('className="sr-only"'));
   assert.ok(source.includes("<span"));
   assert.ok(source.includes("{service.linkLabel}"));
-  assert.ok(source.includes("hover:[&_.premium-card]:bg-vetneb-surface-muted/40"));
-  assert.ok(source.includes("hover:[&_.premium-card]:border-vetneb-teal/48"));
-  assert.ok(source.includes("hover:[&_.premium-card]:shadow-[0_22px_66px_rgba(15,45,62,0.145)]"));
+  assert.ok(source.includes('<SpecimenReveal'));
+  assert.ok(source.includes('className="public-card-link"'));
   assert.equal(source.includes("group-hover:text-vetneb-teal"), false);
 });
 
@@ -190,9 +184,8 @@ test("servicios page shows unified card CTA while preserving hidden SEO labels",
   assert.ok(source.includes("<span aria-hidden=\"true\">Ver más</span>"));
   assert.ok(source.includes("{service.linkLabel}"));
   assert.ok(source.includes('className="sr-only"'));
-  assert.ok(source.includes("hover:[&_.premium-card]:bg-vetneb-surface-muted/40"));
-  assert.ok(source.includes("hover:[&_.premium-card]:border-vetneb-teal/48"));
-  assert.ok(source.includes("hover:[&_.premium-card]:shadow-[0_22px_66px_rgba(15,45,62,0.145)]"));
+  assert.ok(source.includes('<SpecimenReveal'));
+  assert.ok(source.includes('className="public-card-link"'));
   assert.equal(source.includes("Ver laboratorio patológico veterinario</div>"), false);
   assert.equal(source.includes("Ver histopatología veterinaria</div>"), false);
   assert.equal(source.includes("Ver citología veterinaria</div>"), false);
@@ -240,6 +233,6 @@ test("servicios page card links are constrained to explicit CTAs not full card w
   // No absolute overlay link trick
   assert.equal(source.includes("absolute inset-0"), false);
   // Explicit constrained CTA exists inside card
-  assert.ok(source.includes("inline-flex w-fit"));
+  assert.ok(source.includes('className="public-card-link"'));
   assert.ok(source.includes("href={service.href}"));
 });

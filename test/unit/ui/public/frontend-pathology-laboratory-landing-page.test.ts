@@ -105,10 +105,8 @@ test("veterinary pathology laboratory related services card links to public serv
   assert.equal(source.includes("Ver citología veterinaria"), false);
   assert.equal(source.includes("Ver servicio patológico veterinario"), false);
   assert.equal(source.includes('<span aria-hidden="true">Ver más</span>'), false);
-  // Hover effects remain on the card container
-  assert.ok(source.includes("group-hover:bg-sky-50"));
-  assert.ok(source.includes("group-hover:border-sky-300"));
-  assert.ok(source.includes("group-hover:shadow-xl"));
+  // The visible control carries the interaction
+  assert.ok(source.includes('className="public-pill public-pill-line"'));
   assert.equal(
     source.includes("text-sm font-semibold text-primary underline underline-offset-4 hover:text-vetneb-teal"),
     false,
@@ -129,8 +127,6 @@ test("veterinary pathology laboratory related services section does not use link
   assert.equal(source.includes("absolute inset-0"), false);
   // Explicit CTA still navigates to /servicios
   assert.ok(source.includes('href="/servicios"'));
-  // Hover effects preserved on inner container via group parent
-  assert.ok(source.includes("group-hover:bg-sky-50"));
-  assert.ok(source.includes("group-hover:border-sky-300"));
-  assert.ok(source.includes("group-hover:shadow-xl"));
+  // The visible control carries the interaction
+  assert.ok(source.includes('className="public-pill public-pill-line"'));
 });

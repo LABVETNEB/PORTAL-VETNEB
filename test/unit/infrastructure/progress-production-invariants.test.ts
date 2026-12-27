@@ -95,7 +95,7 @@ test("public pricing invariants: runtime base URL and /precios success rendering
   );
   assertIncludes(
     preciosContentSource,
-    "{category.items.map((item, index) => (",
+    "{category.items.map((item) => (",
     preciosContentFile,
   );
 

@@ -212,14 +212,14 @@ test("profesionales content does not import gsap or ScrollTrigger directly", () 
 test("home keeps hero and hero image untouched by PublicScrollReveal", () => {
   const source = read(HOME_PAGE_PATH);
   const heroMatch = source.match(
-    /<section\s+className="relative isolate overflow-hidden text-white"[\s\S]*?<\/section>/,
+    /<section\s+className="public-ink-hero public-home-hero"[\s\S]*?<\/section>/,
   );
 
   assert.ok(source.includes("src={heroImage}"));
   assert.ok(heroMatch);
   assert.equal(heroMatch[0].includes("<PublicScrollReveal"), false);
   assert.equal(
-    /<PublicScrollReveal[\s\S]*?<section\s+className="relative isolate overflow-hidden text-white"/.test(
+    /<PublicScrollReveal[\s\S]*?<section\s+className="public-ink-hero public-home-hero"/.test(
       source,
     ),
     false,

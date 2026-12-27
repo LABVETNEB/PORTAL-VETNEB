@@ -28,13 +28,13 @@ test.describe("clinicas product landing (PR-20)", () => {
       await expect(ol.locator("[data-clinic-op-step]")).toHaveCount(5);
     });
 
-    test("centers each operation number over its content on desktop", async ({
+    test("aligns each operation number with the start of its content on desktop", async ({
       page,
     }) => {
       const steps = page.locator("[data-clinic-op-step]");
 
       for (const step of await steps.all()) {
-        const centerDelta = await step.evaluate((element) => {
+        const startDelta = await step.evaluate((element) => {
           const number = element.querySelector<HTMLElement>(
             "[data-clinic-op-step-number]",
           );
@@ -44,7 +44,7 @@ test.describe("clinicas product landing (PR-20)", () => {
 
           if (!number || !content) return null;
 
-          const centerWithinStep = (child: HTMLElement) => {
+          const startWithinStep = (child: HTMLElement) => {
             let left = 0;
             let current: HTMLElement | null = child;
 
@@ -53,14 +53,14 @@ test.describe("clinicas product landing (PR-20)", () => {
               current = current.offsetParent as HTMLElement | null;
             }
 
-            return left + child.offsetWidth / 2;
+            return left;
           };
 
-          return Math.abs(centerWithinStep(number) - centerWithinStep(content));
+          return Math.abs(startWithinStep(number) - startWithinStep(content));
         });
 
-        expect(centerDelta).not.toBeNull();
-        expect(centerDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+        expect(startDelta).not.toBeNull();
+        expect(startDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
       }
     });
 

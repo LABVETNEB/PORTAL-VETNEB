@@ -32,10 +32,9 @@ test("clinicas page exposes hero content and primary CTAs", () => {
 test("clinicas page keeps hero CTAs visible on blue hero background", () => {
   const source = read(CLINICAS_PAGE_PATH);
 
-  assert.ok(source.includes("public-cta-primary"));
-  assert.ok(source.includes("public-cta-on-hero"));
-  assert.ok(source.includes("w-full sm:w-auto"));
-  assert.ok(source.includes('variant="secondaryOutline"'));
+  assert.ok(source.includes('className="public-pill public-pill-light"'));
+  assert.ok(source.includes('className="public-pill public-pill-line"'));
+  assert.ok(source.includes("<SpecimenInkCanvas {...HERO_INK.clinicas} />"));
 });
 
 test("clinicas page groups six capabilities into three product modules", () => {
@@ -60,10 +59,10 @@ test("clinicas page renders a connected five-step operational timeline", () => {
   const source = read(CLINICAS_PAGE_PATH);
 
   assert.ok(source.includes("const operationSteps = ["));
-  assert.ok(source.includes("operationSteps.map((step, index) =>"));
+  assert.ok(source.includes("operationSteps.map((step) =>"));
   assert.ok(source.includes("data-clinic-op-step={step.step}"));
   assert.ok(source.includes('aria-label="Pasos operativos de derivación con VETNEB"'));
-  assert.ok(source.includes("lg:grid-cols-5"));
+  assert.ok(source.includes('className="public-steps public-steps-trail public-steps-row"'));
   assert.ok(source.includes("Coordinás la derivación"));
   assert.ok(source.includes("Tu clínica recibe el informe digital"));
 });
@@ -124,7 +123,7 @@ test("clinicas page keeps one continuous soft canvas below hero", () => {
   const source = read(CLINICAS_PAGE_PATH);
 
   assert.ok(source.includes('className="public-soft-canvas"'));
-  assert.ok(source.includes('className="py-16 md:py-20"'));
+  assert.ok(source.includes('className="public-section" aria-labelledby="clinicas-features-heading"'));
   assert.equal(source.includes('className="bg-white py-16 md:py-20"'), false);
   assert.equal(source.includes('className="public-soft-canvas py-16 md:py-20"'), false);
 });

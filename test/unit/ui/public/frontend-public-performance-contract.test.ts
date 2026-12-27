@@ -47,7 +47,7 @@ test("home hero uses optimized Next image as LCP candidate", () => {
 test("home hero keeps LCP image outside scroll reveal wrappers", () => {
   const source = read(HOME_PAGE_PATH);
   const heroMatch = source.match(
-    /<section\s+className="relative isolate overflow-hidden text-white"[\s\S]*?<\/section>/,
+    /<section\s+className="public-ink-hero public-home-hero"[\s\S]*?<\/section>/,
   );
 
   assert.ok(heroMatch);

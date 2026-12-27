@@ -4,15 +4,16 @@ import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts
 import { parseTsx } from "../dashboard/dashboard-source-oracle.ts";
 import { runModule } from "../admin/source-function-runner.ts";
 
-const HOOK_PATH = "frontend/src/hooks/useScrollPerspective.ts";
-const COMPONENT_PATH = "frontend/src/components/public/PerspectiveScrollSection.tsx";
-const GLOBALS_CSS_PATH = "frontend/src/app/globals.css";
+const SEQUENCE_PATH = "frontend/src/lib/public-page-sequence.ts";
+const INK_PATH = "frontend/src/components/public/SpecimenInkCanvas.tsx";
+const ENGINE_INK_PATH = "frontend/src/lib/specimen-ink.ts";
+const FOLLOW_PATH = "frontend/src/components/public/PublicFollow.tsx";
+const ENGINE_PATH = "frontend/src/lib/public-continuity.ts";
+const CONTINUITY_CSS_PATH = "frontend/src/styles/public/continuity.css";
+const PAGES_CSS_PATH = "frontend/src/styles/public/pages.css";
 const PUBLIC_LAYOUT_PATH = "frontend/src/components/layout/PublicLayout.tsx";
 const NAVBAR_PATH = "frontend/src/components/layout/Navbar.tsx";
 const FOOTER_PATH = "frontend/src/components/layout/Footer.tsx";
-const HOME_PAGE_PATH = "frontend/src/app/page.tsx";
-const SERVICIOS_PAGE_PATH = "frontend/src/app/servicios/page.tsx";
-const CLINICAS_PAGE_PATH = "frontend/src/app/clinicas/page.tsx";
 const PRECIOS_CONTENT_PATH = "frontend/src/components/public/PreciosContent.tsx";
 const CONTACTO_CONTENT_PATH = "frontend/src/components/public/ContactoContent.tsx";
 
@@ -32,289 +33,280 @@ const PROHIBITED_PUBLIC_STRINGS = [
   "datos ficticios visibles",
 ];
 
-function countOccurrences(source: string, needle: string): number {
-  return source.split(needle).length - 1;
+const { nextPublicPage, PUBLIC_PAGES, publicPagePath, pullAfterWheel } = runModule(
+  parseTsx(read(SEQUENCE_PATH), SEQUENCE_PATH),
+  {},
+) as {
+  nextPublicPage: (pathname: string) => string;
+  PUBLIC_PAGES: Record<string, { next: string }>;
+  publicPagePath: (href: string) => string | null;
+  pullAfterWheel: (pull: number, delta: number, notched: boolean) => number;
+};
+
+type Effect = () => void | (() => void);
+
+function runComponent(
+  source: string,
+  path: string,
+  name: string,
+  imports: Record<string, unknown>,
+  globals: Record<string, unknown>,
+  element: unknown,
+) {
+  let effect: Effect | undefined;
+  const jsx = () => null;
+  const component = runModule(
+    parseTsx(source, path),
+    {
+      react: {
+        useEffect: (callback: Effect) => { effect = callback; },
+        useRef: () => ({ current: element }),
+      },
+      "react/jsx-runtime": { jsx, jsxs: jsx },
+      ...imports,
+    },
+    { React: { createElement: jsx }, ...globals },
+  )[name] as (props: object) => unknown;
+
+  component({ palette: {} });
+  assert.ok(effect, `${name} must register its effect`);
+  const cleanup = effect();
+  if (typeof cleanup === "function") cleanup();
 }
 
-// ─── PR-24: foundation — hook ────────────────────────────────────────────────
+// ─── Reduced motion ──────────────────────────────────────────────────────────
 
-test("useScrollPerspective hook exists as a client module with intensity profiles", () => {
-  const source = read(HOOK_PATH);
-
-  assert.ok(source.startsWith('"use client";'));
-  assert.ok(source.includes("SCROLL_PERSPECTIVE_PROFILES"));
-  assert.ok(source.includes('"subtle" | "standard" | "featured"'));
-  assert.ok(source.includes('"none" | "minimal"'));
-  assert.ok(source.includes("disableOnMobile"));
-});
-
-test("hook drives depth via rAF with passive listeners and full cleanup", () => {
-  const source = read(HOOK_PATH);
-
-  assert.ok(source.includes("requestAnimationFrame"));
-  assert.ok(source.includes("cancelAnimationFrame"));
-  assert.ok(source.includes('window.addEventListener("scroll", scheduleSectionsUpdate, { passive: true })'));
-  assert.ok(source.includes('window.addEventListener("resize", scheduleSectionsUpdate, { passive: true })'));
-  assert.ok(source.includes('window.removeEventListener("scroll", scheduleSectionsUpdate)'));
-  assert.ok(source.includes('window.removeEventListener("resize", scheduleSectionsUpdate)'));
-});
-
-test("hook respects prefers-reduced-motion without registering listeners", () => {
-  const source = read(HOOK_PATH);
-
-  assert.ok(source.includes("(prefers-reduced-motion: reduce)"));
-  assert.ok(source.includes('data-perspective-disabled", "reduced-motion"'));
-});
-
-test("TEST-GLOBAL-08 G06-P14 kills M-P03 when reduced motion registers perspective listeners", () => {
-  const source = read(HOOK_PATH);
-  const registrations = (candidate: string) => {
-    let effect: (() => void | (() => void)) | undefined;
+test("TEST-GLOBAL-08 G06-P14 kills M-P03 when reduced motion registers stain listeners", () => {
+  const source = read(INK_PATH);
+  const registrations = (candidate: string, { accelerated = true, reduced = true } = {}) => {
     const listeners: string[] = [];
-    const element = {
-      style: { setProperty: () => undefined, removeProperty: () => undefined },
-      setAttribute: () => undefined,
-      removeAttribute: () => undefined,
-      getBoundingClientRect: () => ({ top: 0, height: 100 }),
-    };
-    const useScrollPerspective = runModule(
-      parseTsx(candidate, HOOK_PATH),
+    class Observer {
+      observe() {}
+      disconnect() {}
+    }
+
+    runComponent(
+      candidate,
+      INK_PATH,
+      "SpecimenInkCanvas",
       {
-        react: {
-          useEffect: (callback: () => void | (() => void)) => { effect = callback; },
-          useRef: () => ({ current: element }),
+        "@/lib/specimen-ink": {
+          canAnimateInk: () => accelerated,
+          createInkPainter: () => () => undefined,
+          INK_DROP_COUNT: 8,
         },
+        "@/lib/utils": { cn: () => "" },
       },
       {
+        ResizeObserver: Observer,
+        IntersectionObserver: Observer,
+        performance: { now: () => 0 },
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => undefined,
         window: {
-          matchMedia: () => ({ matches: true }),
+          matchMedia: () => ({ matches: reduced }),
           addEventListener: (name: string) => listeners.push(name),
           removeEventListener: () => undefined,
-          requestAnimationFrame: () => 1,
-          cancelAnimationFrame: () => undefined,
-          innerHeight: 900,
-          innerWidth: 1280,
         },
       },
-    ).useScrollPerspective as () => unknown;
-
-    useScrollPerspective();
-    assert.ok(effect, "hook must register its effect");
-    const cleanup = effect();
-    if (typeof cleanup === "function") cleanup();
+      { clientWidth: 1280, clientHeight: 600 },
+    );
     return listeners;
   };
 
   assert.deepEqual(registrations(source), []);
+  assert.deepEqual(registrations(source, { reduced: false }), ["pointermove"]);
+  assert.deepEqual(
+    registrations(source, { accelerated: false, reduced: false }),
+    [],
+    "without a graphics card the stain stays still",
+  );
   const mutant = source.replace(
-    "if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {",
-    "if (false && window.matchMedia(REDUCED_MOTION_QUERY).matches) {",
+    'if (!animated || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {',
+    'if (!animated || (false && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {',
   );
   assert.notEqual(mutant, source, "M-P03 must be applicable");
-  assert.deepEqual(registrations(mutant), ["scroll", "resize"], "M-P03 registers motion listeners");
+  assert.deepEqual(registrations(mutant), ["pointermove"], "M-P03 registers motion listeners");
 });
 
-test("hook never hijacks scrolling: no wheel/touch interception, no preventDefault", () => {
-  const source = read(HOOK_PATH);
+test("the stain moves only when a graphics card draws it", () => {
+  const { canAnimateInk } = runModule(parseTsx(read(ENGINE_INK_PATH), ENGINE_INK_PATH), {}) as {
+    canAnimateInk: (canvas: unknown) => boolean;
+  };
+  const canvas = (masked: string, engine = masked) => ({
+    getContext: () => ({
+      RENDERER: 1,
+      getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 2 }),
+      getParameter: (name: number) => (name === 1 ? masked : engine),
+    }),
+  });
 
-  assert.equal(source.includes("preventDefault"), false);
-  assert.equal(source.includes('"wheel"'), false);
-  assert.equal(source.includes('"touchmove"'), false);
-  assert.equal(source.includes("scrollTo"), false);
-  assert.equal(source.includes("scroll-behavior"), false);
+  assert.equal(canAnimateInk(canvas("Apple GPU")), true);
+  assert.equal(canAnimateInk(canvas("WebKit WebGL", "ANGLE (Intel, Intel(R) UHD Graphics)")), true);
+  assert.equal(canAnimateInk(canvas("WebKit WebGL", "ANGLE (Google, Vulkan (SwiftShader Device))")), false);
+  assert.equal(canAnimateInk(canvas("llvmpipe, or similar")), false);
+  assert.equal(canAnimateInk({ getContext: () => null }), false);
 });
 
-test("hook animates only transform/opacity CSS variables", () => {
-  const source = read(HOOK_PATH);
+test("reduced motion keeps the closing band but leaves scrolling to the browser", () => {
+  const started = (reduced: boolean) => {
+    const calls: string[] = [];
+    const canvas = {};
+    const band = { querySelector: () => canvas };
 
-  assert.ok(source.includes("--scroll-depth-scale"));
-  assert.ok(source.includes("--scroll-depth-rotate-x"));
-  assert.ok(source.includes("--scroll-depth-y"));
-  assert.ok(source.includes("--scroll-depth-z"));
-  assert.ok(source.includes("--scroll-depth-opacity"));
-  assert.equal(source.includes("style.width"), false);
-  assert.equal(source.includes("style.height"), false);
-  assert.equal(source.includes("style.margin"), false);
-  assert.equal(source.includes('setProperty("width"'), false);
-  assert.equal(source.includes('setProperty("height"'), false);
+    runComponent(
+      read(FOLLOW_PATH),
+      FOLLOW_PATH,
+      "PublicFollow",
+      {
+        "next/navigation": { usePathname: () => "/servicios", useRouter: () => ({}) },
+        "@/components/public/PublicPill": { PublicPillArrow: null },
+        "@/components/public/PublicRouteControl": { PublicRouteControl: null },
+        "@/lib/public-page-sequence": { nextPublicPage, PUBLIC_PAGES },
+        "@/lib/public-continuity": {
+          liftCover: () => calls.push("lift"),
+          paintBand: () => undefined,
+          prefersReducedMotion: () => reduced,
+          startPublicContinuity: () => {
+            calls.push("start");
+            return () => calls.push("stop");
+          },
+        },
+      },
+      { IntersectionObserver: class { observe() {} disconnect() {} } },
+      { querySelector: () => band },
+    );
+    return calls;
+  };
+
+  assert.deepEqual(started(true), ["lift"]);
+  assert.deepEqual(started(false), ["lift", "start", "stop"]);
 });
 
-test("hook uses a perceptible smoothstep curve with real desktop depth", () => {
-  const source = read(HOOK_PATH);
+// ─── Continuity ──────────────────────────────────────────────────────────────
 
-  assert.ok(source.includes("function smoothstep("));
-  assert.ok(source.includes("smoothstep(0.1, 0.8, Math.abs(signedProgress))"));
-  assert.ok(source.includes("Math.sign(signedProgress) * depthMagnitude"));
-  assert.equal(source.includes("signedProgress * Math.abs(signedProgress)"), false);
+test("every public page leads to another one and the main tour closes on the home page", () => {
+  const visited = new Set<string>();
+  let page = nextPublicPage("/");
 
-  assert.ok(source.includes("maxRotateXDeg: 3"));
-  assert.ok(source.includes("maxRotateXDeg: 4.5"));
-  assert.ok(source.includes("maxRotateXDeg: 6.5"));
-  assert.ok(source.includes("maxTranslateZPx: -28"));
-  assert.ok(source.includes("maxTranslateZPx: -40"));
-  assert.ok(source.includes("maxTranslateZPx: -60"));
-  assert.ok(source.includes("maxTranslateZPx: 0"));
-  assert.ok(source.includes("Math.max(\n      0.5,"));
-});
+  while (!visited.has(page)) {
+    visited.add(page);
+    page = nextPublicPage(page);
+  }
 
-// ─── PR-24: foundation — component ───────────────────────────────────────────
-
-test("PerspectiveScrollSection is a client wrapper using the hook with data attributes", () => {
-  const source = read(COMPONENT_PATH);
-
-  assert.ok(source.startsWith('"use client";'));
-  assert.ok(source.includes("useScrollPerspective"));
-  assert.ok(source.includes('data-public-perspective-section="true"'));
-  assert.ok(source.includes("data-perspective-intensity={intensity}"));
-  assert.ok(source.includes("public-perspective-section-inner"));
-});
-
-// ─── PR-24: foundation — CSS ─────────────────────────────────────────────────
-
-test("globals.css defines the public perspective foundation with neutral defaults", () => {
-  const source = read(GLOBALS_CSS_PATH);
-
-  assert.ok(source.includes(".public-perspective-stage"));
-  assert.ok(source.includes(".public-perspective-section"));
-  assert.ok(source.includes(".public-perspective-section-inner"));
-  assert.ok(source.includes("--scroll-depth-scale: 1;"));
-  assert.ok(source.includes("--scroll-depth-rotate-x: 0deg;"));
-  assert.ok(source.includes("--scroll-depth-y: 0px;"));
-  assert.ok(source.includes("--scroll-depth-z: 0px;"));
-  assert.ok(source.includes("--scroll-depth-opacity: 1;"));
-  assert.ok(source.includes("perspective: var(--public-perspective-depth, 1100px);"));
-  assert.ok(source.includes("var(--scroll-depth-z)"));
-  assert.ok(source.includes("translate3d("));
-});
-
-test("globals.css neutralizes perspective transforms under prefers-reduced-motion", () => {
-  const source = read(GLOBALS_CSS_PATH);
-  const perspectiveBlock = source.slice(
-    source.indexOf("/* public-perspective-scroll:start */"),
-    source.indexOf("/* public-perspective-scroll:end */"),
-  );
-
-  assert.ok(perspectiveBlock.includes("@media (prefers-reduced-motion: reduce)"));
-  assert.ok(perspectiveBlock.includes("transform: none !important;"));
-  assert.ok(perspectiveBlock.includes("opacity: 1 !important;"));
-});
-
-test("public layout main is the perspective stage; navbar/footer stay outside it", () => {
-  const source = read(PUBLIC_LAYOUT_PATH);
-
-  assert.ok(source.includes("public-perspective-stage"));
-
-  const mainIndex = source.indexOf("<main");
-  const navbarIndex = source.indexOf("<Navbar");
-  const footerIndex = source.indexOf("<Footer />");
-
-  assert.ok(navbarIndex < mainIndex, "Navbar must render before main stage");
-  assert.ok(source.indexOf("</main>") < footerIndex, "Footer must render after main stage");
-});
-
-// ─── PR-24: per-route coverage ───────────────────────────────────────────────
-
-test("home applies perspective to several sections and excludes hero h1", () => {
-  const source = read(HOME_PAGE_PATH);
-  const wrapperCount = countOccurrences(source, "<PerspectiveScrollSection");
-
-  assert.ok(
-    wrapperCount >= 4,
-    `home must animate several sections (expected >= 4, got ${wrapperCount})`,
-  );
-
-  const heroBlock = source.slice(source.indexOf("hero-heading"), source.indexOf("public-soft-canvas"));
-  assert.equal(heroBlock.includes("PerspectiveScrollSection"), false);
-});
-
-test("servicios applies perspective to bento, coordination band, journey and closing band", () => {
-  const source = read(SERVICIOS_PAGE_PATH);
-  const wrapperCount = countOccurrences(source, "<PerspectiveScrollSection");
-
-  assert.equal(wrapperCount, 4);
-  assert.ok(source.includes('<PerspectiveScrollSection intensity="featured">'));
-  assert.ok(source.includes('<PerspectiveScrollSection intensity="standard">'));
-  assert.ok(source.includes('<PerspectiveScrollSection intensity="subtle">'));
-});
-
-test("clinicas applies perspective to modules, operations timeline, onboarding and CTA", () => {
-  const source = read(CLINICAS_PAGE_PATH);
-  const wrapperCount = countOccurrences(source, "<PerspectiveScrollSection");
-
-  assert.equal(wrapperCount, 4);
-  assert.ok(source.includes('<PerspectiveScrollSection intensity="featured">'));
-});
-
-test("precios applies a single subtle perspective wrapper to the catalog container", () => {
-  const source = read(PRECIOS_CONTENT_PATH);
-
-  assert.equal(countOccurrences(source, "<PerspectiveScrollSection"), 1);
-  assert.ok(source.includes('<PerspectiveScrollSection intensity="subtle">'));
-});
-
-test("precios never applies perspective to individual price rows, values or badges", () => {
-  const source = read(PRECIOS_CONTENT_PATH);
-  const rowsBlock = source.slice(
-    source.indexOf("{category.items.map((item, index) => ("),
-    source.indexOf("Consultar este estudio"),
-  );
-
-  assert.ok(rowsBlock.includes("clinical-hover-row"));
-  assert.ok(rowsBlock.includes("clinical-pill"));
-  assert.equal(rowsBlock.includes("PerspectiveScrollSection"), false);
-  assert.equal(rowsBlock.includes("data-public-perspective-section"), false);
-});
-
-test("contacto applies perspective to intent router and info column only", () => {
-  const source = read(CONTACTO_CONTENT_PATH);
-
-  assert.equal(countOccurrences(source, "<PerspectiveScrollSection"), 2);
-  assert.equal(countOccurrences(source, '<PerspectiveScrollSection intensity="subtle">'), 2);
-});
-
-test("contacto form, fields and submit stay outside the perspective effect", () => {
-  const source = read(CONTACTO_CONTENT_PATH);
-  const formBlock = source.slice(source.indexOf("<form"), source.indexOf("</form>"));
-
-  assert.ok(formBlock.includes("Formulario de contacto"));
-  assert.equal(formBlock.includes("PerspectiveScrollSection"), false);
-  assert.equal(formBlock.includes("data-public-perspective-section"), false);
-
-  const formSectionBlock = source.slice(
-    source.indexOf('id="contact-form"'),
-    source.indexOf("</form>"),
-  );
-  assert.equal(formSectionBlock.includes("PerspectiveScrollSection"), false);
-});
-
-// ─── PR-24: exclusions and invariants ────────────────────────────────────────
-
-test("navbar and footer carry no perspective wrappers or section data attributes", () => {
-  const navbarSource = read(NAVBAR_PATH);
-  const footerSource = read(FOOTER_PATH);
-
-  for (const source of [navbarSource, footerSource]) {
-    assert.equal(source.includes("PerspectiveScrollSection"), false);
-    assert.equal(source.includes("data-public-perspective-section"), false);
-    assert.equal(source.includes("useScrollPerspective"), false);
+  assert.equal(visited.has("/"), true);
+  assert.deepEqual([...visited].sort(), [
+    "/", "/clinicas", "/contacto", "/particulares", "/precios", "/profesionales", "/servicios",
+  ]);
+  for (const [path, { next }] of Object.entries(PUBLIC_PAGES)) {
+    assert.ok(publicPagePath(next), `${path} leads to an unknown page`);
+    assert.notEqual(next, path);
   }
 });
 
-test("perspective foundation introduces no prohibited public demo copy", () => {
-  for (const path of [HOOK_PATH, COMPONENT_PATH, GLOBALS_CSS_PATH]) {
+test("only public pages take part in the tour", () => {
+  assert.equal(publicPagePath("/profesionales/12"), "/profesionales");
+  assert.equal(publicPagePath("/contacto?motivo=envio#contact-form"), "/contacto");
+  assert.equal(nextPublicPage("/ruta-inexistente"), "/");
+  for (const href of ["/login", "/dashboard", "/dashboard/admin", "//ejemplo.test", "toString"]) {
+    assert.equal(publicPagePath(href), null, `${href} must stay out of the tour`);
+  }
+});
+
+test("one wheel notch is not enough to change the page and three are", () => {
+  const once = pullAfterWheel(0, 120, true);
+  const twice = pullAfterWheel(once, 120, true);
+
+  assert.ok(once > 0 && twice < 1);
+  assert.equal(pullAfterWheel(twice, 120, true), 1);
+  assert.equal(pullAfterWheel(0, 350, false), 0.5);
+});
+
+test("continuity releases every listener and yields to zoom, inner scrollers and the open menu", () => {
+  const source = read(ENGINE_PATH);
+
+  const added = source.match(/\.addEventListener\(/g) ?? [];
+  const released = source.match(/addEventListener\([^;]*?(?:passive|signal: listening\.signal \})\);/g) ?? [];
+  assert.equal(released.length, added.length);
+  assert.ok(source.includes("listening.abort();"));
+  assert.ok(source.includes("if (paused() || event.defaultPrevented) return halt();"));
+  assert.ok(source.includes("event.ctrlKey || event.shiftKey || menuOpen()"));
+  assert.ok(source.includes("scrollsOnItsOwn(event.target)"));
+  assert.ok(source.includes("window.setTimeout(liftCover, ARRIVAL_LIMIT_MS)"));
+  for (const event of ["visibilitychange", "beforeunload", "unload"]) {
+    assert.equal(source.includes(`"${event}"`), false, `${event} must not be observed`);
+  }
+});
+
+// ─── Styles and layout ───────────────────────────────────────────────────────
+
+test("scroll effects are optional: only with support for them and without reduced motion", () => {
+  for (const path of [PAGES_CSS_PATH, CONTINUITY_CSS_PATH]) {
+    const css = read(path);
+    const first = css.indexOf("animation-timeline:");
+    const guard = css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", first);
+
+    assert.ok(guard !== -1 && guard < first, `${path} must guard its scroll timelines`);
+    assert.ok(css.indexOf("@supports (animation-timeline: view())", guard) > guard, path);
+    assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"), path);
+  }
+});
+
+test("public page styles stay scoped and leave the signed-in particular view alone", () => {
+  for (const path of [PAGES_CSS_PATH, CONTINUITY_CSS_PATH]) {
+    const css = read(path).replace(/\/\*[\s\S]*?\*\//g, "");
+
+    for (const [, rule] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+      const selector = rule.split(";").at(-1)!.trim();
+      const isKeyframe = /^(from|to|\d+%)$/.test(selector);
+      assert.ok(isKeyframe || selector.includes(".public-"), `${path}: ${selector} is not scoped`);
+    }
+  }
+  assert.ok(
+    read(CONTINUITY_CSS_PATH).includes(
+      "html[data-particular-operational-viewport] .public-follow { display: none; }",
+    ),
+  );
+});
+
+test("the closing band comes after the footer, outside main, header and footer", () => {
+  const source = read(PUBLIC_LAYOUT_PATH);
+
+  assert.ok(source.indexOf("<Navbar") < source.indexOf("<main"));
+  assert.ok(source.indexOf("</main>") < source.indexOf("<Footer />"));
+  assert.ok(source.indexOf("<Footer />") < source.indexOf("<PublicFollow />"));
+  for (const path of [NAVBAR_PATH, FOOTER_PATH]) {
+    assert.equal(read(path).includes("PublicFollow"), false);
+  }
+});
+
+test("contacto form and price rows carry no sample or motion of their own", () => {
+  const contacto = read(CONTACTO_CONTENT_PATH);
+  const precios = read(PRECIOS_CONTENT_PATH);
+  const form = contacto.slice(contacto.indexOf("<form"), contacto.indexOf("</form>"));
+  const rows = precios.slice(
+    precios.indexOf("{category.items.map((item) => ("),
+    precios.indexOf("Consultar este estudio"),
+  );
+
+  assert.ok(form.includes("Formulario de contacto"));
+  assert.ok(rows.includes('className="public-price"'));
+  for (const block of [form, rows]) {
+    assert.equal(/Specimen|Reveal|animat/i.test(block), false);
+  }
+});
+
+test("continuity introduces no prohibited public demo copy", () => {
+  for (const path of [ENGINE_PATH, FOLLOW_PATH, INK_PATH, PAGES_CSS_PATH, CONTINUITY_CSS_PATH]) {
     const source = read(path);
 
     for (const prohibited of PROHIBITED_PUBLIC_STRINGS) {
-      assert.equal(
-        source.includes(prohibited),
-        false,
-        `${path} must not contain "${prohibited}"`,
-      );
+      assert.equal(source.includes(prohibited), false, `${path} must not contain "${prohibited}"`);
     }
   }
 });
 
-test("precios pricing logic and contacto submit handler remain untouched by PR-24", () => {
+test("precios pricing logic and contacto submit handler remain untouched", () => {
   const preciosSource = read(PRECIOS_CONTENT_PATH);
   const contactoSource = read(CONTACTO_CONTENT_PATH);
 

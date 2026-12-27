@@ -5,6 +5,7 @@ import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts
 const PUBLIC_LAYOUT_PATH = "frontend/src/components/layout/PublicLayout.tsx";
 const NAVBAR_PATH = "frontend/src/components/layout/Navbar.tsx";
 const FOOTER_PATH = "frontend/src/components/layout/Footer.tsx";
+const SHELL_CSS_PATH = "frontend/src/styles/public/shell.css";
 
 test("public layout wraps pages with navbar main landmark and footer", () => {
   const source = read(PUBLIC_LAYOUT_PATH);
@@ -16,7 +17,7 @@ test("public layout wraps pages with navbar main landmark and footer", () => {
   assert.ok(source.includes("<Navbar />"));
   assert.ok(
     source.includes(
-      'className="public-page-canvas public-perspective-stage flex-1"',
+      'className="public-page-canvas flex-1"',
     ),
   );
   assert.ok(source.includes('id="main-content"'));
@@ -43,20 +44,19 @@ test("navbar uses centralized public routes for primary navigation", () => {
 test("navbar keeps full navigation desktop-only and exposes mobile dropdown", () => {
   const source = read(NAVBAR_PATH);
 
-  assert.ok(
-    source.includes(
-      'className="hidden items-center gap-1 rounded-md border border-vetneb-line/80 bg-card/88 p-1 xl:col-start-2 xl:flex"',
-    ),
-  );
+  const css = read(SHELL_CSS_PATH);
+
+  assert.ok(source.includes('className="public-header-nav hidden xl:flex"'));
   assert.equal(source.includes("p-1 md:flex"), false);
   assert.equal(source.includes("p-1 lg:flex"), false);
   assert.match(
-    source,
-    /xl:grid xl:grid-cols-\[minmax\(0,1fr\)_auto_minmax\(auto,1fr\)\]/,
+    css,
+    /@media \(min-width: 1280px\) \{\s*\.public-header-bar \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto minmax\(auto, 1fr\);/,
   );
-  assert.ok(source.includes("xl:col-start-3 xl:justify-self-end"));
-  assert.ok(source.includes("sm:flex xl:hidden 2xl:flex"));
-  assert.ok(source.includes('className="relative xl:hidden"'));
+  assert.match(css, /\.public-header-tools \{ grid-column: 3; justify-self: end; \}/);
+  assert.ok(source.includes("hidden sm:inline-flex xl:hidden 2xl:inline-flex"));
+  assert.ok(source.includes('className="public-menu xl:hidden" data-public-menu'));
+  assert.ok(source.includes("<NavbarMenuDismiss />"));
   assert.ok(source.includes("<details"));
   assert.ok(source.includes("<summary"));
   assert.ok(source.includes('aria-label="Navegación mobile"'));
@@ -106,8 +106,8 @@ test("navbar exposes home login and access CTAs with VETNEB brand", () => {
     /link\.href === ROUTES\.clinicas && \(\s*<PublicRouteControl\s+href=\{ROUTES\.home\}\s+variant="bare"/,
   );
   assert.equal((source.match(/href=\{ROUTES\.home\}/g) ?? []).length, 1);
-  assert.ok(source.includes("rounded-md bg-primary px-3"));
-  assert.ok(source.includes("font-bold text-primary-foreground"));
+  assert.ok(source.includes('className="public-header-brand"'));
+  assert.equal(source.includes("Microscope"), false);
   assert.ok(source.includes("VETNEB"));
   assert.equal(source.includes(">VN<"), false);
   assert.equal(source.includes("Portal VETNEB"), false);
@@ -135,10 +135,9 @@ test("footer uses centralized public routes and contentinfo landmark", () => {
 test("footer exposes access links and legal copy without redundant brand block", () => {
   const source = read(FOOTER_PATH);
 
-  assert.ok(source.includes("href={ROUTES.login}"));
-  assert.ok(source.includes("Iniciar sesión"));
-  assert.ok(source.includes("href={ROUTES.contacto}"));
-  assert.ok(source.includes("Solicitar acceso"));
+  assert.ok(source.includes('{ label: "Iniciar sesión", href: ROUTES.login }'));
+  assert.ok(source.includes('{ label: "Acceso particulares", href: ROUTES.particulares }'));
+  assert.ok(source.includes('{ label: "Solicitar acceso", href: ROUTES.contacto }'));
   assert.ok(source.includes("Todos los derechos reservados"));
   assert.equal(source.includes("Laboratorio veterinario digital — Argentina"), false);
   assert.equal(source.includes("Laboratorio veterinario digital. Informes, estudios y gestión"), false);

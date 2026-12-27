@@ -50,7 +50,7 @@ test("home page keeps one clear h1 and institutional section hierarchy", () => {
   assert.ok(source.includes('aria-labelledby="benefits-heading"'));
   assert.ok(source.includes('aria-labelledby="cta-heading"'));
   assert.ok(source.includes("<h2"));
-  assert.ok(source.includes("CardTitle"));
+  assert.ok(source.includes("<h3"));
   assert.ok(source.includes("<section"));
 });
 
@@ -59,7 +59,7 @@ test("servicios page keeps semantic headings, sections and reveal policy", () =>
 
   assert.ok(source.includes("<h1"));
   assert.ok(source.includes("<h2"));
-  assert.ok(source.includes("CardTitle"));
+  assert.ok(source.includes("<h3"));
   assert.ok(source.includes("<section"));
   assert.ok(source.includes("<article"));
   assert.ok(source.includes("PublicScrollReveal"));
@@ -126,7 +126,7 @@ test("precios page keeps functional surface without reveal animation additions",
 
   assert.ok(source.includes("<h1"));
   assert.ok(source.includes("<h2"));
-  assert.ok(source.includes("CardTitle"));
+  assert.ok(source.includes("<h3"));
   assert.ok(source.includes("<section"));
   assert.ok(source.includes("getPublicPricing("));
   assert.equal(source.includes("PublicScrollReveal"), false);

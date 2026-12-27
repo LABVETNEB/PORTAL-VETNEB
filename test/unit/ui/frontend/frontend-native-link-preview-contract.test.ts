@@ -239,16 +239,14 @@ test("footer map iframe is hermetic under CI E2E flag and keeps the external con
   );
   assert.ok(footer.includes("src={mapsEmbedUrl}"));
   assert.ok(
-    footer.includes(
-      'data-e2e-external-embed-disabled={\n                  disableExternalEmbedsForE2e ? "true" : undefined\n                }',
-    ),
+    /<iframe\b[^>]*?data-e2e-external-embed-disabled=\{\s*disableExternalEmbedsForE2e \? "true" : undefined\s*\}[^>]*\/>/.test(footer),
     "must mark the disabled state via an attribute, not via a different element",
   );
 
   // The external "Ver ubicación en Maps" control must stay outside the
   // conditional that hides the iframe — it never depends on the E2E flag.
-  const controlBlockStart = footer.indexOf(
-    "<PublicExternalControl\n                href={mapsLocationUrl}",
+  const controlBlockStart = footer.search(
+    /<PublicExternalControl\s+href=\{mapsLocationUrl\}/,
   );
   assert.ok(controlBlockStart > 0, "must find the maps external control block");
   const controlBlockEnd = footer.indexOf(

@@ -6,6 +6,8 @@ import { runModule } from "../admin/source-function-runner.ts";
 
 const NAVBAR_PATH = "frontend/src/components/layout/Navbar.tsx";
 const FOOTER_PATH = "frontend/src/components/layout/Footer.tsx";
+const SHELL_CSS_PATH = "frontend/src/styles/public/shell.css";
+const PUBLIC_LAYOUT_PATH = "frontend/src/components/layout/PublicLayout.tsx";
 const HOME_PAGE_PATH = "frontend/src/app/page.tsx";
 const SERVICIOS_PAGE_PATH = "frontend/src/app/servicios/page.tsx";
 const PUBLIC_ROUTE_CONTROL_PATH = "frontend/src/components/public/PublicRouteControl.tsx";
@@ -24,70 +26,90 @@ test("servicios premium-card hover palette avoids legacy sky color classes", () 
 
 // ─── PR #900: CTA interactions + FAQ chevron feedback ────────────────────────
 
-test("footer FAQ chevron uses group-open:rotate-180 and group-open:text-vetneb-teal", () => {
+test("footer FAQ opens one question at a time and its icon turns into a close mark", () => {
   const source = read(FOOTER_PATH);
+  const css = read(SHELL_CSS_PATH);
 
-  assert.ok(source.includes("group-open:rotate-180"));
-  assert.ok(source.includes("group-open:text-vetneb-teal"));
+  assert.ok(source.includes('<details key={item.question} name="public-faq">'));
+  assert.match(css, /\.public-faq details\[open\] \.public-faq-icon \{\s*rotate: 135deg;/);
 });
 
-test("footer dark CTA uses border-white/25 and bg-white/14 not legacy /15 and /8 values", () => {
+test("footer map CTA is an opaque light pill over the dark footer", () => {
   const source = read(FOOTER_PATH);
 
-  assert.ok(source.includes("border-white/25"));
-  assert.ok(source.includes("bg-white/14"));
+  assert.ok(source.includes("public-pill public-pill-small public-pill-light"));
+  assert.match(read(SHELL_CSS_PATH), /\.public-pill-light \{\s*--pill-bg: #fff;\s*--pill-fg: hsl\(205 58% 15%\);/);
   assert.equal(source.includes("border-white/15"), false);
   assert.equal(source.includes("bg-white/8"), false);
 });
 
 // ─── PR #901: Subtle depth in flat public sections ────────────────────────────
 
-test("home trust section uses public-evidence-band-light surface (PR-18)", () => {
+test("home trust section sits on the soft canvas without its own gradient", () => {
   const source = read(HOME_PAGE_PATH);
 
-  assert.ok(source.includes('className="public-evidence-band-light py-12 md:py-16"'));
+  assert.ok(source.includes('<section className="public-section" aria-labelledby="clinical-trust-heading">'));
   assert.equal(
     source.includes("bg-gradient-to-b from-white via-white to-vetneb-surface/40"),
     false,
   );
 });
 
-test("home final CTA section has diagnostic-field depth layer and z-10 content wrapper", () => {
+test("home final CTA section stands on the dark surface", () => {
   const source = read(HOME_PAGE_PATH);
 
-  assert.ok(source.includes('className="diagnostic-field" data-tone="dark" aria-hidden="true"'));
-  assert.ok(source.includes("container relative z-10"));
+  assert.ok(source.includes('className="public-section public-section-dark"\n          aria-labelledby="cta-heading"'));
 });
 
-test("footer FAQ section uses bg-vetneb-surface-muted/40 depth background", () => {
-  const source = read(FOOTER_PATH);
+test("public shell styles stay scoped and leave display to the Particular layer", () => {
+  const css = read(SHELL_CSS_PATH).replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((rule) => ({
+    selector: rule[1].trim(),
+    body: rule[2],
+  }));
 
-  assert.ok(source.includes("bg-vetneb-surface-muted/40"));
+  assert.ok(rules.length > 50);
+  assert.ok(read(PUBLIC_LAYOUT_PATH).includes('import "@/styles/public/shell.css";'));
+
+  for (const { selector, body } of rules) {
+    assert.ok(selector === "from" || selector.includes(".public-"), `${selector} is not scoped`);
+    if (/(^|,)\s*\.public-(footer|faq)$/.test(selector)) {
+      assert.equal(/(^|;)\s*display:/.test(body), false, `${selector} must not set display`);
+    }
+  }
 });
 
 // ─── PR #902: Scroll reveal + process step depth ──────────────────────────────
 
-test("home journey step circles have depth shadow and primary ring", () => {
+test("home journey numbers light up as the trail reaches them", () => {
   const source = read(SPECIMEN_JOURNEY_COMPONENT_PATH);
 
-  assert.ok(source.includes("shadow-[0_6px_16px_hsl(var(--vetneb-navy)/0.22)]"));
-  assert.ok(source.includes("ring-2 ring-primary/20"));
+  assert.ok(source.includes("public-steps public-steps-trail"));
+  assert.match(
+    read("frontend/src/styles/public/pages.css"),
+    /\.public-steps-trail \.public-steps-number \{\s*animation: public-steps-light linear both;/,
+  );
 });
 
 // ─── PR #903: Navbar depth + active route state ───────────────────────────────
 
-test("navbar header uses bg-card/92 and backdrop-blur-sm not bg-card/96", () => {
-  const source = read(NAVBAR_PATH);
+test("navbar blurs through a pseudo-element so its full-screen menu covers the viewport", () => {
+  const css = read(SHELL_CSS_PATH);
 
-  assert.ok(source.includes("bg-card/92"));
-  assert.ok(source.includes("backdrop-blur-sm"));
-  assert.equal(source.includes("bg-card/96"), false);
+  assert.ok(read(NAVBAR_PATH).includes('<header className="public-header">'));
+  assert.match(css, /\.public-header::before \{[^}]*backdrop-filter: blur\(16px\);/);
+  assert.equal(css.indexOf("backdrop-filter"), css.lastIndexOf("backdrop-filter"));
 });
 
 test("navbar desktop and mobile nav links pass activeClassName to PublicRouteControl", () => {
   const source = read(NAVBAR_PATH);
 
-  assert.ok(source.includes('activeClassName="bg-accent/80 text-vetneb-ink shadow-sm"'));
+  const css = read(SHELL_CSS_PATH);
+
+  for (const name of ["public-header-link-current", "public-menu-link-current"]) {
+    assert.ok(source.includes(`activeClassName="${name}"`));
+    assert.ok(css.includes(`.${name}`), `${name} must be styled`);
+  }
 });
 
 test("navbar CTA controls carry no activeClassName — only nav link loops do", () => {

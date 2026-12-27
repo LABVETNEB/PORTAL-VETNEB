@@ -27,8 +27,10 @@ import {
   RateLimitError,
   type AdminStudyTrackingCaseSummary,
 } from "@/lib/api";
+import { HERO_INK } from "@/lib/public-ink-palettes";
 import { ROUTES } from "@/lib/routes";
 import { formatStudyTypeDisplay } from "@/lib/study-types";
+import { cn } from "@/lib/utils";
 import type { ParticularSession } from "@/types";
 import {
   Card,
@@ -44,6 +46,7 @@ import {
   PremiumPanel,
   VisualIcon,
 } from "@/components/public/VisualAccents";
+import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
 import {
   PublicExternalControl,
   PublicRouteControl,
@@ -222,20 +225,14 @@ const accessHighlights = [
   {
     title: "Token",
     description: "Clave individual emitida por VETNEB o por su clínica tratante.",
-    icon: KeyRound,
-    tone: "blue" as const,
   },
   {
     title: "Sesión",
     description: "Acceso aislado del portal clínico, limitado al caso autorizado.",
-    icon: ShieldCheck,
-    tone: "emerald" as const,
   },
   {
     title: "Informe",
     description: "Consulta y descarga cuando finaliza la validación profesional.",
-    icon: FileText,
-    tone: "amber" as const,
   },
 ];
 
@@ -538,7 +535,14 @@ export function ParticularesContent() {
     : "Ingrese el token recibido por su clínica o por VETNEB para consultar el estado de su caso.";
 
   return (
-    <section className="public-secondary-hero-surface py-16 md:py-20">
+    <section
+      className={cn(
+        "public-secondary-hero-surface",
+        session ? "py-16 md:py-20" : "public-gate",
+      )}
+    >
+      {/* The active session is a fixed-height work surface: no moving stain. */}
+      {session ? null : <SpecimenInkCanvas {...HERO_INK.particulares} />}
       <div
         className="container relative z-10 mx-auto grid grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_0.95fr] lg:px-8"
         data-particulares-hero="true"
@@ -547,55 +551,41 @@ export function ParticularesContent() {
         <div
           className={`order-2 lg:order-1 ${session !== null ? "hidden lg:block" : ""}`}
         >
-<h1 className="max-w-3xl text-4xl font-bold text-primary-foreground md:text-5xl">
+          <h1 className="public-gate-title">
             Acceda al seguimiento y al informe de su caso con token seguro
           </h1>
-          <p className="mt-5 max-w-2xl public-copy text-lg text-primary-foreground/88">
+          <p className="public-gate-lead">
             El acceso particular está limitado al caso vinculado al token.
             Permite consultar estado, fechas e informe sin exponer información
             de clínicas, rutas internas, profesionales ni otros estudios.
           </p>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="public-gate-trio">
             {accessHighlights.map((item) => (
-              <div key={item.title} className="premium-card-muted p-4">
-                <VisualIcon
-                  icon={item.icon}
-                  tone={item.tone}
-                  className="mb-4 h-11 w-11 rounded-xl"
-                />
-                <h2 className="font-semibold text-vetneb-ink">{item.title}</h2>
-                <p className="mt-2 public-copy-tight text-sm text-muted-foreground">
+              <div key={item.title}>
+                <h2>{item.title}</h2>
+                <p>
                   {item.description}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="clinical-muted-band mt-8 rounded-lg p-5 clinical-surface-shadow">
-            <div className="flex items-start gap-3">
-              <VisualIcon
-                icon={ShieldCheck}
-                tone="emerald"
-                className="h-10 w-10 shrink-0 rounded-xl"
-              />
-              <div>
-                <h2 className="font-semibold text-vetneb-ink">
-                  Sesión separada del portal clínico
-                </h2>
-                <p className="mt-1 public-copy-tight text-sm text-muted-foreground">
-                  El token particular funciona en una superficie separada para
-                  resguardar confidencialidad y trazabilidad del caso
-                  autorizado.
-                </p>
-              </div>
-            </div>
+          <div className="public-gate-note">
+            <h2>
+              Sesión separada del portal clínico
+            </h2>
+            <p>
+              El token particular funciona en una superficie separada para
+              resguardar confidencialidad y trazabilidad del caso
+              autorizado.
+            </p>
           </div>
         </div>
 
         <PremiumPanel
           className={`order-1 overflow-hidden lg:order-2 ${
-            session ? "flex min-h-0 flex-col" : ""
+            session ? "flex min-h-0 flex-col" : "public-panel"
           }`}
           data-particular-session-panel={session ? "true" : undefined}
           data-particulares-primary-action="true"

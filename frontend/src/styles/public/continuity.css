@@ -1,0 +1,167 @@
+/* Public redesign: closing band, page-to-page covers, header that steps aside
+   and finishing touches. Loaded by PublicLayout. Everything rests in its
+   finished state when script, scroll timelines or motion are unavailable. */
+
+/* Closing band. --k: how much it has entered. --q: how much it is pulled. */
+
+.public-follow-band {
+  --k: 1;
+  --q: 0;
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  min-height: calc(clamp(145px, 26svh, 280px) + var(--q) * 10svh);
+  margin-top: calc(var(--q) * -10svh);
+  padding: 20px var(--shell-pad);
+  overflow: hidden;
+  clip-path: inset(0 calc((1 - var(--k)) * var(--shell-pad)) round calc((1 - var(--k)) * var(--shell-radius)));
+  background: linear-gradient(110deg, hsl(207 72% 18%), hsl(177 64% 25%));
+  color: #fff;
+  text-align: left;
+}
+
+html[data-particular-operational-viewport] .public-follow { display: none; }
+
+.public-follow-band > canvas {
+  position: absolute;
+  top: -16%;
+  left: 0;
+  z-index: -2;
+  width: 100%;
+  height: 132%;
+  object-fit: cover;
+  translate: 0 calc((1 - var(--k)) * -12%);
+  transition: scale 1.4s var(--ease-out-soft);
+}
+
+.public-follow-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, hsl(207 72% 13% / 0.82), hsl(207 72% 13% / 0.58) 60%, hsl(207 72% 13% / 0.3));
+}
+
+.public-follow-band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: hsl(181 65% 66%);
+  transform: scaleX(var(--q));
+  transform-origin: left;
+}
+
+.public-follow-text { translate: calc((1 - var(--k)) * var(--shell-pad)) calc((1 - var(--k)) * 40px); }
+.public-follow-text small { display: block; margin-bottom: 6px; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.4; }
+.public-follow-text .public-follow-plain { display: none; }
+.public-follow-text strong { display: block; padding-bottom: 0.06em; font-size: clamp(34px, 5vw, 88px); font-weight: 500; line-height: 1; letter-spacing: -0.045em; transition: translate 0.9s var(--ease-out-soft); }
+
+.public-follow-band .public-pill-icon {
+  width: clamp(54px, 4.6vw, 76px);
+  height: clamp(54px, 4.6vw, 76px);
+  background: #fff;
+  color: hsl(207 72% 22%);
+  translate: calc((1 - var(--k)) * var(--shell-pad) * -1);
+}
+
+.public-follow-band:hover strong { translate: 0.12em 0; }
+.public-follow-band:hover > canvas { scale: 1.05; }
+.public-follow-band:focus-visible { outline: 3px solid #fff; outline-offset: -12px; box-shadow: none; }
+
+/* Cover: carries the eye from one page to the next, above everything. */
+
+.public-cover {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 79;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.public-cover > .public-follow-band { height: 100%; min-height: 0; margin: 0; }
+.public-cover > .public-follow-band::before { display: none; }
+.public-cover > .public-follow-band :is(.public-follow-text, .public-pill-icon) { animation: public-cover-leave 0.34s 0.34s ease-in both; }
+
+.public-cover-flight { right: auto; isolation: isolate; background: hsl(207 72% 18%); }
+.public-cover-flight > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.public-cover-flight > img { position: absolute; max-width: none; }
+
+.public-cover-flight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, hsl(207 72% 13% / 0.82), hsl(207 72% 13% / 0.5) 55%, hsl(207 72% 13% / 0.12));
+  animation: public-cover-tone 0.86s ease-in both;
+}
+
+.public-cover-flight[data-open]::after { animation-name: public-cover-deep; }
+
+@keyframes public-cover-leave { to { opacity: 0; } }
+@keyframes public-cover-tone { from { opacity: 0; } }
+@keyframes public-cover-deep { from { opacity: 0.85; } }
+
+/* Header: steps aside on the way down, returns on the way up. */
+
+.public-header { transition: translate 0.55s cubic-bezier(0.3, 0, 0.1, 1), box-shadow 0.5s; }
+.public-header[data-away] { translate: 0 calc(-100% - 2px); }
+.public-header[data-moved]:not([data-away], :has([open])) { box-shadow: 0 1px 3px hsl(var(--shell-shadow) / 0.07), 0 18px 30px -20px hsl(var(--shell-shadow) / 0.38); }
+
+/* Browser details in brand green */
+
+html:has(.public-shell) { scrollbar-color: hsl(177 64% 31%) hsl(var(--background)); }
+.public-shell ::selection { background: hsl(177 64% 31% / 0.28); }
+.public-shell :is(input, textarea) { caret-color: hsl(177 64% 31%); scrollbar-color: hsl(177 64% 31%) transparent; }
+:root[data-theme="dark-gray"]:has(.public-shell) { scrollbar-color: hsl(177 50% 48%) hsl(var(--background)); }
+:root[data-theme="dark-gray"] .public-shell :is(input, textarea) { caret-color: hsl(177 50% 58%); }
+
+/* Rules are drawn as they enter; elsewhere they stay ordinary borders. */
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (animation-timeline: view()) {
+    :is(
+      .public-rows, .public-row, .public-cols, .public-uses, .public-uses li, .public-data, .public-data > div,
+      .public-price, .public-gate-trio, .public-feature-list li, .public-faq details
+    ) {
+      --rule: hsl(var(--vetneb-line));
+      --rule-width: 1px;
+      border-top-color: transparent;
+      border-bottom-color: transparent;
+      background: linear-gradient(var(--rule), var(--rule)) left top / 100% var(--rule-width) no-repeat border-box;
+      animation: public-rule linear backwards;
+      animation-timeline: view();
+      animation-range: entry-crossing 0px entry-crossing 170px;
+    }
+
+    :is(.public-rows, .public-cols, .public-uses, .public-data, .public-faq details:first-child) {
+      --rule: hsl(var(--vetneb-ink));
+      --rule-width: 1.5px;
+    }
+
+    .public-gate-trio { --rule: #fff; --rule-width: 1.5px; }
+    .public-feature-list li { --rule: color-mix(in srgb, currentColor 22%, transparent); }
+
+    :is(.public-row, .public-uses li, .public-data > div) {
+      background-position: left bottom;
+      animation-range: entry-crossing 100% entry-crossing calc(100% + 170px);
+    }
+  }
+}
+
+@keyframes public-rule { from { background-size: 0 var(--rule-width); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .public-follow-text .public-follow-hint { display: none; }
+  .public-follow-text .public-follow-plain { display: block; }
+  .public-header,
+  .public-follow-band > canvas,
+  .public-follow-text strong { transition: none; }
+}

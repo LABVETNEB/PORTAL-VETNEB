@@ -121,8 +121,8 @@ test("public professionals listing has stable local avatar fallback", () => {
   const source = read(PROFESIONALES_SEARCH_CONTENT_PATH);
 
   assert.ok(source.includes("professional-avatar-fallback"));
-  assert.ok(source.includes('aria-hidden="true"'));
-  assert.ok(source.includes("BriefcaseMedical"));
+  assert.ok(source.includes("<SpecimenLens"));
+  assert.ok(read("frontend/src/components/public/SpecimenLens.tsx").includes('aria-hidden="true"'));
   assert.equal(source.includes("https://"), false);
 });
 

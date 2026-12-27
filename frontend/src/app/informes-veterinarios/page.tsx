@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  ClipboardCheck,
-  Clock3,
-  FileSearch,
-  History,
-  Network,
-  ShieldCheck,
-} from "lucide-react";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
+import { PublicPillArrow } from "@/components/public/PublicPill";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { PublicScrollReveal } from "@/components/public/PublicScrollReveal";
-import { VisualIcon } from "@/components/public/VisualAccents";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
+import { SpecimenLens } from "@/components/public/SpecimenLens";
+import { HERO_INK } from "@/lib/public-ink-palettes";
 import {
   createPageMetadata,
   getDiagnosticServiceJsonLd,
@@ -29,22 +22,19 @@ export const metadata: Metadata = createPageMetadata(
 const consultationCards = [
   {
     title: "Consulta orientada al caso",
-    icon: FileSearch,
-    tone: "blue" as const,
+    image: "informes-consulta" as const,
     description:
       "Los informes veterinarios reúnen hallazgos, interpretación diagnóstica y contexto clínico para acompañar decisiones del equipo tratante.",
   },
   {
     title: "Seguimiento del estudio",
-    icon: History,
-    tone: "emerald" as const,
+    image: "informes-seguimiento" as const,
     description:
       "El seguimiento de informes veterinarios permite reconocer el estado del proceso diagnóstico y no se presenta como consulta pública abierta de resultados privados.",
   },
   {
     title: "Comunicación responsable",
-    icon: ShieldCheck,
-    tone: "slate" as const,
+    image: "informes-comunicacion" as const,
     description:
       "La consulta de resultados veterinarios online debe sostener canales habilitados para cada clínica o profesional, con resguardo de la información del caso.",
   },
@@ -99,202 +89,151 @@ export default function InformesVeterinariosPage() {
       />
 
       <section
-        className="public-secondary-hero-surface py-16 text-white md:py-20"
+        className="public-secondary-hero-surface public-ink-hero"
         aria-labelledby="diagnostic-reports-page-title"
       >
-        <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8">
-          <h1
-            id="diagnostic-reports-page-title"
-            className="mb-4 max-w-4xl text-4xl font-bold leading-tight md:text-5xl"
-          >
+        <SpecimenInkCanvas {...HERO_INK.informes} />
+        <div className="public-ink-hero-text">
+          <h1 id="diagnostic-reports-page-title">
             Informes veterinarios
           </h1>
-          <p className="max-w-3xl public-copy text-lg text-primary-foreground/92 md:text-xl">
+          <p className="public-ink-hero-lead">
             Resultados veterinarios online y seguimiento de informes patológicos
             veterinarios con trazabilidad diagnóstica, comunicación responsable y
             resguardo de la información clínica de cada caso.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="public-actions">
             <PublicRouteControl
               href="/contacto"
-              variant="primaryDark"
-              className="public-cta-primary w-full sm:w-auto"
+              variant="bare"
+              className="public-pill public-pill-light"
             >
               Consultar por informes
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <PublicPillArrow />
             </PublicRouteControl>
             <PublicRouteControl
               href="/servicios"
-              variant="secondaryOutline"
-              className="public-cta-on-hero w-full sm:w-auto"
+              variant="bare"
+              className="public-pill public-pill-line"
             >
               Ver más servicios
+              <PublicPillArrow />
             </PublicRouteControl>
           </div>
         </div>
       </section>
 
       <div className="public-soft-canvas">
-        <section className="py-16 md:py-20" aria-labelledby="reports-consultation-heading">
-          <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="section">
-              <div className="mx-auto mb-10 max-w-4xl">
-                <h2
-                  id="reports-consultation-heading"
-                  className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-                >
-                  Consulta y seguimiento de informes veterinarios
-                </h2>
-                <p className="mt-3 public-copy-tight text-sm text-muted-foreground">
-                  La consulta de informes veterinarios permite acompañar el
-                  recorrido diagnóstico desde el estudio solicitado hasta la
-                  comunicación del resultado, sin convertir la información privada
-                  del paciente en contenido público.
-                </p>
-              </div>
-            </PublicScrollReveal>
+        <section className="public-section" aria-labelledby="reports-consultation-heading">
+          <PublicScrollReveal variant="section">
+            <div className="public-section-head">
+              <h2 id="reports-consultation-heading" className="public-title">
+                Consulta y seguimiento de informes veterinarios
+              </h2>
+              <p className="public-lead">
+                La consulta de informes veterinarios permite acompañar el
+                recorrido diagnóstico desde el estudio solicitado hasta la
+                comunicación del resultado, sin convertir la información privada
+                del paciente en contenido público.
+              </p>
+            </div>
+          </PublicScrollReveal>
 
-            <PublicScrollReveal variant="cards" staggerChildren>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {consultationCards.map((card) => (
-                  <article key={card.title} data-scroll-reveal-item>
-                    <Card className="premium-card h-full">
-                      <CardHeader>
-                        <VisualIcon
-                          icon={card.icon}
-                          tone={card.tone}
-                          className="mb-2"
-                        />
-                        <CardTitle className="text-lg text-vetneb-ink">
-                          {card.title}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm leading-relaxed text-muted-foreground">
-                          {card.description}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </article>
-                ))}
-              </div>
-            </PublicScrollReveal>
-          </div>
+          <PublicScrollReveal variant="cards" staggerChildren>
+            <div className="public-cols">
+              {consultationCards.map((card) => (
+                <article key={card.title} data-scroll-reveal-item>
+                  <SpecimenLens name={card.image} />
+                  <h3>{card.title}</h3>
+                  <p>{card.description}</p>
+                </article>
+              ))}
+            </div>
+          </PublicScrollReveal>
         </section>
 
-        <section className="py-16" aria-labelledby="reports-traceability-heading">
-          <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="section">
-              <div className="mx-auto mb-10 max-w-4xl">
-                <h2
-                  id="reports-traceability-heading"
-                  className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-                >
-                  Trazabilidad de estudios veterinarios
-                </h2>
-                <p className="mt-3 public-copy-tight text-sm text-muted-foreground">
-                  La trazabilidad de estudios veterinarios ordena el circuito del
-                  caso, conserva la relación entre muestra, antecedentes y lectura
-                  diagnóstica, y facilita consultas posteriores del equipo
-                  profesional.
-                </p>
-              </div>
-            </PublicScrollReveal>
+        <section className="public-section public-section-dark" aria-labelledby="reports-traceability-heading">
+          <PublicScrollReveal variant="section">
+            <div className="public-section-head">
+              <h2 id="reports-traceability-heading" className="public-title">
+                Trazabilidad de estudios veterinarios
+              </h2>
+              <p className="public-lead">
+                La trazabilidad de estudios veterinarios ordena el circuito del
+                caso, conserva la relación entre muestra, antecedentes y lectura
+                diagnóstica, y facilita consultas posteriores del equipo
+                profesional.
+              </p>
+            </div>
+          </PublicScrollReveal>
 
-            <PublicScrollReveal variant="cards" staggerChildren>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-                {traceabilitySteps.map((step) => (
-                  <article key={step.title} data-scroll-reveal-item>
-                    <Card className="premium-card h-full">
-                      <CardHeader>
-                        <VisualIcon
-                          icon={ClipboardCheck}
-                          tone="emerald"
-                          className="mb-2"
-                        />
-                        <CardTitle className="text-lg text-vetneb-ink">
-                          {step.title}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm leading-relaxed text-muted-foreground">
-                          {step.description}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </article>
-                ))}
-              </div>
-            </PublicScrollReveal>
-          </div>
-        </section>
-
-        <section className="py-16" aria-labelledby="reports-timing-heading">
-          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="minimal">
-              <div className="premium-card p-8">
-                <div className="mb-4 flex items-center gap-3">
-                  <VisualIcon icon={Clock3} tone="amber" />
-                  <h2
-                    id="reports-timing-heading"
-                    className="text-2xl font-bold text-vetneb-ink"
-                  >
-                    Tiempos definidos por el caso y la complejidad diagnóstica
-                  </h2>
-                </div>
-                <p className="public-copy text-muted-foreground">
-                  Los tiempos de elaboración y comunicación de resultados
-                  veterinarios online dependen del tipo de muestra, los
-                  antecedentes disponibles, la complejidad diagnóstica y la
-                  necesidad de técnicas complementarias o interconsulta
-                  profesional. Por eso no se presentan plazos exactos garantizados
-                  para todos los casos.
-                </p>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <PublicRouteControl
-                    href="/contacto"
-                    variant="primaryDark"
-                    className="public-cta-primary w-full sm:w-auto"
-                  >
-                    Consultar por un caso
-                  </PublicRouteControl>
-                  <PublicRouteControl
-                    href="/servicios"
-                    variant="primaryLight"
-                    className="public-cta-outline w-full sm:w-auto"
-                  >
-                    Ver más servicios
-                  </PublicRouteControl>
-                </div>
-              </div>
-            </PublicScrollReveal>
-          </div>
-        </section>
-
-        <section className="py-16" aria-labelledby="reports-related-heading">
-          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="minimal">
-              <div className="clinical-muted-band rounded-lg p-6 clinical-surface-shadow">
-                <div className="flex items-start gap-3">
-                  <VisualIcon icon={Network} tone="slate" className="h-11 w-11 shrink-0 rounded-xl" />
+          <PublicScrollReveal variant="cards" staggerChildren>
+            <ol className="public-steps public-steps-row">
+              {traceabilitySteps.map((step, index) => (
+                <li key={step.title} data-scroll-reveal-item>
+                  <span className="public-steps-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
                   <div>
-                    <h2
-                      id="reports-related-heading"
-                      className="mb-3 text-xl font-bold text-vetneb-ink"
-                    >
-                      Informes dentro del servicio diagnóstico
-                    </h2>
-                    <p className="public-copy-tight text-sm text-muted-foreground">
-                      La consulta de informes veterinarios se integra con el
-                      servicio patológico veterinario, la histopatología,
-                      citología y técnicas complementarias según la pregunta
-                      diagnóstica del caso.
-                    </p>
+                    <h3>{step.title}</h3>
+                    <p>{step.description}</p>
                   </div>
-                </div>
+                </li>
+              ))}
+            </ol>
+          </PublicScrollReveal>
+        </section>
+
+        <section className="public-section public-section-mint" aria-labelledby="reports-timing-heading">
+          <PublicScrollReveal variant="minimal">
+            <div className="public-solo">
+              <h2 id="reports-timing-heading" className="public-title">
+                Tiempos definidos por el caso y la complejidad diagnóstica
+              </h2>
+              <p className="public-lead">
+                Los tiempos de elaboración y comunicación de resultados
+                veterinarios online dependen del tipo de muestra, los
+                antecedentes disponibles, la complejidad diagnóstica y la
+                necesidad de técnicas complementarias o interconsulta
+                profesional. Por eso no se presentan plazos exactos garantizados
+                para todos los casos.
+              </p>
+              <div className="public-actions">
+                <PublicRouteControl
+                  href="/contacto"
+                  variant="bare"
+                  className="public-pill"
+                >
+                  Consultar por un caso
+                  <PublicPillArrow />
+                </PublicRouteControl>
+                <PublicRouteControl
+                  href="/servicios"
+                  variant="bare"
+                  className="public-pill public-pill-line"
+                >
+                  Ver más servicios
+                  <PublicPillArrow />
+                </PublicRouteControl>
               </div>
-            </PublicScrollReveal>
-          </div>
+            </div>
+          </PublicScrollReveal>
+        </section>
+
+        <section className="public-section public-section-white" aria-labelledby="reports-related-heading">
+          <PublicScrollReveal variant="minimal">
+            <div className="public-duo">
+              <h2 id="reports-related-heading" className="public-subtitle">
+                Informes dentro del servicio diagnóstico
+              </h2>
+              <p className="public-lead">
+                La consulta de informes veterinarios se integra con el
+                servicio patológico veterinario, la histopatología,
+                citología y técnicas complementarias según la pregunta
+                diagnóstica del caso.
+              </p>
+            </div>
+          </PublicScrollReveal>
         </section>
       </div>
     </PublicLayout>
