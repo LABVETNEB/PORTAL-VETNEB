@@ -130,7 +130,8 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "25mb",
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Sólo WebP: convertir a AVIF agota los 512 MB del servicio con pedidos simultáneos.
+    formats: ["image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 7,
   },
   async rewrites() {
