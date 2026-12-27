@@ -8,7 +8,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -181,7 +180,7 @@ export function LoginContent() {
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-vetneb-cyan/25 bg-vetneb-cyan/10 text-vetneb-navy ring-1 ring-vetneb-cyan/20">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
-            <CardTitle className="text-xl">Iniciar sesión</CardTitle>
+            <h1 className="text-xl font-semibold leading-tight text-vetneb-ink">Iniciar sesión</h1>
             <CardDescription>
               Acceda al portal privado con sus credenciales.
             </CardDescription>

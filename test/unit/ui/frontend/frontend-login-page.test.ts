@@ -21,7 +21,7 @@ test("login page defines non-indexable metadata through SEO helper", () => {
   assert.ok(source.includes('import { createPageMetadata } from "@/lib/seo";'));
   assert.ok(source.includes("export const metadata: Metadata = {"));
   assert.ok(source.includes("...createPageMetadata("));
-  assert.ok(source.includes('"Iniciar sesión — Portal VETNEB"'));
+  assert.ok(source.includes('"Iniciar sesión",'));
   assert.ok(source.includes('"/login"'));
   assert.ok(source.includes("robots: { index: false, follow: false },"));
 });

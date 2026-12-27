@@ -103,7 +103,7 @@ test("particulares content no expone token en logs ni URL", () => {
   );
 });
 
-test("particulares content botón pegar es condicional y tiene fallback silencioso", () => {
+test("particulares content botón pegar es condicional y avisa si no puede pegar", () => {
   const source = read(PARTICULARES_CONTENT_PATH);
 
   assert.ok(
@@ -111,8 +111,8 @@ test("particulares content botón pegar es condicional y tiene fallback silencio
     "botón pegar debe ser condicional a clipboardSupported",
   );
   assert.ok(
-    source.includes("// Usuario denegó permiso o portapapeles no disponible"),
-    "catch de clipboard debe ser silencioso con comentario explicativo",
+    /setErrorMessage\(cleaned \? null : PARTICULAR_CLIPBOARD_MANUAL_HINT\);[\s\S]*?catch \{[^}]*setErrorMessage\(PARTICULAR_CLIPBOARD_MANUAL_HINT\);/.test(source),
+    "un pegado vacío o denegado debe avisar cómo seguir",
   );
   assert.ok(
     source.includes("setIsPasting(false);"),

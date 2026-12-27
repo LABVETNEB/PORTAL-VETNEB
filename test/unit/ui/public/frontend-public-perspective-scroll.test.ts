@@ -95,6 +95,7 @@ test("TEST-GLOBAL-08 G06-P14 kills M-P03 when reduced motion registers stain lis
           canAnimateInk: () => accelerated,
           createInkPainter: () => () => undefined,
           INK_DROP_COUNT: 8,
+          releaseInk: () => undefined,
         },
         "@/lib/utils": { cn: () => "" },
       },
@@ -128,6 +129,22 @@ test("TEST-GLOBAL-08 G06-P14 kills M-P03 when reduced motion registers stain lis
   );
   assert.notEqual(mutant, source, "M-P03 must be applicable");
   assert.deepEqual(registrations(mutant), ["pointermove"], "M-P03 registers motion listeners");
+});
+
+test("the stain frees its graphics memory when its page is left", () => {
+  const { releaseInk } = runModule(parseTsx(read(ENGINE_INK_PATH), ENGINE_INK_PATH), {}) as {
+    releaseInk: (canvas: unknown) => void;
+  };
+  let lost = 0;
+
+  releaseInk({ getContext: () => ({ getExtension: () => ({ loseContext: () => (lost += 1) }) }) });
+  releaseInk({ getContext: () => null });
+  assert.equal(lost, 1);
+
+  // Both ways out of the effect, still and moving, go through the same check.
+  const source = read(INK_PATH);
+  assert.ok(source.includes("if (!canvas.isConnected) releaseInk(canvas);"));
+  assert.match(source, /resize\.disconnect\(\);\s+release\(\);[\s\S]*removeEventListener\([^)]*\);\s+release\(\);/);
 });
 
 test("the stain moves only when a graphics card draws it", () => {

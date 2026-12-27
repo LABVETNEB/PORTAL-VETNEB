@@ -14,8 +14,8 @@ type SpecimenLensProps = {
 
 /** Round, decorative specimen sample. The visible copy next to it names it. */
 export function SpecimenLens({ name, className }: SpecimenLensProps) {
-  const { image, focus, tone } = SPECIMEN_IMAGES[name];
-  const box = lensPhotoBox(image, focus);
+  const { lens, focus, tone } = SPECIMEN_IMAGES[name];
+  const box = lensPhotoBox(lens, focus);
   const style: CSSProperties = {
     left: `${box.left}%`,
     top: `${box.top}%`,
@@ -31,7 +31,7 @@ export function SpecimenLens({ name, className }: SpecimenLensProps) {
       data-specimen-lens={name}
       data-specimen-tone={tone}
     >
-      <Image src={image} alt="" sizes="(max-width: 768px) 240px, 400px" className="public-specimen-photo" style={style} />
+      <Image src={lens} alt="" className="public-specimen-photo" style={style} />
     </span>
   );
 }
