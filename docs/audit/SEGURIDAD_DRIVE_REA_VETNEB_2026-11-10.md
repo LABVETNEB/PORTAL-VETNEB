@@ -443,3 +443,61 @@ Lo mismo a las 06:00Z con el login de clínica y sus 5 módulos.
 
 Pendiente de SEC-11: verificar con cuentas de prueba los paneles (incluido particular) y la vista
 previa y descarga de informes.
+
+### 11.11. Pendientes al 2026-12-26 (`main@42eaeb55`)
+
+Reemplaza la lista de §11.5. No se releyó código: resume §11 a §11.10.
+
+**CSP obligatoria, lectura posterior.** Registros del frontend entre las 05:46Z y las 14:35Z, con
+`2ee4e7bf` todavía `live`: ningún evento `csp-violation` (PASSED, sólo lectura). Cero eventos no prueba
+que no haya habido bloqueos.
+
+| Pendiente | Precondición | Actor |
+|---|---|---|
+| SEC-11: paneles (incluido particular) y vista previa y descarga de informes en producción | Cuentas e informes de prueba | Cuentas: Nico. Recorrido: agente con delegación R3 |
+| SEC-11: CSP en Safari real y en dispositivos móviles (§11.13) | Dispositivos | Nico |
+| SEC-13: atar el schema 0033 y 0034 a la base del backend productivo (BLOCKED, §11.4) | Deploy identificado | [MANUAL-NICO], R3 |
+| SEC-13: login de admin y clínica en producción con cuentas de prueba (§11.4; en §11.10 sólo informativo) | Cuentas de prueba | Agente con delegación R3; inicios de sesión: Nico |
+| SEC-13: obligatoriedad, autenticador real, break-glass y navegador contra el backend desplegado (§11.4, §11.8) | Deploy identificado y autenticador real | [MANUAL-NICO], R3 |
+| SEC-13: break-glass contra PostgreSQL (§11.8) | Base local; su runbook lo reserva a una persona | [MANUAL-NICO] |
+| SEC-13: entrega real del aviso de factores (D11) y vencimiento de sesión admin (D7) | Deploy identificado | [MANUAL-NICO], R3 |
+| SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
+| SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: probar el acceso anónimo por HTTP al bucket (§11) | Entorno nombrado | Agente con delegación R3 |
+| SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | No hay sistema de alertas | Decisión de Nico |
+| SEC-18: RLS | Criterios de entrada de `AGENTS.md` §14 | BLOCKED |
+| Smoke cross-tenant CT-01..CT-16 | Entorno y datos de prueba nombrados | Delegación R3 |
+| Drive E1, E5 (BLOCKED) y E6, E7, E9 (PARTIAL) | §11.1 | Experimento, fuera del repositorio |
+
+### 11.12. MFA obligatorio en local (2026-12-26, `main@42eaeb55`)
+
+Cierra la fila «alta y login completo con `true`» de §11.8. Backend y PostgreSQL 17 locales migrados
+desde cero, frontend en build productivo (`next start`), Chromium con autenticadores virtuales,
+Storage simulado, sin correo y datos sintéticos. El código de recuperación se insertó en la base de
+prueba; el break-glass no se ejecutó. No es evidencia de staging ni de producción.
+
+| Comprobación | Estado |
+|---|---|
+| Con MFA opcional: alta de dos autenticadores; el segundo exige step-up | PASSED (local) |
+| Al activar `true`, una sesión abierta sólo con contraseña se rechaza y se borra | PASSED (local) |
+| Con `true`: la contraseña sola no abre sesión y cada uno de los dos autenticadores sí | PASSED (local) |
+| Con `true`: un admin sin autenticador no puede entrar (`Verificación no disponible`) | PASSED (local) |
+| Con `true`: alta con código de recuperación y login con el autenticador nuevo | PASSED (local) |
+
+Para activarlo en producción se confirma la secuencia de
+[PR-SEC-19g](../implementation/PR-SEC-19g-admin-mfa-required.md): enrolar dos autenticadores por admin
+antes de poner `true`. Un admin sin autenticador sólo entra con un código de recuperación, que para una
+cuenta que nunca enroló emite el break-glass.
+
+### 11.13. CSP en Firefox y WebKit (2026-12-26, `main@42eaeb55`)
+
+Frontend `live` en `42eaeb55`. Firefox 162.0.1 y WebKit 27.2 de Playwright en Windows, sin iniciar
+sesión ni enviar formularios, 15:24–15:29Z.
+
+| Control | Estado |
+|---|---|
+| 15 rutas públicas en anchos 1366 y 390, por cada motor: política obligatoria, sin violaciones ni errores | PASSED |
+| Navegación interna y registro del service worker | PASSED |
+| Registros del frontend 14:35–15:30Z sin `csp-violation` | PASSED (lectura) |
+| Safari real, dispositivos móviles y paneles en estos motores | NOT_RUN |
