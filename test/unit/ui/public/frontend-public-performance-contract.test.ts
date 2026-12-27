@@ -47,7 +47,7 @@ test("home hero uses optimized Next image as LCP candidate", () => {
 test("home hero keeps LCP image outside scroll reveal wrappers", () => {
   const source = read(HOME_PAGE_PATH);
   const heroMatch = source.match(
-    /<section\s+className="relative isolate overflow-hidden text-white"[\s\S]*?<\/section>/,
+    /<section\s+className="public-ink-hero public-home-hero"[\s\S]*?<\/section>/,
   );
 
   assert.ok(heroMatch);
@@ -73,7 +73,7 @@ test("public scroll reveal defers animation work away from initial render", () =
   const source = read(SCROLL_REVEAL_PATH);
 
   assert.ok(source.includes("IntersectionObserver"));
-  assert.ok(source.includes('rootMargin: "240px 0px"'));
+  assert.ok(source.includes('rootMargin: "900px 0px"'));
   assert.ok(source.includes("threshold: 0.01"));
   assert.ok(source.includes("requestIdleCallback"));
   assert.ok(source.includes("cancelIdleCallback"));
@@ -100,7 +100,7 @@ test("TEST-GLOBAL-08 G06-P13 kills M-P02 when unmount cleanup skips GSAP context
     let observe: ((entries: Array<{ isIntersecting: boolean }>) => void) | undefined;
     let idleCallback: (() => void) | undefined;
     let reverts = 0;
-    const root = {};
+    const root = { getBoundingClientRect: () => ({ top: 1200 }) };
     class Observer {
       constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
         observe = callback;
@@ -131,6 +131,7 @@ test("TEST-GLOBAL-08 G06-P13 kills M-P02 when unmount cleanup skips GSAP context
       {
         React: { createElement: () => null },
         window: {
+          innerHeight: 900,
           matchMedia: () => ({ matches: false }),
           requestIdleCallback: (callback: () => void) => { idleCallback = callback; return 1; },
           cancelIdleCallback: () => undefined,

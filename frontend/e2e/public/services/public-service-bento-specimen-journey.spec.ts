@@ -51,42 +51,25 @@ test.describe("service bento + specimen journey (PR-12)", () => {
       await expect(ol).toBeVisible();
     });
 
-    test("centers each journey number over its content on desktop", async ({
+    test("keeps each journey number beside its content, all in one column", async ({
       page,
     }) => {
-      const stages = page.locator("[data-specimen-stage]");
+      const stages = await page.locator("[data-specimen-stage]").all();
+      const contentStarts = new Set<number>();
 
-      for (const stage of await stages.all()) {
-        const centerDelta = await stage.evaluate((element) => {
-          const number = element.querySelector<HTMLElement>(
-            "[data-specimen-stage-number]",
-          );
-          const content = element.querySelector<HTMLElement>(
-            "[data-specimen-stage-content]",
-          );
+      for (const stage of stages) {
+        const number = await stage.locator("[data-specimen-stage-number]").boundingBox();
+        const content = await stage.locator("[data-specimen-stage-content]").boundingBox();
 
-          if (!number || !content) return null;
-
-          const centerWithinStage = (child: HTMLElement) => {
-            let left = 0;
-            let current: HTMLElement | null = child;
-
-            while (current && current !== element) {
-              left += current.offsetLeft;
-              current = current.offsetParent as HTMLElement | null;
-            }
-
-            return left + child.offsetWidth / 2;
-          };
-
-          return Math.abs(
-            centerWithinStage(number) - centerWithinStage(content),
-          );
-        });
-
-        expect(centerDelta).not.toBeNull();
-        expect(centerDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+        expect(number).not.toBeNull();
+        expect(content).not.toBeNull();
+        if (!number || !content) continue;
+        expect(number.x + number.width).toBeLessThanOrEqual(content.x);
+        expect(Math.abs(number.y - content.y)).toBeLessThanOrEqual(24);
+        contentStarts.add(Math.round(content.x));
       }
+
+      expect(contentStarts.size).toBe(1);
     });
 
     test("preserves hero CTAs from PR-10", async ({ page }) => {
@@ -152,13 +135,13 @@ test.describe("service bento + specimen journey (PR-12)", () => {
       await expect(page.locator("body")).toContainText("15 días hábiles");
     });
 
-    test("centers each journey number over its content on desktop", async ({
+    test("aligns each journey number with the start of its content on desktop", async ({
       page,
     }) => {
       const stages = page.locator("[data-specimen-stage]");
 
       for (const stage of await stages.all()) {
-        const centerDelta = await stage.evaluate((element) => {
+        const startDelta = await stage.evaluate((element) => {
           const number = element.querySelector<HTMLElement>(
             "[data-specimen-stage-number]",
           );
@@ -168,7 +151,7 @@ test.describe("service bento + specimen journey (PR-12)", () => {
 
           if (!number || !content) return null;
 
-          const centerWithinStage = (child: HTMLElement) => {
+          const startWithinStage = (child: HTMLElement) => {
             let left = 0;
             let current: HTMLElement | null = child;
 
@@ -177,16 +160,16 @@ test.describe("service bento + specimen journey (PR-12)", () => {
               current = current.offsetParent as HTMLElement | null;
             }
 
-            return left + child.offsetWidth / 2;
+            return left;
           };
 
           return Math.abs(
-            centerWithinStage(number) - centerWithinStage(content),
+            startWithinStage(number) - startWithinStage(content),
           );
         });
 
-        expect(centerDelta).not.toBeNull();
-        expect(centerDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+        expect(startDelta).not.toBeNull();
+        expect(startDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
       }
     });
 

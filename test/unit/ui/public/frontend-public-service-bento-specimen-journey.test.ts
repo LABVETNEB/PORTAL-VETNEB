@@ -38,7 +38,7 @@ test("SpecimenJourneySection supports timeline variant with grid default (PR-17)
 
   assert.ok(source.includes('variant?: "grid" | "timeline"'));
   assert.ok(source.includes('variant = "grid"'));
-  assert.ok(source.includes('if (variant === "timeline")'));
+  assert.ok(source.includes('variant === "grid" && "public-steps-row"'));
 });
 
 test("SpecimenJourneySection does not import gsap or add animations", () => {
@@ -51,12 +51,11 @@ test("SpecimenJourneySection does not import gsap or add animations", () => {
 
 // ─── Home page — service bento ───────────────────────────────────────────────
 
-test("home page service grid uses bento layout with featured anatomopatológico", () => {
+test("home page service rows open their sample and mark the featured anatomopatológico", () => {
   const source = read(HOME_PATH);
 
-  assert.ok(source.includes("grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"));
-  assert.ok(source.includes('isFeatured && "lg:col-span-2"'));
-  assert.ok(source.includes('isWide && "lg:col-span-2"'));
+  assert.ok(source.includes('className="public-rows"'));
+  assert.ok(source.includes('<SpecimenReveal name={service.image} className="public-row">'));
   assert.ok(source.includes("Servicio principal"));
   assert.ok(source.includes('service.title === "Estudio Anatomopatológico"'));
 });
@@ -187,10 +186,8 @@ test("servicios page bento gives each diagnostic layer explicit hierarchy", () =
   assert.ok(source.includes('layout: "dominant" as const'));
   assert.equal((source.match(/layout: "medium" as const/g) ?? []).length, 2);
   assert.equal((source.match(/layout: "connector" as const/g) ?? []).length, 2);
-  assert.ok(source.includes('isDominant && "lg:col-span-12"'));
-  assert.ok(source.includes('isMedium && "lg:col-span-6"'));
-  assert.ok(source.includes('"lg:col-span-7"'));
-  assert.ok(source.includes('"lg:col-span-5"'));
+  assert.ok(source.includes('isDominant && "public-grid-wide"'));
+  assert.ok(source.includes('isDominant && "public-card-wide public-card-navy"'));
   assert.ok(source.includes("Servicio principal"));
 });
 

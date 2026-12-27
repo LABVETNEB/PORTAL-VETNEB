@@ -41,7 +41,11 @@ test("footer unifies laboratory info navigation access and non-interactive real 
   assert.ok(source.includes("Navegación"));
   assert.ok(source.includes("Acceso"));
   assert.ok(source.includes("footerLinks.map((link) =>"));
-  assert.ok(source.includes("lg:grid-cols-[1.35fr_0.75fr_0.75fr_1.15fr]"));
+  assert.ok(source.includes('className="public-footer-grid"'));
+  assert.ok(source.includes("accessLinks.map((link) =>"));
+  for (const label of ["dirección", "número de WhatsApp", "mail"]) {
+    assert.match(source, new RegExp(`<PublicCopyButton\\s+label="${label}"`));
+  }
   assert.ok(source.includes("https://www.google.com/maps?q="));
   assert.ok(source.includes("https://www.google.com/maps?output=embed&q="));
   assert.ok(source.includes("mapsEmbedUrl"));

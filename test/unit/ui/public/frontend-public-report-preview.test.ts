@@ -134,15 +134,15 @@ test("clinicas page does not include B2B wording", () => {
   assert.ok(!source.includes("B2B"));
 });
 
-test("clinicas page renders the operational flow as a five-column timeline", () => {
+test("clinicas page renders the operational flow as a trail beside its heading", () => {
   const source = read(CLINICAS_PATH);
 
   assert.ok(
     source.includes('aria-label="Pasos operativos de derivación con VETNEB"'),
   );
-  assert.ok(source.includes("operationSteps.map((step, index) =>"));
+  assert.ok(source.includes("operationSteps.map((step) =>"));
   assert.ok(source.includes("data-clinic-op-step={step.step}"));
-  assert.ok(source.includes("lg:grid-cols-5"));
+  assert.ok(source.includes('className="public-steps public-steps-trail"'));
 });
 
 test("clinicas page operations steps cover derivación and trazabilidad", () => {

@@ -81,12 +81,12 @@ test("home page exposes mobile professionals block before services", () => {
   assert.ok(source.includes('id="mobile-professionals-heading"'));
   assert.ok(
     source.includes(
-      'className="border-b border-vetneb-line/80 bg-card/72 py-8 md:py-10 lg:hidden"',
+      'className="public-section public-section-mint lg:hidden"',
     ),
   );
   assert.ok(source.includes("Buscá profesionales vinculados a VETNEB para derivaciones,"));
   assert.ok(source.includes("interconsultas y coordinación clínica."));
-  assert.ok(source.includes('className="public-cta-primary w-full sm:w-auto"'));
+  assert.ok(source.includes('className="public-pill"'));
   assert.ok(source.includes("<PublicRouteControl"));
   assert.ok(source.includes("href={ROUTES.profesionales}"));
   assert.equal(source.includes("<Link"), false);
@@ -143,11 +143,7 @@ test("home page exposes clinical trust institutional data before services", () =
     ),
   );
   assert.ok(source.includes("clínicas verificadas."));
-  assert.ok(
-    source.includes(
-      "grid grid-cols-1 divide-y divide-vetneb-line/70 lg:grid-cols-4 lg:divide-x lg:divide-y-0",
-    ),
-  );
+  assert.ok(source.includes('className="public-cols"'));
 
   assert.equal(count(clinicalTrustData, "title:"), 4);
   assert.equal(count(clinicalTrustData, "description:"), 4);
@@ -212,7 +208,8 @@ test("home page lists core laboratory services and services route CTA", () => {
   assert.ok(source.includes('className="public-soft-canvas"'));
   assert.ok(source.includes('aria-labelledby="services-heading"'));
   assert.ok(source.includes('id="services-heading"'));
-  assert.ok(source.includes('className="py-16 md:py-20"'));
+  assert.ok(source.includes('className="public-section public-section-white"'));
+  assert.ok(source.includes('className="public-rows"'));
   assert.ok(source.includes("Servicios del laboratorio patológico veterinario"));
   assert.ok(source.includes("Estudio Anatomopatológico"));
   assert.ok(source.includes("Estudio Citológico"));
@@ -267,11 +264,7 @@ test("home page renders one unified end-to-end journey section (PR-17)", () => {
   assert.ok(sectionSource.includes('variant="timeline"'));
   assert.ok(sectionSource.includes("Contactanos para empezar"));
   assert.ok(sectionSource.includes("href={ROUTES.contacto}"));
-  assert.ok(
-    source.includes(
-      'className="public-evidence-band-muted public-band-feature"\n          aria-labelledby="specimen-journey-heading"',
-    ),
-  );
+  assert.ok(source.includes('<section className="public-section" aria-labelledby="specimen-journey-heading">'));
 
   const journeySurface = sectionSource.toLowerCase();
   for (const forbiddenWord of forbiddenWords) {
@@ -291,11 +284,7 @@ test("home page hero is single-column with brand mark and integrated operational
   );
 
   // H1 es VETNEB — portada de marca, tipografía clamp dominante
-  assert.ok(
-    source.includes(
-      'className="text-[clamp(4rem,10vw,8rem)] font-black uppercase tracking-[0.06em] leading-none text-primary-foreground"',
-    ),
-  );
+  assert.ok(source.includes('<h1 id="hero-heading">VETNEB</h1>'));
   assert.equal(
     source.includes('className="public-display max-w-2xl break-words font-bold text-primary-foreground"'),
     false,
@@ -309,11 +298,7 @@ test("home page hero is single-column with brand mark and integrated operational
   assert.equal(source.includes("lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"), false);
 
   // Descriptor diagnóstico en párrafo subordinado
-  assert.ok(
-    source.includes(
-      '"mt-4 max-w-2xl text-lg font-semibold leading-snug text-primary-foreground/85 sm:text-xl"',
-    ),
-  );
+  assert.ok(heroSection.includes('className="public-ink-hero-lead"'));
 
   // Diagrama eliminado — hero limpio sin panel secundario
   assert.equal(source.includes("data-hero-system-diagram"), false);
@@ -345,27 +330,20 @@ test("home page refines section rhythm without homogeneous card grids (PR-18)", 
   );
 
   // Confianza clínica — franja horizontal de evidencia, sin cards individuales
-  assert.ok(
-    source.includes('className="public-evidence-band-light py-12 md:py-16"'),
-  );
+  assert.ok(trustSection.includes('className="public-cols"'));
+  assert.equal(trustSection.includes("public-card"), false);
   assert.equal(trustSection.includes("bg-card p-5 shadow-sm"), false);
   assert.equal(trustSection.includes("premium-card"), false);
 
-  // Servicios — módulo dominante premium, módulos secundarios sobrios
-  assert.ok(servicesSection.includes("premium-card"));
-  assert.ok(
-    servicesSection.includes("border-vetneb-line/75 bg-card/85 shadow-none"),
-  );
-  assert.ok(servicesSection.includes("lg:p-8 lg:pb-4"));
-  assert.ok(servicesSection.includes('isFeatured && "lg:text-2xl"'));
+  // Servicios — filas a todo el ancho, el principal rotulado, sin cards
+  assert.ok(servicesSection.includes('className="public-rows"'));
+  assert.ok(servicesSection.includes('<SpecimenReveal name={service.image} className="public-row">'));
+  assert.ok(servicesSection.includes('isFeatured && <p className="public-kicker">Servicio principal</p>'));
+  assert.equal(servicesSection.includes("public-card"), false);
 
   // Beneficios — banda split de dos columnas, sin dos cards iguales
-  assert.ok(
-    source.includes('className="public-evidence-band-light py-16 md:py-20"'),
-  );
-  assert.ok(
-    benefitsSection.includes("lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0"),
-  );
+  assert.ok(benefitsSection.includes('className="public-section public-section-tint"'));
+  assert.ok(benefitsSection.includes('isPrimaryBenefit && "public-card-teal"'));
   assert.equal(benefitsSection.includes("premium-card"), false);
   assert.equal(benefitsSection.includes("<Card"), false);
 });
@@ -419,7 +397,7 @@ test("home page exposes final conversion CTA without private route metadata", ()
   const routesSource = read("frontend/src/lib/routes.ts");
   const finalCtaSection = extractBetween(
     source,
-    'className="relative isolate overflow-hidden bg-vetneb-navy py-16 text-primary-foreground md:py-20"',
+    'aria-labelledby="cta-heading"',
     "</section>",
   );
   const forbiddenWords = [
@@ -450,10 +428,9 @@ test("home page exposes final conversion CTA without private route metadata", ()
   assert.ok(finalCtaSection.includes("href={ROUTES.servicios}"));
   assert.ok(routesSource.includes('contacto: "/contacto"'));
   assert.ok(routesSource.includes('servicios: "/servicios"'));
-  assert.ok(source.includes("public-cta-outline"));
-  assert.ok(finalCtaSection.includes('variant="primaryLight"'));
-  assert.ok(finalCtaSection.includes('variant="secondaryOutline"'));
-  assert.ok(finalCtaSection.includes("bg-vetneb-navy"));
+  assert.ok(source.includes('className="public-section public-section-dark"\n          aria-labelledby="cta-heading"'));
+  assert.ok(finalCtaSection.includes('className="public-pill public-pill-light"'));
+  assert.ok(finalCtaSection.includes('className="public-pill public-pill-line"'));
   assert.equal(count(finalCtaSection, "<PublicRouteControl"), 2);
   assert.equal(/<form\b/i.test(finalCtaSection), false);
   assert.equal(/<input\b|<textarea\b|react-hook-form/i.test(finalCtaSection), false);

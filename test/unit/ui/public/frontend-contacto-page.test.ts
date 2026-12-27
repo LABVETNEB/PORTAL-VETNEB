@@ -151,6 +151,23 @@ test("TEST-GLOBAL-08 G06-P02 kills M-P05 when a later spread clears clinicName",
   assert.deepEqual(await submitted(mutant), [null], "M-P05 clears the submitted clinic name");
 });
 
+test("contacto form explains each problem in its own words and lets the browser judge it", () => {
+  const source = read(CONTACTO_CONTENT_PATH);
+  const describe = runSource<(field: object) => string>(
+    functionNamed(parseTsx(source, CONTACTO_CONTENT_PATH), "describeFieldProblem"),
+    { MISSING_FIELD_MESSAGES: { nombre: "Escriba su nombre." } },
+  );
+  const field = (id: string, validity: object) => ({ id, validity, validationMessage: "Otro motivo" });
+
+  assert.equal(describe(field("nombre", { valid: true })), "");
+  assert.equal(describe(field("nombre", { valueMissing: true })), "Escriba su nombre.");
+  assert.match(describe(field("email", { typeMismatch: true })), /nombre@clinica\.com/);
+  assert.match(describe(field("mensaje", { tooShort: true })), /al menos 10 letras/);
+  assert.equal(describe(field("email", { patternMismatch: true })), "Otro motivo");
+  assert.equal(source.includes("noValidate"), false);
+  assert.ok(source.includes("minLength={10}"));
+});
+
 test("contacto content avoids prohibited public demo copy", () => {
   const source = read(CONTACTO_CONTENT_PATH);
   const forbiddenPublicCopy = [

@@ -37,33 +37,22 @@ test("precios page keeps category priority with citologías then histopatología
 test("precios page renders responsive side-by-side category cards with formal medical visual style", () => {
   const source = read(PRECIOS_CONTENT_PATH);
 
-  assert.ok(source.includes("mx-auto grid max-w-7xl grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-10"));
-  assert.ok(source.includes("clinical-card overflow-hidden"));
-  assert.ok(source.includes("clinical-card-header"));
-  assert.ok(source.includes("border-b border-vetneb-line px-6 py-5 text-center"));
+  assert.ok(source.includes('className="public-grid"'));
+  assert.ok(source.includes('className="public-card"'));
+  assert.ok(source.includes('<h3 id={categoryHeadingId} className="public-subtitle">'));
+  assert.ok(source.includes('className="public-price-list"'));
   assert.equal(source.includes("bg-[hsl(var(--vetneb-navy))]"), false);
-  assert.ok(source.includes("text-center text-base font-semibold uppercase"));
-  assert.ok(source.includes("bg-vetneb-surface-raised/60"));
-  assert.ok(source.includes("rounded-lg border border-vetneb-line bg-card shadow-sm"));
+  assert.ok(source.includes('className="public-pill"'));
   assert.equal(source.includes("estudios disponibles"), false);
 });
 
-test("precios page renders price rows with bordered pills and clear hierarchy", () => {
+test("precios page renders price rows with a clear name and value hierarchy", () => {
   const source = read(PRECIOS_CONTENT_PATH);
 
-  assert.ok(
-    source.includes(
-      "clinical-hover-row flex flex-col items-start gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-5",
-    ),
-  );
+  assert.ok(source.includes('<div key={item.id} className="public-price">'));
   assert.equal(
     source.includes("clinical-hover-row flex items-start justify-between gap-5 px-5 py-4"),
     false,
-  );
-  assert.ok(
-    source.includes(
-      "w-full min-w-0 break-words text-sm font-medium leading-6 text-vetneb-ink sm:flex-1",
-    ),
   );
   assert.equal(
     source.includes(
@@ -71,11 +60,7 @@ test("precios page renders price rows with bordered pills and clear hierarchy", 
     ),
     false,
   );
-  assert.ok(
-    source.includes(
-      "clinical-pill max-w-full self-start break-words px-3.5 py-1.5 text-base font-bold tracking-normal shadow-sm sm:ml-auto sm:shrink-0",
-    ),
-  );
+  assert.ok(source.includes('<p className="public-price-value'));
   assert.ok(source.includes("normalizePriceLabel(item.priceLabel)"));
 });
 
@@ -130,16 +115,16 @@ test("precios page separates compact hero from light catalog band (PR-19)", () =
   const source = read(PRECIOS_CONTENT_PATH);
 
   assert.ok(
-    source.includes("public-secondary-hero-surface public-band-compact"),
-    "hero must stay on the shared dark surface with compact band rhythm",
+    source.includes("public-secondary-hero-surface public-ink-hero"),
+    "hero must stay on the shared dark surface",
   );
   assert.ok(
-    source.includes("public-evidence-band-light public-band-compact"),
-    "catalog must live on a light evidence band outside the hero",
+    source.includes('className="public-section" aria-labelledby="pricing-catalog-heading"'),
+    "catalog must live on a light section outside the hero",
   );
 
   const heroIndex = source.indexOf("public-secondary-hero-surface");
-  const catalogBandIndex = source.indexOf("public-evidence-band-light");
+  const catalogBandIndex = source.indexOf('aria-labelledby="pricing-catalog-heading"');
   assert.ok(heroIndex !== -1);
   assert.ok(catalogBandIndex !== -1);
   assert.ok(
@@ -171,8 +156,8 @@ test("precios page renders grouped categories and study items when categories ex
 
   assert.ok(source.includes("{pricingCategories.map((category) => {"));
   assert.ok(source.includes("key={category.category}"));
-  assert.ok(source.includes("{category.items.map((item, index) => ("));
-  assert.ok(source.includes("index < category.items.length - 1"));
+  assert.ok(source.includes("{category.items.map((item) => ("));
+  assert.ok(source.includes('key={item.id}'));
   assert.ok(source.includes("{item.studyName}"));
   assert.ok(source.includes("{normalizePriceLabel(item.priceLabel)}"));
 });

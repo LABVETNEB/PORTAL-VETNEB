@@ -103,12 +103,14 @@ test("public pages use CTA contract classes and avoid low-contrast transparent h
       source.includes("import { Button } from \"@/components/ui/button\";") ||
         source.includes("PublicRouteControl"),
     );
-    assert.ok(source.includes("public-cta-"));
+    assert.ok(
+      source.includes(source === login || source === particulares ? "public-cta-" : "public-pill"),
+    );
   }
 
-  // PR-10 — home hero usa action tiles; public-cta-on-hero se mantiene en clínicas
+  // PR-10 — home hero usa action tiles; clínicas usa la píldora clara
   assert.ok(home.includes("public-hero-action-tile") || home.includes("public-cta-on-hero"));
-  assert.ok(clinicas.includes("public-cta-on-hero"));
+  assert.ok(clinicas.includes("public-pill public-pill-light"));
   assert.equal(home.includes("bg-white/10 text-white"), false);
   assert.equal(clinicas.includes("bg-white/10 font-semibold text-white"), false);
 });
@@ -138,7 +140,7 @@ test("login and particulares submit CTAs keep loading semantics and contract cla
 
   assert.ok(particulares.includes("public-cta-primary w-full"));
   assert.ok(particulares.includes("aria-busy={isSubmitting}"));
-  assert.ok(contacto.includes("public-cta-primary w-full"));
+  assert.match(contacto, /type="submit"\s+className="public-pill"/);
   assert.ok(contacto.includes("aria-busy={isSubmitting}"));
 });
 

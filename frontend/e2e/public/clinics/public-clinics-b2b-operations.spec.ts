@@ -28,13 +28,14 @@ test.describe("clinicas product landing (PR-20)", () => {
       await expect(ol.locator("[data-clinic-op-step]")).toHaveCount(5);
     });
 
-    test("centers each operation number over its content on desktop", async ({
+    test("sets each operation number beside its content, in one column, on desktop", async ({
       page,
     }) => {
       const steps = page.locator("[data-clinic-op-step]");
+      const columns = new Set<number>();
 
       for (const step of await steps.all()) {
-        const centerDelta = await step.evaluate((element) => {
+        const starts = await step.evaluate((element) => {
           const number = element.querySelector<HTMLElement>(
             "[data-clinic-op-step-number]",
           );
@@ -44,7 +45,7 @@ test.describe("clinicas product landing (PR-20)", () => {
 
           if (!number || !content) return null;
 
-          const centerWithinStep = (child: HTMLElement) => {
+          const startWithinStep = (child: HTMLElement) => {
             let left = 0;
             let current: HTMLElement | null = child;
 
@@ -53,15 +54,21 @@ test.describe("clinicas product landing (PR-20)", () => {
               current = current.offsetParent as HTMLElement | null;
             }
 
-            return left + child.offsetWidth / 2;
+            return left;
           };
 
-          return Math.abs(centerWithinStep(number) - centerWithinStep(content));
+          return {
+            numberEnd: startWithinStep(number) + number.offsetWidth,
+            content: startWithinStep(content),
+          };
         });
 
-        expect(centerDelta).not.toBeNull();
-        expect(centerDelta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+        expect(starts).not.toBeNull();
+        expect(starts!.content).toBeGreaterThanOrEqual(starts!.numberEnd);
+        columns.add(starts!.content);
       }
+
+      expect(columns.size).toBe(1);
     });
 
     test("renders derivación step", async ({ page }) => {

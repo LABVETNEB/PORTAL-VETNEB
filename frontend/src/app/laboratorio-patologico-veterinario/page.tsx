@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  ClipboardCheck,
-  Microscope,
-  Network,
-  SearchCheck,
-} from "lucide-react";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
+import { PublicPillArrow } from "@/components/public/PublicPill";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { PublicScrollReveal } from "@/components/public/PublicScrollReveal";
-import { VisualIcon } from "@/components/public/VisualAccents";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
+import { HERO_INK } from "@/lib/public-ink-palettes";
 import {
   createPageMetadata,
   getDiagnosticServiceJsonLd,
@@ -83,208 +77,157 @@ export default function LaboratorioPatologicoVeterinarioPage() {
       />
 
       <section
-        className="public-secondary-hero-surface py-16 text-white md:py-20"
+        className="public-secondary-hero-surface public-ink-hero"
         aria-labelledby="pathology-lab-page-title"
       >
-        <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8">
-          <h1
-            id="pathology-lab-page-title"
-            className="mb-4 max-w-4xl text-4xl font-bold leading-tight md:text-5xl"
-          >
+        <SpecimenInkCanvas {...HERO_INK.laboratorio} />
+        <div className="public-ink-hero-text">
+          <h1 id="pathology-lab-page-title">
             Laboratorio patológico veterinario
           </h1>
-          <p className="max-w-3xl public-copy text-lg text-primary-foreground/92 md:text-xl">
+          <p className="public-ink-hero-lead">
             Diagnóstico integral para medicina veterinaria mediante evaluación
             histopatológica, citológica y técnicas complementarias con criterio
             clínico-patológico.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="public-actions">
             <PublicRouteControl
               href="/contacto"
-              variant="primaryDark"
-              className="public-cta-primary w-full sm:w-auto"
+              variant="bare"
+              className="public-pill public-pill-light"
             >
               Solicitar coordinación diagnóstica
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <PublicPillArrow />
             </PublicRouteControl>
             <PublicRouteControl
               href="/servicios"
-              variant="secondaryOutline"
-              className="public-cta-on-hero w-full sm:w-auto"
+              variant="bare"
+              className="public-pill public-pill-line"
             >
               Ver más servicios
+              <PublicPillArrow />
             </PublicRouteControl>
           </div>
         </div>
       </section>
 
       <div className="public-soft-canvas">
-        <section className="py-16 md:py-20" aria-labelledby="pathology-lab-areas-heading">
-          <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="section">
-              <div className="mx-auto mb-10 max-w-4xl">
-                <h2
-                  id="pathology-lab-areas-heading"
-                  className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-                >
-                  Áreas diagnósticas del laboratorio patológico veterinario
-                </h2>
-                <p className="mt-3 public-copy-tight text-sm text-muted-foreground">
-                  El laboratorio patológico veterinario reúne estudios de tejidos,
-                  muestras celulares y técnicas complementarias para aportar
-                  información diagnóstica específica en cada caso clínico.
-                </p>
-              </div>
-            </PublicScrollReveal>
+        <section className="public-section" aria-labelledby="pathology-lab-areas-heading">
+          <PublicScrollReveal variant="section">
+            <div className="public-section-head">
+              <h2 id="pathology-lab-areas-heading" className="public-title">
+                Áreas diagnósticas del laboratorio patológico veterinario
+              </h2>
+              <p className="public-lead">
+                El laboratorio patológico veterinario reúne estudios de tejidos,
+                muestras celulares y técnicas complementarias para aportar
+                información diagnóstica específica en cada caso clínico.
+              </p>
+            </div>
+          </PublicScrollReveal>
 
-            <PublicScrollReveal variant="cards" staggerChildren>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {diagnosticAreas.map((area) => (
-                  <article
-                    key={area}
-                    data-scroll-reveal-item
-                    className="premium-card-muted p-5"
-                  >
-                    <div className="flex items-start gap-3">
-                      <VisualIcon
-                        icon={SearchCheck}
-                        tone="blue"
-                        className="h-10 w-10 shrink-0 rounded-xl"
-                      />
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {area}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </PublicScrollReveal>
-          </div>
+          <PublicScrollReveal variant="cards" staggerChildren>
+            <ul className="public-uses">
+              {diagnosticAreas.map((area) => (
+                <li key={area} data-scroll-reveal-item>
+                  {area}
+                </li>
+              ))}
+            </ul>
+          </PublicScrollReveal>
         </section>
 
-        <section className="py-16" aria-labelledby="pathology-lab-process-heading">
-          <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="section">
-              <div className="mx-auto mb-10 max-w-4xl">
-                <h2
-                  id="pathology-lab-process-heading"
-                  className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-                >
-                  Proceso diagnóstico con trazabilidad
-                </h2>
-                <p className="mt-3 public-copy-tight text-sm text-muted-foreground">
-                  El circuito prioriza muestras identificadas, interpretación
-                  profesional y comunicación clara para clínicas y profesionales.
-                </p>
-              </div>
-            </PublicScrollReveal>
+        <section className="public-section public-section-dark" aria-labelledby="pathology-lab-process-heading">
+          <PublicScrollReveal variant="section">
+            <div className="public-section-head">
+              <h2 id="pathology-lab-process-heading" className="public-title">
+                Proceso diagnóstico con trazabilidad
+              </h2>
+              <p className="public-lead">
+                El circuito prioriza muestras identificadas, interpretación
+                profesional y comunicación clara para clínicas y profesionales.
+              </p>
+            </div>
+          </PublicScrollReveal>
 
-            <PublicScrollReveal variant="cards" staggerChildren>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-                {processSteps.map((step) => (
-                  <article key={step.title} data-scroll-reveal-item>
-                    <Card className="premium-card h-full">
-                      <CardHeader>
-                        <VisualIcon
-                          icon={ClipboardCheck}
-                          tone="emerald"
-                          className="mb-2"
-                        />
-                        <CardTitle className="text-lg text-vetneb-ink">
-                          {step.title}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm leading-relaxed text-muted-foreground">
-                          {step.description}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </article>
-                ))}
-              </div>
-            </PublicScrollReveal>
-          </div>
+          <PublicScrollReveal variant="cards" staggerChildren>
+            <ol className="public-steps public-steps-row">
+              {processSteps.map((step, index) => (
+                <li key={step.title} data-scroll-reveal-item>
+                  <span className="public-steps-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <div>
+                    <h3>{step.title}</h3>
+                    <p>{step.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </PublicScrollReveal>
         </section>
 
-        <section className="py-16" aria-labelledby="pathology-lab-value-heading">
-          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="minimal">
-              <div className="premium-card p-8">
-                <div className="mb-4 flex items-center gap-3">
-                  <VisualIcon icon={Microscope} tone="blue" />
-                  <h2
-                    id="pathology-lab-value-heading"
-                    className="text-2xl font-bold text-vetneb-ink"
-                  >
-                    Diagnóstico integrado para equipos veterinarios
-                  </h2>
-                </div>
-                <p className="public-copy text-muted-foreground">
-                  La anatomía patológica veterinaria aporta una mirada
-                  microscópica especializada que complementa la clínica, la
-                  cirugía, el diagnóstico por imágenes y el seguimiento del
-                  paciente. El objetivo es construir información diagnóstica útil
-                  para decisiones terapéuticas responsables.
+        <section className="public-section public-section-mint" aria-labelledby="pathology-lab-value-heading">
+          <PublicScrollReveal variant="minimal">
+            <div className="public-solo">
+              <h2 id="pathology-lab-value-heading" className="public-title">
+                Diagnóstico integrado para equipos veterinarios
+              </h2>
+              <p className="public-lead">
+                La anatomía patológica veterinaria aporta una mirada
+                microscópica especializada que complementa la clínica, la
+                cirugía, el diagnóstico por imágenes y el seguimiento del
+                paciente. El objetivo es construir información diagnóstica útil
+                para decisiones terapéuticas responsables.
+              </p>
+              <div className="public-actions">
+                <PublicRouteControl
+                  href="/contacto"
+                  variant="bare"
+                  className="public-pill"
+                >
+                  Coordinar envío de muestras
+                  <PublicPillArrow />
+                </PublicRouteControl>
+                <PublicRouteControl
+                  href="/servicios"
+                  variant="bare"
+                  className="public-pill public-pill-line"
+                >
+                  Ver más servicios
+                  <PublicPillArrow />
+                </PublicRouteControl>
+              </div>
+            </div>
+          </PublicScrollReveal>
+        </section>
+
+        <section className="public-section public-section-white" aria-labelledby="pathology-lab-related-heading">
+          <PublicScrollReveal variant="minimal">
+            <div className="public-duo">
+              <h2 id="pathology-lab-related-heading" className="public-subtitle">
+                Servicios relacionados
+              </h2>
+              <div>
+                <p className="public-lead">
+                  El laboratorio articula histopatología, citología,
+                  citopatología, hematología y evaluación de hemoparásitos
+                  según la muestra recibida y la pregunta diagnóstica del
+                  caso.
                 </p>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <PublicRouteControl
-                    href="/contacto"
-                    variant="primaryDark"
-                    className="public-cta-primary w-full sm:w-auto"
-                  >
-                    Coordinar envío de muestras
-                  </PublicRouteControl>
+                <div className="public-actions">
                   <PublicRouteControl
                     href="/servicios"
-                    variant="primaryLight"
-                    className="public-cta-outline w-full sm:w-auto"
+                    variant="bare"
+                    className="public-pill public-pill-line"
                   >
-                    Ver más servicios
+                    Ver servicios relacionados
+                    <PublicPillArrow />
                   </PublicRouteControl>
                 </div>
               </div>
-            </PublicScrollReveal>
-          </div>
-        </section>
-
-        <section className="py-16" aria-labelledby="pathology-lab-related-heading">
-          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="minimal">
-              <div
-                className="group rounded-lg"
-                aria-labelledby="pathology-lab-related-heading"
-              >
-                <div className="clinical-muted-band rounded-lg p-6 clinical-surface-shadow transition-colors duration-200 group-hover:bg-sky-50 group-hover:border-sky-300 group-hover:shadow-xl">
-                  <div className="flex items-start gap-3">
-                    <VisualIcon icon={Network} tone="slate" className="h-11 w-11 shrink-0 rounded-xl" />
-                    <div>
-                      <h2
-                        id="pathology-lab-related-heading"
-                        className="mb-3 text-xl font-bold text-vetneb-ink"
-                      >
-                        Servicios relacionados
-                      </h2>
-                      <p className="public-copy-tight text-sm text-muted-foreground">
-                        El laboratorio articula histopatología, citología,
-                        citopatología, hematología y evaluación de hemoparásitos
-                        según la muestra recibida y la pregunta diagnóstica del
-                        caso.
-                      </p>
-                      <PublicRouteControl
-                        href="/servicios"
-                        variant="bare"
-                        className="mt-5 inline-flex w-fit items-center gap-2 rounded-md text-sm font-semibold text-primary underline underline-offset-4 transition hover:text-vetneb-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                      >
-                        Ver servicios relacionados
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </PublicRouteControl>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </PublicScrollReveal>
-          </div>
+            </div>
+          </PublicScrollReveal>
         </section>
       </div>
     </PublicLayout>

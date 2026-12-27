@@ -107,6 +107,67 @@ test("mobile navigation opens closes and retains public links", async ({
   );
 });
 
+test("the full-screen menu closes with Escape or a choice and locks the page behind it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/servicios");
+
+  const toggle = page.getByLabel("Abrir navegación VETNEB");
+  const mobileNav = page.getByRole("navigation", { name: "Navegación mobile" });
+
+  await expect(async () => {
+    if (!(await mobileNav.isVisible())) await toggle.click();
+    await page.keyboard.press("Escape");
+    await expect(mobileNav).toBeHidden({ timeout: 1_000 });
+  }).toPass();
+  await expect(toggle).toBeFocused();
+
+  await toggle.click();
+  await expect(mobileNav).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden");
+
+  await expect
+    .poll(() => mobileNav.evaluate((panel) => Math.round(panel.getBoundingClientRect().bottom)))
+    .toBe(812);
+  await expect(mobileNav.getByRole("button", { name: "Solicitar acceso" })).toBeInViewport({ ratio: 1 });
+
+  await mobileNav.getByRole("button", { name: "Servicios", exact: true }).click();
+  await expect(mobileNav).toBeHidden();
+  await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden");
+});
+
+test("footer copies contact data and the FAQ keeps one answer open", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/servicios");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          document.documentElement.dataset.copied = text;
+        },
+      },
+    });
+  });
+
+  const footer = page.getByRole("contentinfo");
+  await expect(async () => {
+    await footer.getByRole("button", { name: "Copiar mail" }).click();
+    await expect(footer.getByRole("status").filter({ hasText: "Copiado" })).toHaveCount(1, { timeout: 1_000 });
+  }).toPass();
+  await expect(page.locator("html")).toHaveAttribute("data-copied", "lab.vetneb@gmail.com");
+
+  const faq = page.getByRole("region", { name: "Preguntas frecuentes:" });
+  await faq.getByText("¿Cómo se envía la muestra?").click();
+  await expect(faq.getByText("bolsa tipo ziploc")).toBeVisible();
+  await faq.getByText("¿Cuál es el costo de estudio?").click();
+  await expect(faq.getByText("Existe un costo básico")).toBeVisible();
+  await expect(faq.getByText("bolsa tipo ziploc")).toBeHidden();
+});
+
 const intermediateOverflowRoutes = ["/", "/servicios", "/precios", "/contacto"];
 
 for (const width of [1024, 1180]) {
@@ -130,7 +191,7 @@ for (const width of [1024, 1180]) {
   });
 }
 
-test("desktop navbar pill becomes visible at xl width", async ({ page }) => {
+test("desktop navbar becomes visible at xl width", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
 
@@ -359,7 +420,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
     "Precios",
   ];
 
-  for (const width of [1280, 1366, 1440, 1535, 1536, 1920]) {
+  for (const width of [1280, 1366, 1440, 1535, 1536, 1759, 1760, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/servicios");
 

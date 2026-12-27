@@ -1,60 +1,80 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { FormEvent, useState } from "react";
-import {
-  ArrowRight,
-  Building2,
-  KeyRound,
-  Mail,
-  MapPin,
-  MessageCircle,
-  PackageCheck,
-  Phone,
-  Send,
-  UserRound,
-} from "lucide-react";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { PerspectiveScrollSection } from "@/components/public/PerspectiveScrollSection";
+import { PublicCopyButton } from "@/components/public/PublicCopyButton";
+import { PublicPillArrow } from "@/components/public/PublicPill";
 import {
   PublicExternalControl,
   PublicRouteControl,
 } from "@/components/public/PublicRouteControl";
-import { VisualIcon } from "@/components/public/VisualAccents";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
 import { Input } from "@/components/ui/input";
 import {
   PUBLIC_API_CONFIGURATION_ERROR_MESSAGE,
   submitContactMessage,
 } from "@/lib/api";
+import { HERO_INK } from "@/lib/public-ink-palettes";
 import { ROUTES } from "@/lib/routes";
 
 const WHATSAPP_HREF = "https://wa.me/5493534138946";
 
 const contactInfo = [
   {
-    icon: Phone,
     label: "WhatsApp",
     value: "3534138946",
     href: WHATSAPP_HREF,
-    tone: "emerald" as const,
+    copyLabel: "número de WhatsApp",
   },
   {
-    icon: Mail,
     label: "Email",
     value: "lab.vetneb@gmail.com",
     href: "mailto:lab.vetneb@gmail.com",
-    tone: "blue" as const,
+    copyLabel: "mail",
   },
   {
-    icon: MapPin,
     label: "Ubicación",
     value: "Villa María, Córdoba, Argentina",
     href: null,
-    tone: "amber" as const,
+    copyLabel: null,
   },
 ];
+
+type ContactField = HTMLInputElement | HTMLTextAreaElement;
+
+const MISSING_FIELD_MESSAGES: Record<string, string> = {
+  nombre: "Escriba su nombre.",
+  email: "Escriba su email para poder responderle.",
+  mensaje: "Escriba su consulta.",
+};
+
+/** The browser decides whether a field is right; this only puts it in words. */
+function describeFieldProblem(field: ContactField) {
+  if (field.validity.valid) return "";
+  if (field.validity.valueMissing) return MISSING_FIELD_MESSAGES[field.id] ?? "Complete este campo.";
+  if (field.validity.typeMismatch) return "Revise el email. Debe ser como nombre@clinica.com.";
+  if (field.validity.tooShort) return "Cuente un poco más: al menos 10 letras.";
+  return field.validationMessage;
+}
+
+function isContactField(target: EventTarget): target is ContactField {
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+}
+
+function focusConfirmation(heading: HTMLHeadingElement | null) {
+  heading?.focus({ preventScroll: true });
+  heading?.parentElement?.scrollIntoView({ block: "nearest" });
+}
+
+function FieldTick() {
+  return (
+    <span className="public-tick" aria-hidden="true">
+      <Check />
+    </span>
+  );
+}
 
 export function ContactoContent() {
   const [nombre, setNombre] = useState("");
@@ -66,6 +86,43 @@ export function ContactoContent() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldProblems, setFieldProblems] = useState<Record<string, string>>({});
+
+  function reviewField(field: ContactField, tell: boolean) {
+    const problem = describeFieldProblem(field);
+
+    setFieldProblems((current) => {
+      if ((current[field.id] ?? "") === problem || (!tell && !current[field.id])) return current;
+      return { ...current, [field.id]: problem };
+    });
+  }
+
+  function handleInvalid(event: FormEvent<HTMLFormElement>) {
+    if (!isContactField(event.target)) return;
+    // The page's own words replace the browser's bubble.
+    event.preventDefault();
+    reviewField(event.target, true);
+    if (event.currentTarget.querySelector(":invalid") === event.target) event.target.focus();
+  }
+
+  function fieldState(id: string) {
+    return fieldProblems[id]
+      ? ({ "aria-invalid": true, "aria-describedby": `${id}-error` } as const)
+      : {};
+  }
+
+  function fieldProblem(id: string) {
+    return fieldProblems[id] ? (
+      <p id={`${id}-error`} className="public-field-error">
+        {fieldProblems[id]}
+      </p>
+    ) : null;
+  }
+
+  function writeAnother() {
+    clearFeedbackMessages();
+    requestAnimationFrame(() => document.getElementById("nombre")?.focus());
+  }
 
   function clearFeedbackMessages() {
     setErrorMessage(null);
@@ -145,14 +202,13 @@ export function ContactoContent() {
   return (
     <PublicLayout>
       <section
-        className="public-secondary-hero-surface py-16 text-white md:py-20"
+        className="public-secondary-hero-surface public-ink-hero"
         aria-labelledby="contact-page-title"
       >
-        <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 id="contact-page-title" className="mb-4 text-4xl font-bold md:text-5xl">
-            Contacto
-          </h1>
-          <p className="max-w-2xl public-copy text-xl text-primary-foreground/92">
+        <SpecimenInkCanvas {...HERO_INK.contacto} />
+        <div className="public-ink-hero-text">
+          <h1 id="contact-page-title">Contacto</h1>
+          <p className="public-ink-hero-lead">
             ¿Desea registrar su clínica, coordinar envío de muestras o resolver
             consultas sobre informes? Comuníquese con nuestro equipo.
           </p>
@@ -160,187 +216,122 @@ export function ContactoContent() {
       </section>
 
       <section
-        className="public-evidence-band-light public-band-compact"
+        className="public-section"
         aria-labelledby="contact-intent-heading"
         data-contact-intent-router
       >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <PerspectiveScrollSection intensity="subtle">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-7 max-w-2xl">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-vetneb-ink/65">
-                Contacto
-              </p>
-              <h2
-                id="contact-intent-heading"
-                className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-              >
-                Comuníquese con nuestro equipo
-              </h2>
-            </div>
-
-            <nav
-              className="grid gap-4 md:grid-cols-12"
-              aria-label="Contacto según su consulta"
-            >
-              <PublicRouteControl
-                href="#contact-form"
-                variant="bare"
-                className="premium-card-muted group flex min-h-44 w-full items-start gap-4 border-l-4 border-l-vetneb-navy p-5 text-left md:col-span-7 md:p-6"
-                data-contact-intent="clinic-registration"
-                data-contact-target="#contact-form"
-              >
-                <VisualIcon
-                  icon={Building2}
-                  tone="blue"
-                  className="h-11 w-11 shrink-0 rounded-xl"
-                />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-vetneb-ink/60">
-                    Clínica veterinaria
-                  </span>
-                  <span className="mt-2 text-xl font-bold text-vetneb-ink">
-                    Registrar clínica / solicitar acceso
-                  </span>
-                  <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    Indíquelo en su mensaje.
-                  </span>
-                </span>
-                <ArrowRight
-                  className="mt-1 h-5 w-5 shrink-0 text-vetneb-navy transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </PublicRouteControl>
-
-              <PublicExternalControl
-                href={WHATSAPP_HREF}
-                className="group flex min-h-44 w-full items-start gap-4 rounded-lg border border-vetneb-navy/80 bg-vetneb-navy p-5 text-left shadow-[0_16px_42px_rgba(15,45,62,0.16)] md:col-span-5 md:p-6"
-                aria-label="Coordinar envío de muestras por WhatsApp"
-                data-contact-intent="sample-shipping"
-                data-contact-target={WHATSAPP_HREF}
-              >
-                <VisualIcon
-                  icon={PackageCheck}
-                  tone="emerald"
-                  className="h-11 w-11 shrink-0 rounded-xl"
-                />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/65">
-                    Envío coordinado
-                  </span>
-                  <span className="mt-2 text-xl font-bold text-primary-foreground">
-                    Coordinar envío de muestras
-                  </span>
-                  <span className="mt-3 text-sm leading-relaxed text-primary-foreground/78">
-                    El envío debe coordinarse previamente vía Web o WhatsApp.
-                  </span>
-                </span>
-                <ArrowRight
-                  className="mt-1 h-5 w-5 shrink-0 text-primary-foreground transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </PublicExternalControl>
-
-              <PublicRouteControl
-                href={ROUTES.particulares}
-                variant="bare"
-                className="group flex min-h-40 w-full items-start gap-4 rounded-lg border border-vetneb-line/80 bg-card/92 p-5 text-left shadow-[0_10px_30px_rgba(15,45,62,0.07)] md:col-span-5 md:p-6"
-                data-contact-intent="tutor-code"
-                data-contact-target={ROUTES.particulares}
-              >
-                <VisualIcon
-                  icon={KeyRound}
-                  tone="amber"
-                  className="h-10 w-10 shrink-0 rounded-xl"
-                />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-vetneb-ink/60">
-                    Particulares
-                  </span>
-                  <span className="mt-2 text-lg font-bold text-vetneb-ink">
-                    Tutor con código
-                  </span>
-                  <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    El tutor del animal puede acceder con código privado.
-                  </span>
-                </span>
-                <ArrowRight
-                  className="mt-1 h-5 w-5 shrink-0 text-vetneb-navy transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </PublicRouteControl>
-
-              <PublicRouteControl
-                href="#contact-form"
-                variant="bare"
-                className="clinical-muted-band group flex min-h-40 w-full items-start gap-4 rounded-lg border border-vetneb-line/70 p-5 text-left shadow-[0_10px_30px_rgba(15,45,62,0.06)] md:col-span-7 md:p-6"
-                data-contact-intent="general-inquiry"
-                data-contact-target="#contact-form"
-              >
-                <VisualIcon
-                  icon={MessageCircle}
-                  tone="blue"
-                  className="h-10 w-10 shrink-0 rounded-xl"
-                />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-vetneb-ink/60">
-                    Contacto
-                  </span>
-                  <span className="mt-2 text-lg font-bold text-vetneb-ink">
-                    Consulta general
-                  </span>
-                  <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    Complete el formulario con su consulta clínica o institucional.
-                  </span>
-                </span>
-                <ArrowRight
-                  className="mt-1 h-5 w-5 shrink-0 text-vetneb-navy transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </PublicRouteControl>
-            </nav>
-          </div>
-          </PerspectiveScrollSection>
+        <div className="public-section-head">
+          <p className="public-kicker">Contacto</p>
+          <h2 id="contact-intent-heading" className="public-title">
+            Comuníquese con nuestro equipo
+          </h2>
         </div>
+
+        <nav className="public-grid" aria-label="Contacto según su consulta">
+          <PublicRouteControl
+            href="#contact-form"
+            variant="bare"
+            className="public-card public-intent"
+            data-contact-intent="clinic-registration"
+            data-contact-target="#contact-form"
+          >
+            <span className="public-kicker">Clínica veterinaria</span>
+            <span className="public-card-heading">Registrar clínica / solicitar acceso</span>
+            <span className="public-intent-copy">Indíquelo en su mensaje.</span>
+            <PublicPillArrow />
+          </PublicRouteControl>
+
+          <PublicExternalControl
+            href={WHATSAPP_HREF}
+            className="public-card public-intent"
+            aria-label="Coordinar envío de muestras por WhatsApp"
+            data-contact-intent="sample-shipping"
+            data-contact-target={WHATSAPP_HREF}
+          >
+            <span className="public-kicker">Envío coordinado</span>
+            <span className="public-card-heading">Coordinar envío de muestras</span>
+            <span className="public-intent-copy">
+              El envío debe coordinarse previamente vía Web o WhatsApp.
+            </span>
+            <PublicPillArrow />
+          </PublicExternalControl>
+
+          <PublicRouteControl
+            href={ROUTES.particulares}
+            variant="bare"
+            className="public-card public-intent"
+            data-contact-intent="tutor-code"
+            data-contact-target={ROUTES.particulares}
+          >
+            <span className="public-kicker">Particulares</span>
+            <span className="public-card-heading">Tutor con código</span>
+            <span className="public-intent-copy">
+              El tutor del animal puede acceder con código privado.
+            </span>
+            <PublicPillArrow />
+          </PublicRouteControl>
+
+          <PublicRouteControl
+            href="#contact-form"
+            variant="bare"
+            className="public-card public-intent"
+            data-contact-intent="general-inquiry"
+            data-contact-target="#contact-form"
+          >
+            <span className="public-kicker">Contacto</span>
+            <span className="public-card-heading">Consulta general</span>
+            <span className="public-intent-copy">
+              Complete el formulario con su consulta clínica o institucional.
+            </span>
+            <PublicPillArrow />
+          </PublicRouteControl>
+        </nav>
       </section>
 
-      <section className="public-soft-canvas py-16 md:py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid max-w-5xl grid-cols-1 gap-12 mx-auto lg:grid-cols-2">
-            <section
-              id="contact-form"
-              className="premium-card p-6"
-              aria-labelledby="contact-form-heading"
-            >
-              <div className="mb-6 flex items-start gap-3">
-                <VisualIcon icon={MessageCircle} tone="blue" className="h-11 w-11 rounded-xl" />
-                <div>
-                  <h2 id="contact-form-heading" className="text-2xl font-bold text-vetneb-ink">
-                    Envíenos un mensaje
-                  </h2>
-                  <p className="mt-1 public-copy-tight text-sm text-muted-foreground">
-                    Complete el formulario con su consulta clínica o
-                    institucional. Nuestro equipo responderá por el canal
-                    indicado para coordinar próximos pasos.
-                  </p>
-                </div>
-              </div>
+      <div className="public-section public-section-white">
+        <div className="public-duo">
+          <section id="contact-form" aria-labelledby="contact-form-heading">
+            <h2 id="contact-form-heading" className="public-title">
+              Envíenos un mensaje
+            </h2>
+            <p className="public-lead">
+              Complete el formulario con su consulta clínica o
+              institucional. Nuestro equipo responderá por el canal
+              indicado para coordinar próximos pasos.
+            </p>
 
+            {successMessage ? (
+              <div className="public-form-done">
+                <FieldTick />
+                <h3 ref={focusConfirmation} tabIndex={-1}>
+                  Gracias por su consulta.
+                </h3>
+                <p role="status" aria-live="polite">
+                  {successMessage}
+                </p>
+                <button type="button" className="public-text-link" onClick={writeAnother}>
+                  Escribir otra consulta
+                </button>
+              </div>
+            ) : (
               <form
-                className="space-y-4"
+                className="public-form"
                 aria-label="Formulario de contacto"
                 onSubmit={handleSubmit}
+                onInvalidCapture={handleInvalid}
+                onInput={(event) => {
+                  if (isContactField(event.target)) reviewField(event.target, false);
+                }}
+                onBlur={(event) => {
+                  if (isContactField(event.target) && event.target.value.trim()) reviewField(event.target, true);
+                }}
               >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="nombre"
-                      className="field-label"
-                    >
+                <div className="public-form-pair">
+                  <div className="public-field">
+                    <label htmlFor="nombre" className="field-label">
                       Nombre
                     </label>
-                    <div className="relative">
-                      <UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <span className="public-field-box">
                       <Input
                         id="nombre"
                         type="text"
@@ -353,42 +344,42 @@ export function ContactoContent() {
                           setNombre(event.target.value);
                         }}
                         disabled={isSubmitting}
-                        className="pl-10"
                         suppressHydrationWarning
+                        {...fieldState("nombre")}
                       />
-                    </div>
+                      <FieldTick />
+                    </span>
+                    {fieldProblem("nombre")}
                   </div>
-                  <div>
-                    <label
-                      htmlFor="apellido"
-                      className="field-label"
-                    >
+                  <div className="public-field">
+                    <label htmlFor="apellido" className="field-label">
                       Apellido
                     </label>
-                    <Input
-                      id="apellido"
-                      type="text"
-                      placeholder="Su apellido"
-                      autoComplete="family-name"
-                      value={apellido}
-                      onChange={(event) => {
-                        clearFeedbackMessages();
-                        setApellido(event.target.value);
-                      }}
-                      disabled={isSubmitting}
-                      suppressHydrationWarning
-                    />
+                    <span className="public-field-box">
+                      <Input
+                        id="apellido"
+                        type="text"
+                        placeholder="Su apellido"
+                        autoComplete="family-name"
+                        value={apellido}
+                        onChange={(event) => {
+                          clearFeedbackMessages();
+                          setApellido(event.target.value);
+                        }}
+                        disabled={isSubmitting}
+                        suppressHydrationWarning
+                        {...fieldState("apellido")}
+                      />
+                      <FieldTick />
+                    </span>
+                    {fieldProblem("apellido")}
                   </div>
                 </div>
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="field-label"
-                  >
+                <div className="public-field">
+                  <label htmlFor="email" className="field-label">
                     Email
                   </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <span className="public-field-box">
                     <Input
                       id="email"
                       type="email"
@@ -401,20 +392,18 @@ export function ContactoContent() {
                         setEmail(event.target.value);
                       }}
                       disabled={isSubmitting}
-                      className="pl-10"
                       suppressHydrationWarning
+                      {...fieldState("email")}
                     />
-                  </div>
+                    <FieldTick />
+                  </span>
+                  {fieldProblem("email")}
                 </div>
-                <div>
-                  <label
-                    htmlFor="clinica"
-                    className="field-label"
-                  >
+                <div className="public-field">
+                  <label htmlFor="clinica" className="field-label">
                     Nombre de la clínica (opcional)
                   </label>
-                  <div className="relative">
-                    <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <span className="public-field-box">
                     <Input
                       id="clinica"
                       type="text"
@@ -426,33 +415,37 @@ export function ContactoContent() {
                         setClinica(event.target.value);
                       }}
                       disabled={isSubmitting}
-                      className="pl-10"
                       suppressHydrationWarning
+                      {...fieldState("clinica")}
                     />
-                  </div>
+                    <FieldTick />
+                  </span>
+                  {fieldProblem("clinica")}
                 </div>
-                <div>
-                  <label
-                    htmlFor="mensaje"
-                    className="field-label"
-                  >
+                <div className="public-field">
+                  <label htmlFor="mensaje" className="field-label">
                     Mensaje
                   </label>
-                  <textarea
-                    id="mensaje"
-                    rows={5}
-                    placeholder="Describa su consulta o solicitud de acceso, e incluya tipo de muestra cuando corresponda..."
-                    className="field-textarea"
-                    required
-                    minLength={10}
-                    value={mensaje}
-                    onChange={(event) => {
-                      clearFeedbackMessages();
-                      setMensaje(event.target.value);
-                    }}
-                    disabled={isSubmitting}
-                    suppressHydrationWarning
-                  />
+                  <span className="public-field-box">
+                    <textarea
+                      id="mensaje"
+                      rows={5}
+                      placeholder="Describa su consulta o solicitud de acceso, e incluya tipo de muestra cuando corresponda..."
+                      className="field-textarea"
+                      required
+                      minLength={10}
+                      value={mensaje}
+                      onChange={(event) => {
+                        clearFeedbackMessages();
+                        setMensaje(event.target.value);
+                      }}
+                      disabled={isSubmitting}
+                      suppressHydrationWarning
+                      {...fieldState("mensaje")}
+                    />
+                    <FieldTick />
+                  </span>
+                  {fieldProblem("mensaje")}
                 </div>
 
                 {errorMessage ? (
@@ -461,16 +454,6 @@ export function ContactoContent() {
                     role="alert"
                   >
                     {errorMessage}
-                  </p>
-                ) : null}
-
-                {successMessage ? (
-                  <p
-                    className="clinical-alert-success px-3 py-2"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    {successMessage}
                   </p>
                 ) : null}
 
@@ -484,83 +467,64 @@ export function ContactoContent() {
                   </p>
                 ) : null}
 
-                <Button
+                <button
                   type="submit"
-                  className="public-cta-primary w-full"
+                  className="public-pill"
                   disabled={isSubmitting}
                   aria-busy={isSubmitting}
                 >
-                  <Send className="h-4 w-4" aria-hidden="true" />
                   {isSubmitting ? "Enviando mensaje..." : "Enviar mensaje"}
-                </Button>
+                  <PublicPillArrow />
+                </button>
               </form>
-            </section>
+            )}
+          </section>
 
-            <section aria-labelledby="contact-info-heading">
-              {/* La perspectiva cubre solo la columna informativa; el
-                  formulario de contacto queda fuera del efecto. */}
-              <PerspectiveScrollSection intensity="subtle">
-              <div className="mb-6 flex items-start gap-3">
-                <VisualIcon icon={Phone} tone="emerald" className="h-11 w-11 rounded-xl" />
-                <div>
-                  <h2 id="contact-info-heading" className="text-2xl font-bold text-vetneb-ink">
-                    Información de contacto
-                  </h2>
-                  <p className="mt-1 public-copy-tight text-sm text-muted-foreground">
-                    Canales oficiales para coordinación de muestras, seguimiento
-                    e integración.
-                  </p>
+          <section aria-labelledby="contact-info-heading">
+            <h2 id="contact-info-heading" className="public-title">
+              Información de contacto
+            </h2>
+            <p className="public-lead">
+              Canales oficiales para coordinación de muestras, seguimiento
+              e integración.
+            </p>
+
+            <dl className="public-data">
+              {contactInfo.map((info) => (
+                <div key={info.label}>
+                  <dt>{info.label}</dt>
+                  <dd>
+                    {info.href ? (
+                      <PublicExternalControl
+                        href={info.href}
+                        target={info.href.startsWith("http") ? "_blank" : "_self"}
+                        className="public-text-link hover:text-primary"
+                      >
+                        {info.value}
+                      </PublicExternalControl>
+                    ) : (
+                      info.value
+                    )}
+                    {info.copyLabel ? (
+                      <PublicCopyButton label={info.copyLabel} value={info.value} />
+                    ) : null}
+                  </dd>
                 </div>
-              </div>
+              ))}
+            </dl>
 
-              <div className="space-y-4 mb-8">
-                {contactInfo.map((info) => {
-                  const infoHeadingId = `contact-info-${info.label.toLowerCase()}`;
-
-                  return (
-                    <article key={info.label} aria-labelledby={infoHeadingId}>
-                      <Card className="premium-card">
-                        <CardHeader className="pb-2">
-                          <CardTitle id={infoHeadingId} className="text-base flex items-center gap-3">
-                            <VisualIcon icon={info.icon} tone={info.tone} className="h-9 w-9 rounded-xl" />
-                            {info.label}
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          {info.href ? (
-                            <PublicExternalControl
-                              href={info.href}
-                              target={info.href.startsWith("http") ? "_blank" : "_self"}
-                              className="text-vetneb-ink font-medium underline underline-offset-2 hover:text-primary"
-                            >
-                              {info.value}
-                            </PublicExternalControl>
-                          ) : (
-                            <p className="text-vetneb-ink font-medium">{info.value}</p>
-                          )}
-                        </CardContent>
-                      </Card>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="clinical-muted-band rounded-lg p-6 clinical-surface-shadow">
-                <h3 className="mb-2 font-semibold text-vetneb-navy">
-                  ¿Es una clínica veterinaria?
-                </h3>
-                <p className="public-copy text-sm text-muted-foreground">
-                  Si desea registrar su clínica en Portal VETNEB, indíquelo en
-                  su mensaje. Nuestro equipo se pondrá en contacto para
-                  configurar su acceso y explicarle el proceso de integración,
-                  trazabilidad y seguimiento de informes.
-                </p>
-              </div>
-              </PerspectiveScrollSection>
-            </section>
-          </div>
+            <div className="public-contact-hint">
+              <h3>¿Es una clínica veterinaria?</h3>
+              <p>
+                Si desea registrar su clínica en Portal VETNEB, indíquelo en
+                su mensaje. Nuestro equipo se pondrá en contacto para
+                configurar su acceso y explicarle el proceso de integración,
+                trazabilidad y seguimiento de informes.
+              </p>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </PublicLayout>
   );
 }

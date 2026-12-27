@@ -29,24 +29,24 @@ const PUBLIC_MOTION_POLICY_PRESETS: Record<
   PublicScrollRevealPreset
 > = {
   section: {
-    fromOpacity: 0.88,
-    fromY: 14,
-    duration: 0.75,
+    fromOpacity: 0,
+    fromY: 34,
+    duration: 1,
     ease: "power2.out",
     start: "top 86%",
   },
   cards: {
-    fromOpacity: 0.88,
-    fromY: 16,
-    duration: 0.72,
+    fromOpacity: 0,
+    fromY: 46,
+    duration: 1.05,
     ease: "power2.out",
     start: "top 84%",
-    stagger: 0.07,
+    stagger: 0.09,
   },
   minimal: {
-    fromOpacity: 0.92,
-    fromY: 8,
-    duration: 0.55,
+    fromOpacity: 0,
+    fromY: 24,
+    duration: 0.8,
     ease: "power2.out",
     start: "top 88%",
   },
@@ -118,6 +118,11 @@ export function PublicScrollReveal({
         return;
       }
 
+      // Already on screen: hiding it now to bring it back would be a blink.
+      if (rootRef.current.getBoundingClientRect().top < window.innerHeight) {
+        return;
+      }
+
       gsap.registerPlugin(ScrollTrigger);
 
       ctx = gsap.context(() => {
@@ -126,7 +131,7 @@ export function PublicScrollReveal({
           const staggerValue =
             preset.stagger ??
             PUBLIC_MOTION_POLICY_PRESETS.cards.stagger ??
-            0.07;
+            0.09;
 
           if (childElements && childElements.length > 0) {
             gsap.fromTo(
@@ -192,7 +197,7 @@ export function PublicScrollReveal({
           }
         },
         {
-          rootMargin: "240px 0px",
+          rootMargin: "900px 0px",
           threshold: 0.01,
         },
       );

@@ -71,7 +71,7 @@ test("public scroll reveal infrastructure is client-only and uses safe gsap prim
   assert.ok(source.includes("matchMedia"));
   assert.ok(source.includes("revert()"));
   assert.ok(source.includes("IntersectionObserver"));
-  assert.ok(source.includes('rootMargin: "240px 0px"'));
+  assert.ok(source.includes('rootMargin: "900px 0px"'));
   assert.ok(source.includes("threshold: 0.01"));
   assert.ok(source.includes("requestIdleCallback"));
   assert.ok(source.includes("cancelIdleCallback"));
@@ -86,21 +86,25 @@ test("public scroll reveal infrastructure is client-only and uses safe gsap prim
   assert.ok(source.includes("section: {"));
   assert.ok(source.includes("cards: {"));
   assert.ok(source.includes("minimal: {"));
-  assert.ok(source.includes("fromOpacity: 0.92"));
-  assert.ok(source.includes("fromOpacity: 0.88"));
-  assert.ok(source.includes("fromY: 14"));
-  assert.ok(source.includes("fromY: 16"));
-  assert.ok(source.includes("fromY: 8"));
-  assert.ok(source.includes("duration: 0.75"));
-  assert.ok(source.includes("duration: 0.72"));
-  assert.ok(source.includes("duration: 0.55"));
+  assert.ok(source.includes("fromOpacity: 0,"));
+  assert.ok(source.includes("fromY: 34"));
+  assert.ok(source.includes("fromY: 46"));
+  assert.ok(source.includes("fromY: 24"));
+  assert.ok(source.includes("duration: 1,"));
+  assert.ok(source.includes("duration: 1.05"));
+  assert.ok(source.includes("duration: 0.8"));
+  assert.ok(
+    source.indexOf("getBoundingClientRect().top < window.innerHeight") <
+      source.indexOf("gsap.registerPlugin(ScrollTrigger)"),
+    "a block already on screen must stay as it is",
+  );
   assert.ok(source.includes('start: "top 86%"'));
   assert.ok(source.includes('start: "top 84%"'));
   assert.ok(source.includes('start: "top 88%"'));
   assert.ok(source.includes("staggerChildren?: boolean"));
   assert.ok(source.includes("childSelector?: string"));
   assert.ok(source.includes('[data-scroll-reveal-item]'));
-  assert.ok(source.includes("stagger: 0.07"));
+  assert.ok(source.includes("stagger: 0.09"));
   assert.ok(source.includes("opacity: 1"));
   assert.ok(source.includes("y: 0"));
   assert.ok(source.includes("once: true"));
@@ -212,14 +216,14 @@ test("profesionales content does not import gsap or ScrollTrigger directly", () 
 test("home keeps hero and hero image untouched by PublicScrollReveal", () => {
   const source = read(HOME_PAGE_PATH);
   const heroMatch = source.match(
-    /<section\s+className="relative isolate overflow-hidden text-white"[\s\S]*?<\/section>/,
+    /<section\s+className="public-ink-hero public-home-hero"[\s\S]*?<\/section>/,
   );
 
   assert.ok(source.includes("src={heroImage}"));
   assert.ok(heroMatch);
   assert.equal(heroMatch[0].includes("<PublicScrollReveal"), false);
   assert.equal(
-    /<PublicScrollReveal[\s\S]*?<section\s+className="relative isolate overflow-hidden text-white"/.test(
+    /<PublicScrollReveal[\s\S]*?<section\s+className="public-ink-hero public-home-hero"/.test(
       source,
     ),
     false,

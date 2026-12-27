@@ -1,0 +1,588 @@
+/* Public redesign: header, full-screen menu, FAQ, footer and pill controls.
+   Loaded by PublicLayout; every rule hangs from a public-* class, so nothing
+   reaches the dashboard. These rules are unlayered and therefore win over
+   Tailwind utilities and over the particular-operational layer: `display` is
+   never set on `.public-footer` or `.public-faq`, which that layer hides. */
+
+.public-shell {
+  --shell-pad: clamp(18px, 4.2vw, 72px);
+  --shell-radius: clamp(20px, 2.2vw, 34px);
+  --shell-panel: hsl(207 72% 22%);
+  --shell-link: hsl(207 72% 30%);
+  --shell-shadow: 207 60% 16%;
+  --shell-over: 0px;
+}
+
+:root[data-theme="dark-gray"] .public-shell {
+  --shell-panel: hsl(207 62% 26%);
+  --shell-link: hsl(196 72% 60%);
+  --shell-shadow: 210 40% 3%;
+}
+
+/* Pill controls */
+
+.public-pill {
+  --pill-bg: var(--shell-panel);
+  --pill-fg: #fff;
+  --pill-icon-bg: #fff;
+  --pill-icon-fg: hsl(207 72% 22%);
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 58px;
+  padding: 7px 7px 7px 26px;
+  border: 1.5px solid transparent;
+  border-radius: 99px;
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px hsl(var(--shell-shadow) / 0.14), 0 10px 20px -10px hsl(var(--shell-shadow) / 0.4);
+  transition: scale 0.5s var(--ease-out-soft), box-shadow 0.5s var(--ease-out-soft);
+}
+
+/* Lowest specificity, so the responsive hidden/inline-flex utilities decide. */
+@layer components {
+  .public-pill { display: inline-flex; }
+}
+
+.public-pill:active { scale: 0.95; transition-duration: 0.12s; }
+
+/* Light from above: a thin bright edge, pressed in while it is held. */
+.public-pill:not(.public-pill-line)::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  pointer-events: none;
+  transition: box-shadow 0.3s;
+}
+
+.public-pill:not(.public-pill-line):active::before { box-shadow: inset 0 2px 5px hsl(207 72% 10% / 0.32); }
+
+.public-pill-light {
+  --pill-bg: #fff;
+  --pill-fg: hsl(205 58% 15%);
+  --pill-icon-bg: hsl(177 64% 31%);
+  --pill-icon-fg: #fff;
+}
+
+.public-pill-teal {
+  --pill-bg: hsl(177 64% 27%);
+  --pill-icon-fg: hsl(177 64% 27%);
+}
+
+.public-pill-line {
+  --pill-bg: transparent;
+  --pill-fg: currentColor;
+  border-color: color-mix(in srgb, currentColor 38%, transparent);
+  box-shadow: none;
+}
+
+/* On a light section the outlined pill carries a filled icon. */
+.public-section:not(.public-section-dark) .public-pill-line { --pill-icon-bg: var(--shell-panel); --pill-icon-fg: #fff; }
+
+.public-pill-small {
+  gap: 12px;
+  min-height: 46px;
+  padding: 5px 5px 5px 20px;
+  font-size: 15px;
+}
+
+.public-pill:not(:has(.public-pill-icon)) { padding-inline: 20px; }
+
+.public-pill-icon {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--pill-icon-bg);
+  color: var(--pill-icon-fg);
+}
+
+.public-pill-small .public-pill-icon { width: 34px; height: 34px; }
+
+.public-pill-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 46%;
+  height: 46%;
+  margin: auto;
+  transition: translate 0.55s var(--ease-out-soft);
+}
+
+.public-pill-icon svg + svg { translate: -46px 0; }
+
+/* Header */
+
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  border-bottom: 1px solid hsl(var(--vetneb-line));
+  background: hsl(var(--background) / 0.92);
+  color: hsl(var(--vetneb-ink));
+}
+
+.public-header .public-pill { box-shadow: none; }
+
+.public-header .public-pill-line {
+  --pill-icon-bg: var(--header-icon, var(--shell-panel));
+  --pill-icon-fg: var(--header-icon-ink, #fff);
+}
+
+/* Over a hero the header is clear glass: white text on the stain. It takes a
+   background once the page moves and its usual colours past the hero. Without
+   script it stays solid. */
+@media (scripting: enabled) {
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) { --shell-over: 77px; }
+  .public-shell > .public-page-canvas { margin-top: calc(var(--shell-over) * -1); }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header:not([data-past]) {
+    --header-icon: #fff;
+    --header-icon-ink: hsl(207 72% 22%);
+    border-color: transparent;
+    background: transparent;
+    color: #fff;
+  }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header:not([data-past], [data-moved])::before { opacity: 0; }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header:not([data-past], [data-moved])::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -50px;
+    z-index: -1;
+    background: linear-gradient(hsl(207 72% 11% / 0.78), transparent);
+    pointer-events: none;
+  }
+
+  html:not([data-particular-operational-viewport]) .public-shell:has(.public-ink-hero, .public-gate) > .public-header[data-moved]:not([data-past]) { background: hsl(207 72% 13% / 0.86); }
+}
+
+.public-shell > .public-header:has(.public-menu[open]) {
+  --header-icon: #fff;
+  --header-icon-ink: hsl(207 72% 22%);
+  background: hsl(207 72% 18%);
+  color: #fff;
+}
+
+/* On a pseudo-element: a filter on the header itself would trap the menu. */
+.public-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  backdrop-filter: blur(16px);
+  transition: opacity 0.5s var(--ease-out-soft);
+}
+
+.public-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px var(--shell-pad);
+}
+
+/* The authenticated Particular view is a fixed viewport sized around 64px. */
+html[data-particular-operational-viewport="true"] .public-header-bar {
+  min-height: 64px;
+  padding-block: 6px;
+}
+
+.public-header-nav { align-items: center; gap: clamp(16px, 1.45vw, 30px); }
+
+.public-header-link {
+  position: relative;
+  padding: 10px 0;
+  font-size: 16px;
+}
+
+.public-header-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 1.5px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.55s var(--ease-out-soft);
+}
+
+.public-header-link-current::after { scale: 1 1; transform-origin: left; }
+
+.public-header-brand,
+.public-menu-toggle { font-size: 29px; font-weight: 750; line-height: 1; letter-spacing: -0.035em; }
+
+.public-header-brand {
+  margin-inline: clamp(4px, 0.8vw, 14px);
+  padding: 8px 4px;
+  transition: scale 0.5s var(--ease-out-soft);
+}
+
+.public-header-brand:active { scale: 0.97; }
+
+.public-header-tools { display: flex; align-items: center; gap: 10px; }
+
+.public-header-theme {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  box-shadow: none;
+}
+
+.public-header-theme svg { width: 20px; height: 20px; }
+
+/* Full-screen menu */
+
+.public-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.public-menu-toggle::-webkit-details-marker { display: none; }
+
+.public-menu-toggle:focus-visible,
+.public-faq summary:focus-visible,
+.public-copy-control button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 4px;
+}
+
+.public-menu-lines {
+  width: 20px;
+  height: 9px;
+  border-block: 2px solid currentColor;
+  transition: height 0.5s var(--ease-out-soft);
+}
+
+.public-menu[open] .public-menu-lines { height: 2px; border-bottom: 0; }
+
+.public-menu-panel {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 28px;
+  height: calc(100dvh - 100%);
+  padding: 24px var(--shell-pad) 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: hsl(207 72% 18%);
+  color: #fff;
+}
+
+.public-menu-panel .public-pill { align-self: flex-start; }
+
+.public-menu-link {
+  padding: 2px 0;
+  font-size: min(7.6dvh, 11.5vw, 64px);
+  font-weight: 500;
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+}
+
+.public-menu-link-current { color: hsl(181 65% 66%); }
+
+@media (max-width: 1279px) {
+  html:has(.public-menu[open]) { overflow: hidden; }
+}
+
+@media (min-width: 1280px) {
+  .public-header-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(auto, 1fr);
+    column-gap: 16px;
+  }
+  .public-header-nav { grid-column: 2; }
+  .public-header-tools { grid-column: 3; justify-self: end; }
+}
+
+/* Both actions show from 1536px: tighter here so the links stay centred. */
+@media (min-width: 1536px) and (max-width: 1759px) {
+  .public-header-nav { gap: 14px; }
+  .public-header-brand { margin-inline: 2px; }
+  .public-header-tools .public-pill { padding-inline: 18px; }
+  .public-header-tools .public-pill-icon { display: none; }
+}
+
+@media (max-width: 860px) {
+  .public-header-tools .public-pill-line { padding-inline: 20px; }
+  .public-header-tools .public-pill-line .public-pill-icon { display: none; }
+}
+
+@media (max-width: 420px) {
+  .public-header-bar { gap: 8px; }
+  .public-header-tools { gap: 6px; }
+  .public-header-theme { width: 42px; height: 42px; }
+  .public-header .public-pill-line { padding-inline: 14px; font-size: 14px; }
+  .public-menu-toggle { gap: 9px; }
+}
+
+@media (max-width: 359px) {
+  .public-menu-toggle { font-size: 22px; }
+}
+
+/* Questions */
+
+.public-faq { padding: clamp(56px, 8vw, 140px) var(--shell-pad); }
+
+.public-faq-grid {
+  display: grid;
+  gap: clamp(30px, 6vw, 110px);
+}
+
+.public-faq h2 {
+  color: hsl(var(--vetneb-ink));
+  font-size: clamp(34px, 5.1vw, 84px);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.public-faq details {
+  border-top: 1px solid hsl(var(--vetneb-line));
+  interpolate-size: allow-keywords;
+}
+
+.public-faq details:first-child { border-top: 1.5px solid hsl(var(--vetneb-ink)); }
+
+.public-faq summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  gap: 20px;
+  align-items: center;
+  padding: 24px 0;
+  border-radius: 8px;
+  color: hsl(var(--vetneb-ink));
+  font-size: clamp(20px, 1.9vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  cursor: pointer;
+  list-style: none;
+  transition: padding 0.5s var(--ease-out-soft);
+}
+
+.public-faq summary::-webkit-details-marker { display: none; }
+
+.public-faq details p {
+  max-width: 44em;
+  padding: 0 66px 30px 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.public-faq details::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.5s var(--ease-out-soft), content-visibility 0.5s allow-discrete;
+}
+
+.public-faq details[open]::details-content { height: auto; }
+
+.public-faq-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: hsl(var(--accent));
+  color: hsl(var(--vetneb-teal-ink));
+  transition: rotate 0.6s var(--ease-out-soft), background-color 0.4s, color 0.4s;
+}
+
+.public-faq-icon svg { width: 20px; height: 20px; }
+
+.public-faq details[open] .public-faq-icon {
+  rotate: 135deg;
+  background: var(--shell-panel);
+  color: #fff;
+}
+
+/* Footer */
+
+.public-footer {
+  padding: clamp(60px, 7vw, 120px) var(--shell-pad) 28px;
+  background: hsl(var(--sidebar-background));
+  color: hsl(var(--sidebar-foreground));
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.public-footer-grid {
+  display: grid;
+  gap: 44px clamp(24px, 4vw, 70px);
+}
+
+.public-footer h2 {
+  margin-bottom: 28px;
+  font-size: clamp(30px, 3.2vw, 54px);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.public-footer h3 {
+  margin-bottom: 16px;
+  color: hsl(181 65% 66%);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.public-footer address { font-style: normal; }
+.public-footer li { padding: 5px 0; overflow-wrap: anywhere; }
+.public-footer address li { display: flex; align-items: center; gap: 6px; }
+
+.public-footer-inline {
+  border-bottom: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.public-footer-link {
+  position: relative;
+  display: inline-block;
+  text-align: left;
+  transition: translate 0.6s var(--ease-out-soft);
+}
+
+.public-footer-link::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  width: 18px;
+  height: 1.5px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.6s var(--ease-out-soft);
+}
+
+.public-copy-control {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  color: hsl(181 65% 66%);
+  font-size: 15px;
+}
+
+.public-copy-control button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-block: -4px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.public-copy-control svg { width: 18px; height: 18px; }
+
+.public-footer-map {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  background: hsl(var(--sidebar-accent));
+}
+
+/* The map rises 132px to hide Google's own card; its credits stay visible. */
+.public-footer-map-crop {
+  --map-height: clamp(280px, 20vw, 380px);
+  height: var(--map-height);
+  overflow: clip;
+}
+
+.public-footer-map-crop iframe {
+  display: block;
+  width: 100%;
+  height: calc(var(--map-height) + 132px);
+  margin-top: -132px;
+  border: 0;
+}
+
+.public-footer-map-info { padding: 20px 24px 24px; }
+.public-footer-map-info h3 { margin-bottom: 6px; }
+.public-footer-map-info .public-pill { margin-top: 16px; }
+
+.public-footer-legal {
+  margin-top: clamp(44px, 5vw, 80px);
+  padding-top: 20px;
+  border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  font-size: 15px;
+}
+
+@media (min-width: 561px) {
+  .public-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 861px) {
+  .public-faq-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+}
+
+@media (min-width: 1280px) {
+  .public-footer-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 0.7fr) minmax(0, 1.7fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .public-faq details p { padding-right: 0; }
+  .public-footer address { font-size: 16px; }
+}
+
+/* Pointer feedback */
+
+@media (hover: hover) {
+  .public-pill:hover { scale: 1.04; }
+  .public-pill:not(.public-pill-line):hover {
+    box-shadow: 0 2px 3px hsl(var(--shell-shadow) / 0.14), 0 18px 28px -12px hsl(var(--shell-shadow) / 0.46);
+  }
+  .public-pill:hover .public-pill-icon svg { translate: 46px 0; }
+  .public-pill:hover .public-pill-icon svg + svg { translate: 0 0; }
+  .public-header-link:hover::after { scale: 1 1; transform-origin: left; }
+  .public-header-brand:hover { scale: 1.05; }
+  .public-header-theme:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+  .public-faq summary:hover { padding-left: 12px; }
+  .public-footer-link:hover { translate: 26px 0; }
+  .public-footer-link:hover::before { scale: 1 1; }
+  .public-copy-control button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .public-menu[open] .public-menu-panel { animation: public-menu-in 0.45s var(--ease-out-soft); }
+}
+
+@keyframes public-menu-in {
+  from { opacity: 0; translate: 0 -24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-shell :is(.public-pill, .public-pill-icon svg, .public-header-link, .public-header-brand, .public-menu-lines, .public-faq summary, .public-faq-icon, .public-footer-link, .public-footer-link::before),
+  .public-header-link::after,
+  .public-faq details::details-content { transition: none; }
+}

@@ -1,31 +1,16 @@
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  ClipboardCheck,
-  FileText,
-  FlaskConical,
-  Microscope,
-  MonitorCheck,
-  Network,
-  PackageCheck,
-  Sparkles,
-} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { PerspectiveScrollSection } from "@/components/public/PerspectiveScrollSection";
+import { PublicPillArrow } from "@/components/public/PublicPill";
 import { PublicScrollReveal } from "@/components/public/PublicScrollReveal";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
+import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
 import { SpecimenJourneySection } from "@/components/public/SpecimenJourneySection";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import { VisualIcon } from "@/components/public/VisualAccents";
+import { SpecimenLens } from "@/components/public/SpecimenLens";
+import { SpecimenReveal } from "@/components/public/SpecimenReveal";
+import { HERO_INK } from "@/lib/public-ink-palettes";
 import { createPageMetadata, getServicesJsonLd } from "@/lib/seo";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { ROUTES } from "@/lib/routes";
@@ -41,8 +26,7 @@ const serviceCategories = [
     id: "anatomopatologia",
     layout: "dominant" as const,
     title: "Estudio anatomopatológico de tejidos",
-    icon: Microscope,
-    tone: "blue" as const,
+    image: "servicios-anatomopatologia" as const,
     href: "/histopatologia-veterinaria",
     linkLabel: "Ver histopatología veterinaria",
     description:
@@ -60,8 +44,7 @@ const serviceCategories = [
     id: "citologia",
     layout: "medium" as const,
     title: "Estudio citológico de muestras",
-    icon: FlaskConical,
-    tone: "emerald" as const,
+    image: "servicios-citologia" as const,
     href: "/citologia-veterinaria",
     linkLabel: "Ver citología veterinaria",
     description:
@@ -79,8 +62,7 @@ const serviceCategories = [
     id: "tinciones",
     layout: "medium" as const,
     title: "Tinciones especiales aplicadas",
-    icon: Sparkles,
-    tone: "amber" as const,
+    image: "servicios-tinciones" as const,
     href: "/laboratorio-patologico-veterinario",
     linkLabel: "Ver laboratorio patológico veterinario",
     description:
@@ -98,8 +80,7 @@ const serviceCategories = [
     id: "integral",
     layout: "connector" as const,
     title: "Diagnóstico integral interdisciplinario",
-    icon: Network,
-    tone: "slate" as const,
+    image: "servicios-diagnostico-integral" as const,
     href: "/laboratorio-patologico-veterinario",
     linkLabel: "Ver laboratorio patológico veterinario",
     description:
@@ -117,8 +98,7 @@ const serviceCategories = [
     id: "informes",
     layout: "connector" as const,
     title: "Informes y seguimiento",
-    icon: MonitorCheck,
-    tone: "blue" as const,
+    image: "servicios-informes" as const,
     href: "/informes-veterinarios",
     linkLabel: "Ver informes veterinarios",
     description:
@@ -137,33 +117,28 @@ const serviceCategories = [
 const specimenJourneyStages = [
   {
     step: 1,
-    icon: FlaskConical,
     title: "Toma y fijación",
     detail: "La muestra se incorpora inmediatamente en formol al 10%. Especímenes grandes requieren cortes para mejor permeabilidad.",
     protocol: "Fijación 48–72 h recomendada",
   },
   {
     step: 2,
-    icon: PackageCheck,
     title: "Envío coordinado",
     detail: "La muestra fijada se envía en bolsa tipo ziploc. El envío debe coordinarse previamente vía Web o WhatsApp.",
     protocol: "Coordinar antes del despacho",
   },
   {
     step: 3,
-    icon: ClipboardCheck,
     title: "Recepción y procesamiento",
     detail: "Identificación de la muestra, inclusión histológica y preparación de cortes para evaluación microscópica.",
   },
   {
     step: 4,
-    icon: Microscope,
     title: "Evaluación diagnóstica",
     detail: "El médico veterinario patólogo examina el tejido o la muestra citológica e integra los datos clínicos del caso.",
   },
   {
     step: 5,
-    icon: FileText,
     title: "Informe digital y acceso",
     detail: "El informe diagnóstico queda disponible en el portal para la clínica. El tutor del animal puede acceder con código privado.",
     protocol: "Hasta 15 días hábiles desde recepción",
@@ -181,17 +156,13 @@ export default function ServiciosPage() {
       />
 
       <section
-        className="public-secondary-hero-surface py-16 text-white md:py-20"
+        className="public-secondary-hero-surface public-ink-hero"
         aria-labelledby="services-page-title"
       >
-        <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8">
-          <h1
-            id="services-page-title"
-            className="mb-4 max-w-4xl text-4xl font-bold leading-tight md:text-5xl"
-          >
-            Servicio patológico veterinario
-          </h1>
-          <p className="max-w-2xl public-copy text-lg text-primary-foreground/92 md:text-xl">
+        <SpecimenInkCanvas {...HERO_INK.servicios} />
+        <div className="public-ink-hero-text">
+          <h1 id="services-page-title">Servicio patológico veterinario</h1>
+          <p className="public-ink-hero-lead">
             La anatomía patológica veterinaria integra evaluación microscópica,
             trazabilidad de muestras e informes clínicos para orientar
             decisiones diagnósticas con respaldo profesional.
@@ -201,313 +172,191 @@ export default function ServiciosPage() {
 
       <div className="public-soft-canvas">
         <section
-          className="py-16 md:py-20"
+          className="public-section"
           aria-labelledby="services-categories-heading"
         >
-          <PerspectiveScrollSection intensity="featured">
-          <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="section">
-              <div className="mx-auto mb-10 max-w-4xl">
-                <h2
-                  id="services-categories-heading"
-                  className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-                >
-                  Estudios diagnósticos con criterio clínico-patológico
-                </h2>
-                <p className="mt-3 public-copy-tight text-sm text-muted-foreground">
-                  Unificamos histopatología, citología, técnicas complementarias e
-                  informes trazables para acompañar decisiones clínicas en cada
-                  etapa del caso.
-                </p>
-              </div>
-            </PublicScrollReveal>
+          <PublicScrollReveal variant="section">
+            <div className="public-section-head">
+              <h2 id="services-categories-heading" className="public-title">
+                Estudios diagnósticos con criterio clínico-patológico
+              </h2>
+              <p className="public-lead">
+                Unificamos histopatología, citología, técnicas complementarias e
+                informes trazables para acompañar decisiones clínicas en cada
+                etapa del caso.
+              </p>
+            </div>
+          </PublicScrollReveal>
 
-            <PublicScrollReveal variant="cards" staggerChildren>
-              <div
-                className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6"
-                data-services-polished="true"
-                data-services-diagnostic-bento="true"
-              >
-                {serviceCategories.map((service) => {
-                  const serviceHeadingId = `service-card-${service.id}-title`;
-                  const isDominant = service.layout === "dominant";
-                  const isMedium = service.layout === "medium";
-                  const isConnector = service.layout === "connector";
-                  const isWideConnector = service.id === "integral";
+          <PublicScrollReveal variant="cards" staggerChildren>
+            <div className="public-grid" data-services-diagnostic-bento="true">
+              {serviceCategories.map((service) => {
+                const serviceHeadingId = `service-card-${service.id}-title`;
+                const isDominant = service.layout === "dominant";
 
-                  return (
-                    <article
-                      key={service.id}
-                      data-scroll-reveal-item
-                      data-service-layout={service.layout}
-                      aria-labelledby={serviceHeadingId}
+                return (
+                  <article
+                    key={service.id}
+                    id={service.id}
+                    data-scroll-reveal-item
+                    data-service-layout={service.layout}
+                    aria-labelledby={serviceHeadingId}
+                    className={cn(isDominant && "public-grid-wide")}
+                  >
+                    <SpecimenReveal
+                      name={service.image}
                       className={cn(
-                        "[&_.premium-card]:transition-colors [&_.premium-card]:duration-200 hover:[&_.premium-card]:bg-vetneb-surface-muted/40 hover:[&_.premium-card]:border-vetneb-teal/48 hover:[&_.premium-card]:shadow-[0_22px_66px_rgba(15,45,62,0.145)]",
-                        isDominant && "lg:col-span-12",
-                        isMedium && "lg:col-span-6",
-                        isConnector &&
-                          (isWideConnector
-                            ? "lg:col-span-7"
-                            : "lg:col-span-5"),
+                        "public-card",
+                        isDominant && "public-card-wide public-card-navy",
                       )}
                     >
-                      <Card
-                        id={service.id}
-                        className={cn(
-                          "h-full",
-                          isConnector
-                            ? "premium-card-muted"
-                            : "premium-card",
-                          isDominant &&
-                            "lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-stretch",
-                        )}
+                      <div className="public-card-top">
+                        <div>
+                          {isDominant && <p className="public-kicker">Servicio principal</p>}
+                          <h3 id={serviceHeadingId}>{service.title}</h3>
+                        </div>
+                        <SpecimenLens name={service.image} />
+                      </div>
+                      <p>{service.description}</p>
+                      <ul className="public-feature-list">
+                        {service.features.map((feature) => (
+                          <li key={feature}>{feature}</li>
+                        ))}
+                      </ul>
+                      <PublicRouteControl
+                        href={service.href}
+                        variant="bare"
+                        className="public-card-link"
                       >
-                        <CardHeader
-                          className={cn(
-                            isDominant && "lg:justify-center lg:p-8",
-                          )}
-                        >
-                          <VisualIcon
-                            icon={service.icon}
-                            tone={service.tone}
-                            className="mb-2"
-                          />
-                          {isDominant && (
-                            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-vetneb-teal">
-                              Servicio principal
-                            </p>
-                          )}
-                          <CardTitle
-                            id={serviceHeadingId}
-                            className={cn(
-                              "text-xl text-vetneb-ink",
-                              isDominant && "lg:text-3xl",
-                            )}
-                          >
-                            {service.title}
-                          </CardTitle>
-                          <CardDescription className="public-copy-tight text-sm text-muted-foreground">
-                            {service.description}
-                          </CardDescription>
-                        </CardHeader>
-                        <CardContent
-                          className={cn(
-                            isDominant &&
-                              "lg:flex lg:flex-col lg:justify-center lg:border-l lg:border-vetneb-line/60 lg:p-8",
-                          )}
-                        >
-                          <ul
-                            className={cn(
-                              "space-y-2.5",
-                              isDominant &&
-                                "lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-3 lg:space-y-0",
-                            )}
-                          >
-                            {service.features.map((feature) => (
-                              <li
-                                key={feature}
-                                className="flex items-start gap-2"
-                              >
-                                <span
-                                  className="mt-0.5 text-primary font-bold text-xs"
-                                  aria-hidden="true"
-                                >
-                                  →
-                                </span>
-                                <span className="text-sm text-muted-foreground">
-                                  {feature}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                          <PublicRouteControl
-                            href={service.href}
-                            variant="bare"
-                            className="mt-5 inline-flex w-fit items-center gap-2 rounded-md text-sm font-semibold text-primary underline underline-offset-4 transition hover:text-vetneb-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                          >
-                            <span className="sr-only">{service.linkLabel}</span>
-                            <span aria-hidden="true">Ver más</span>
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                          </PublicRouteControl>
-                        </CardContent>
-                      </Card>
-                    </article>
-                  );
-                })}
-              </div>
-            </PublicScrollReveal>
-          </div>
-          </PerspectiveScrollSection>
+                        <span className="sr-only">{service.linkLabel}</span>
+                        <span aria-hidden="true">Ver más</span>
+                        <PublicPillArrow />
+                      </PublicRouteControl>
+                    </SpecimenReveal>
+                  </article>
+                );
+              })}
+            </div>
+          </PublicScrollReveal>
         </section>
 
         <section
-          className="public-evidence-band-light public-band"
+          className="public-section public-section-mint"
           aria-labelledby="services-coordination-heading"
           data-services-composed-band="coordination-integral"
         >
-          <PerspectiveScrollSection intensity="standard">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="grid items-stretch gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
-              <PublicScrollReveal variant="section">
-                <div className="flex h-full flex-col justify-center">
-                  <h2
-                    id="services-coordination-heading"
-                    className="text-2xl font-bold text-vetneb-ink md:text-3xl"
-                  >
-                    Coordinación diagnóstica para clínicas y profesionales
-                  </h2>
-                  <p className="mt-4 public-copy text-muted-foreground">
-                    Coordinamos recepción de muestras, priorización por complejidad y
-                    entrega de informes trazables. Los tiempos se ajustan al criterio
-                    diagnóstico y a las necesidades clínicas de cada caso.
-                  </p>
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <PublicRouteControl
-                      href={ROUTES.contacto}
-                      variant="primaryDark"
-                      className="public-cta-primary w-full sm:w-auto"
-                    >
-                      Solicitar coordinación diagnóstica
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </PublicRouteControl>
-                    <PublicRouteControl
-                      href={ROUTES.clinicas}
-                      variant="primaryLight"
-                      className="public-cta-outline w-full sm:w-auto"
-                    >
-                      Conocer solución para clínicas
-                    </PublicRouteControl>
-                  </div>
-                </div>
-              </PublicScrollReveal>
-
-              <PublicScrollReveal variant="minimal">
-                <div className="premium-card-muted h-full p-7 md:p-8">
-                  <h2
-                    id="services-integral-heading"
-                    className="text-2xl font-bold text-vetneb-ink mb-4"
-                  >
-                    Diagnóstico integral para medicina veterinaria
-                  </h2>
-                  <p className="public-copy text-muted-foreground mb-4">
-                    El diagnóstico anatomopatológico veterinario requiere integrar no
-                    sólo el análisis de tejido y citología, sino también el
-                    conocimiento clínico global de cada paciente. Esta articulación
-                    permite enriquecer la lectura diagnóstica junto con otras áreas
-                    de práctica veterinaria.
-                  </p>
-                  <p className="public-copy text-muted-foreground">
-                    Nuestro objetivo es colaborar de forma permanente con equipos
-                    quirúrgicos y clínicos, estudiando tejidos extirpados y muestras
-                    de punción para construir diagnósticos específicos y apoyar
-                    planes de tratamiento personalizados.
-                  </p>
-                </div>
-              </PublicScrollReveal>
-            </div>
-          </div>
-          </PerspectiveScrollSection>
-        </section>
-
-        <section
-          className="public-band-feature"
-          aria-labelledby="services-specimen-journey-heading"
-        >
-          <PerspectiveScrollSection intensity="subtle">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
+          <div className="public-duo">
             <PublicScrollReveal variant="section">
-              <div className="mb-8">
-                <p className="text-sm font-semibold uppercase tracking-[0.08em] text-vetneb-teal">
-                  Trazabilidad
-                </p>
-                <h2
-                  id="services-specimen-journey-heading"
-                  className="mt-2 text-2xl font-bold text-vetneb-ink md:text-3xl"
+              <h2 id="services-coordination-heading" className="public-title">
+                Coordinación diagnóstica para clínicas y profesionales
+              </h2>
+              <p className="public-lead">
+                Coordinamos recepción de muestras, priorización por complejidad y
+                entrega de informes trazables. Los tiempos se ajustan al criterio
+                diagnóstico y a las necesidades clínicas de cada caso.
+              </p>
+              <div className="public-actions">
+                <PublicRouteControl
+                  href={ROUTES.contacto}
+                  variant="bare"
+                  className="public-pill"
                 >
-                  Recorrido de la muestra
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Cada muestra sigue un protocolo definido desde la toma hasta
-                  la entrega del informe. El proceso incluye coordinación previa,
-                  fijación en formol al 10%, procesamiento histológico y evaluación
-                  microscópica especializada.
-                </p>
+                  Solicitar coordinación diagnóstica
+                  <PublicPillArrow />
+                </PublicRouteControl>
+                <PublicRouteControl
+                  href={ROUTES.clinicas}
+                  variant="bare"
+                  className="public-pill public-pill-line"
+                >
+                  Conocer solución para clínicas
+                  <PublicPillArrow />
+                </PublicRouteControl>
               </div>
             </PublicScrollReveal>
 
             <PublicScrollReveal variant="minimal">
-              <div className="rounded-xl border border-vetneb-line/70 bg-card/72 p-6 shadow-sm md:p-8">
-                <SpecimenJourneySection stages={specimenJourneyStages} />
-              </div>
+              <h2 id="services-integral-heading" className="public-subtitle">
+                Diagnóstico integral para medicina veterinaria
+              </h2>
+              <p className="public-copy-block">
+                El diagnóstico anatomopatológico veterinario requiere integrar no
+                sólo el análisis de tejido y citología, sino también el
+                conocimiento clínico global de cada paciente. Esta articulación
+                permite enriquecer la lectura diagnóstica junto con otras áreas
+                de práctica veterinaria.
+              </p>
+              <p className="public-copy-block">
+                Nuestro objetivo es colaborar de forma permanente con equipos
+                quirúrgicos y clínicos, estudiando tejidos extirpados y muestras
+                de punción para construir diagnósticos específicos y apoyar
+                planes de tratamiento personalizados.
+              </p>
             </PublicScrollReveal>
           </div>
-          </PerspectiveScrollSection>
         </section>
 
         <section
-          className="public-evidence-band-muted public-band"
+          className="public-section public-section-dark"
+          aria-labelledby="services-specimen-journey-heading"
+        >
+          <PublicScrollReveal variant="section">
+            <div className="public-section-head">
+              <p className="public-kicker">Trazabilidad</p>
+              <h2 id="services-specimen-journey-heading" className="public-title">
+                Recorrido de la muestra
+              </h2>
+              <p className="public-lead">
+                Cada muestra sigue un protocolo definido desde la toma hasta
+                la entrega del informe. El proceso incluye coordinación previa,
+                fijación en formol al 10%, procesamiento histológico y evaluación
+                microscópica especializada.
+              </p>
+            </div>
+          </PublicScrollReveal>
+
+          <SpecimenJourneySection stages={specimenJourneyStages} />
+        </section>
+
+        <section
+          className="public-section public-section-white"
           data-services-composed-band="considerations-values"
         >
-          <PerspectiveScrollSection intensity="subtle">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <PublicScrollReveal variant="section">
-              <div className="grid gap-8 lg:grid-cols-2 lg:gap-0">
-                <article
-                  aria-labelledby="services-considerations-heading"
-                  className="lg:pr-10"
-                >
-                  <h2
-                    id="services-considerations-heading"
-                    className="text-2xl font-bold text-vetneb-ink mb-4"
-                  >
-                    Para tener en cuenta
-                  </h2>
-                  <p className="public-copy text-muted-foreground mb-4">
-                    El estudio anatomopatológico requiere integrar datos clínicos con
-                    la evaluación histológica y citológica realizada por el médico
-                    veterinario patólogo en microscopía.
-                  </p>
-                  <p className="public-copy text-muted-foreground">
-                    No se trata de un diagnóstico automatizado, por lo que los
-                    tiempos son variables según complejidad y técnicas
-                    complementarias requeridas. En ciertos casos se requiere
-                    interconsulta profesional para alcanzar mayor precisión
-                    diagnóstica.
-                  </p>
-                </article>
+          <PublicScrollReveal variant="section">
+            <div className="public-duo">
+              <article aria-labelledby="services-considerations-heading">
+                <h2 id="services-considerations-heading" className="public-subtitle">
+                  Para tener en cuenta
+                </h2>
+                <p className="public-copy-block">
+                  El estudio anatomopatológico requiere integrar datos clínicos con
+                  la evaluación histológica y citológica realizada por el médico
+                  veterinario patólogo en microscopía.
+                </p>
+                <p className="public-copy-block">
+                  No se trata de un diagnóstico automatizado, por lo que los
+                  tiempos son variables según complejidad y técnicas
+                  complementarias requeridas. En ciertos casos se requiere
+                  interconsulta profesional para alcanzar mayor precisión
+                  diagnóstica.
+                </p>
+              </article>
 
-                <article
-                  aria-labelledby="services-values-heading"
-                  className="border-t border-vetneb-line/70 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
-                >
-                  <div className="flex items-start gap-3">
-                    <VisualIcon
-                      icon={ClipboardCheck}
-                      tone="emerald"
-                      className="h-11 w-11 shrink-0 rounded-xl"
-                    />
-                    <div>
-                      <h2
-                        id="services-values-heading"
-                        className="text-2xl font-bold text-vetneb-ink mb-4"
-                      >
-                        Valores que guían el servicio
-                      </h2>
-                      <p className="public-copy text-muted-foreground">
-                        Basamos nuestro trabajo en compromiso, seriedad, respeto,
-                        responsabilidad, confianza, diálogo, criterio clínico y ética
-                        profesional. Queremos ser un laboratorio de anatomía
-                        patológica veterinaria confiable, comprometido con la calidad
-                        diagnóstica y con el bienestar animal en cada caso que
-                        recibimos.
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              </div>
-            </PublicScrollReveal>
-          </div>
-          </PerspectiveScrollSection>
+              <article aria-labelledby="services-values-heading">
+                <h2 id="services-values-heading" className="public-subtitle">
+                  Valores que guían el servicio
+                </h2>
+                <p className="public-copy-block">
+                  Basamos nuestro trabajo en compromiso, seriedad, respeto,
+                  responsabilidad, confianza, diálogo, criterio clínico y ética
+                  profesional. Queremos ser un laboratorio de anatomía
+                  patológica veterinaria confiable, comprometido con la calidad
+                  diagnóstica y con el bienestar animal en cada caso que
+                  recibimos.
+                </p>
+              </article>
+            </div>
+          </PublicScrollReveal>
         </section>
       </div>
     </PublicLayout>
