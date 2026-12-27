@@ -130,8 +130,8 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "25mb",
   },
   images: {
-    formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 60 * 60 * 24 * 7,
+    // Las fotos se publican ya comprimidas: convertirlas por pedido agota los 512 MB del servicio.
+    unoptimized: true,
   },
   async rewrites() {
     const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");

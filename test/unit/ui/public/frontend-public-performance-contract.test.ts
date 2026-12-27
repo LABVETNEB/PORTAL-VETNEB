@@ -173,7 +173,7 @@ test("every specimen file has one entry, one static import and a bounded weight"
 
   for (const file of files) {
     assert.ok(source.includes(`from "../../public/images/muestras/${file}"`), `${file} must be imported`);
-    assert.ok(statSync(resolve(process.cwd(), SPECIMEN_IMAGES_DIR, file)).size <= 600_000, `${file} is too heavy`);
+    assert.ok(statSync(resolve(process.cwd(), SPECIMEN_IMAGES_DIR, file)).size <= 250_000, `${file} is too heavy`);
   }
 });
 
