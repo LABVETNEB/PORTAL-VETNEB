@@ -26,8 +26,8 @@ const REPO_ROOT = resolve(dirname(TEST_FILE), "..", "..");
 process.chdir(REPO_ROOT);
 
 // +1: GLOBAL-SEARCH-2 record search (platform/app-shell/dashboard-global-search.spec.ts).
-const EXPECTED_WORKSPACE_SPEC_COUNT = 136;
-const EXPECTED_CATALOG_SPEC_COUNT = 136;
+const EXPECTED_WORKSPACE_SPEC_COUNT = 137;
+const EXPECTED_CATALOG_SPEC_COUNT = 137;
 const EXPECTED_MANUAL_ONLY_SPEC_COUNT = 0;
 const EXPECTED_DOMAIN_COUNTS = new Map([
   // +1: C04 Clínicas admin column sort (admin-clinics-column-sort.spec.ts).
@@ -48,7 +48,8 @@ const EXPECTED_DOMAIN_COUNTS = new Map([
   // +1: served PWA surface E2E (public-pwa-served-surface.spec.ts), the
   // HTTP/browser half of the LIMPIEZA E2E §6.2 PWA residual.
   // +1: A1-5 served document cache policy (public-document-cache-policy.spec.ts).
-  ["public", 11],
+  // +1: public page weight (public/performance/public-page-weight.spec.ts).
+  ["public", 12],
   ["particular", 3],
   // +1: PR-TRUNC detail text integrity (platform/app-shell), routed to
   // visual-contract like the other app-shell contracts (AGENTS.md §7).
@@ -141,7 +142,8 @@ const EXPECTED_LAYER_COUNTS = new Map<E2eLayer, number>([
   // +1: DRV V1 fidelity probe reads the populated admin and clinic fixture sessions.
   // +2: both DRV V7 specs read the populated admin and clinic fixture sessions.
   // +2: DRV V8 container-columns contract and column probe run on the populated fixture.
-  ["fixture", 83],
+  // +1: public page weight (public/performance/public-page-weight.spec.ts).
+  ["fixture", 84],
 ]);
 const EXPECTED_CURRENT_COUNTS = new Map([
   // +3: E2E-GLOBAL-03 simulated auth boundary specs, promoted straight to
@@ -193,7 +195,8 @@ const EXPECTED_CURRENT_COUNTS = new Map([
   // +1: A1-5 served document cache policy, routed public-clinic like the
   // served PWA surface (AGENTS.md §7).
   // +1: dashboard-table-visual-coherence, routed public-clinic (AGENTS.md §7).
-  ["public-clinic", 21],
+  // +1: public page weight (public/performance/public-page-weight.spec.ts).
+  ["public-clinic", 22],
 ]);
 const EXPECTED_EXECUTION_COUNTS = new Map<E2eExecutionCohort, number>([
   // +3: E2E-GLOBAL-03 (smoke -> ci union grows with it).
@@ -229,7 +232,8 @@ const EXPECTED_EXECUTION_COUNTS = new Map<E2eExecutionCohort, number>([
   // +1: list font-size theme parity runs in ci.
   // +1: GLOBAL-SEARCH-2 belongs to visual-contract and therefore the CI union.
   // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
-  ["ci", 101],
+  // +1: public page weight (public/performance/public-page-weight.spec.ts).
+  ["ci", 102],
   // +1: G11 axe matrix, full-only like the A02 baseline whose surfaces it audits.
   ["extended", 28],
   // -1: E2E-GLOBAL-10 (R-16). `evidence` keeps the generator that does assert
@@ -242,7 +246,8 @@ const EXPECTED_EXECUTION_COUNTS = new Map<E2eExecutionCohort, number>([
   ["evidence", 4],
   ["visual-linux", 3],
   // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
-  ["full", 136],
+  // +1: public page weight (public/performance/public-page-weight.spec.ts).
+  ["full", 137],
   ["affected", 0],
 ]);
 const E2E_GLOBAL_06_PROMOTED_P1_SPECS = [
@@ -466,7 +471,7 @@ function validateCatalog(
   }
 
   const currentUnion = unique([...currentMemberships.keys()]).sort();
-  assert.equal(currentUnion.length, 101);
+  assert.equal(currentUnion.length, 102);
   assert.deepEqual(E2E_COHORT_SPECS.ci, currentUnion, "ci must equal the current four-cohort union");
 
   for (const cohort of ["extended", "evidence", "visual-linux", "full"] as const) {
@@ -538,11 +543,11 @@ test("catalog validation catches missing and duplicate entries in memory", async
 
   assert.throws(
     () => validateCatalog(missing, workspaceSpecs, E2E_MANUAL_ONLY_SPECS),
-    /135|classified/,
+    /136|classified/,
   );
   assert.throws(
     () => validateCatalog(duplicated, workspaceSpecs, E2E_MANUAL_ONLY_SPECS),
-    /136|unique/,
+    /137|unique/,
   );
 });
 
@@ -596,7 +601,7 @@ test("affected selection fails closed for empty or shared changes", async () => 
 
   const sharedSelection = runner.classifyAffectedPaths(["frontend/e2e/helpers/admin-mobile-contracts.ts"]);
   assert.equal(sharedSelection.fallback, true);
-  assert.equal(sharedSelection.specs.length, 101);
+  assert.equal(sharedSelection.specs.length, 102);
   assert.match(sharedSelection.reason, /shared E2E infrastructure/);
 });
 
