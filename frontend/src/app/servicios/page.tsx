@@ -228,8 +228,7 @@ export default function ServiciosPage() {
                         variant="bare"
                         className="public-card-link"
                       >
-                        <span className="sr-only">{service.linkLabel}</span>
-                        <span aria-hidden="true">Ver más</span>
+                        {service.linkLabel}
                         <PublicPillArrow />
                       </PublicRouteControl>
                     </SpecimenReveal>
@@ -276,7 +275,7 @@ export default function ServiciosPage() {
             </PublicScrollReveal>
 
             <PublicScrollReveal variant="minimal">
-              <h2 id="services-integral-heading" className="public-subtitle">
+              <h2 id="services-integral-heading" className="public-subtitle public-subtitle-small">
                 Diagnóstico integral para medicina veterinaria
               </h2>
               <p className="public-copy-block">

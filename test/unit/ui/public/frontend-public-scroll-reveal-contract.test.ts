@@ -59,55 +59,19 @@ test("public scroll reveal infrastructure file exists", () => {
   assert.equal(existsSync(resolve(process.cwd(), COMPONENT_PATH)), true);
 });
 
-test("public scroll reveal infrastructure is client-only and uses safe gsap primitives", () => {
+test("public scroll reveal uses the browser's own animation and one table of values", () => {
   const source = read(COMPONENT_PATH);
 
   assert.ok(source.includes('"use client";'));
-  assert.ok(source.includes('import("gsap")'));
-  assert.ok(source.includes("ScrollTrigger"));
-  assert.ok(source.includes("registerPlugin(ScrollTrigger)"));
-  assert.ok(source.includes("gsap.context"));
-  assert.ok(source.includes("prefers-reduced-motion"));
-  assert.ok(source.includes("matchMedia"));
-  assert.ok(source.includes("revert()"));
-  assert.ok(source.includes("IntersectionObserver"));
-  assert.ok(source.includes('rootMargin: "900px 0px"'));
-  assert.ok(source.includes("threshold: 0.01"));
-  assert.ok(source.includes("requestIdleCallback"));
-  assert.ok(source.includes("cancelIdleCallback"));
-  assert.ok(source.includes("setTimeout(callback, 160)"));
-  assert.ok(source.includes("clearTimeout(timeoutId)"));
-  assert.ok(source.includes("timeout: 1200"));
-  assert.ok(source.includes("disconnect()"));
-  assert.ok(source.includes("PublicScrollRevealVariant"));
+  assert.equal(/import\(|gsap|requestIdleCallback|setTimeout/i.test(source), false);
+  assert.ok(source.includes("(prefers-reduced-motion: reduce)"));
   assert.ok(source.includes('"section" | "cards" | "minimal"'));
-  assert.ok(source.includes("variant?: PublicScrollRevealVariant"));
-  assert.ok(source.includes("PUBLIC_MOTION_POLICY_PRESETS"));
-  assert.ok(source.includes("section: {"));
-  assert.ok(source.includes("cards: {"));
-  assert.ok(source.includes("minimal: {"));
-  assert.ok(source.includes("fromOpacity: 0,"));
-  assert.ok(source.includes("fromY: 34"));
-  assert.ok(source.includes("fromY: 46"));
-  assert.ok(source.includes("fromY: 24"));
-  assert.ok(source.includes("duration: 1,"));
-  assert.ok(source.includes("duration: 1.05"));
-  assert.ok(source.includes("duration: 0.8"));
-  assert.ok(
-    source.indexOf("getBoundingClientRect().top < window.innerHeight") <
-      source.indexOf("gsap.registerPlugin(ScrollTrigger)"),
-    "a block already on screen must stay as it is",
-  );
-  assert.ok(source.includes('start: "top 86%"'));
-  assert.ok(source.includes('start: "top 84%"'));
-  assert.ok(source.includes('start: "top 88%"'));
-  assert.ok(source.includes("staggerChildren?: boolean"));
-  assert.ok(source.includes("childSelector?: string"));
-  assert.ok(source.includes('[data-scroll-reveal-item]'));
-  assert.ok(source.includes("stagger: 0.09"));
-  assert.ok(source.includes("opacity: 1"));
-  assert.ok(source.includes("y: 0"));
-  assert.ok(source.includes("once: true"));
+  assert.ok(source.includes('section: { rise: 34, duration: 1000, enter: "-14%" }'));
+  assert.ok(source.includes('cards: { rise: 46, duration: 1050, enter: "-16%" }'));
+  assert.ok(source.includes('minimal: { rise: 24, duration: 800, enter: "-12%" }'));
+  assert.ok(source.includes("const ITEM_STEP_MS = 90;"));
+  assert.ok(source.includes('rootMargin: "900px 0px"'));
+  assert.ok(source.includes("[data-scroll-reveal-item]"));
 });
 
 test("home page imports and uses PublicScrollReveal with card stagger rollout", () => {
@@ -332,8 +296,10 @@ test("public pages and content do not import gsap directly", () => {
   }
 });
 
-test("frontend package declares gsap dependency", () => {
-  const source = read(FRONTEND_PACKAGE_PATH);
+test("frontend package carries only motion the browser already has", () => {
+  const { dependencies } = JSON.parse(read(FRONTEND_PACKAGE_PATH));
 
-  assert.match(source, /"gsap"\s*:/);
+  for (const library of ["gsap", "framer-motion", "motion", "lenis"]) {
+    assert.equal(library in dependencies, false, `${library} must stay out of the bundle`);
+  }
 });

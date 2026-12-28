@@ -165,35 +165,17 @@ test("hero image file stays within LCP asset budget of 100 KB", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 4. GSAP — dynamic import (no bloquea bundle inicial)
+// 4. Aparición de secciones — sin librería de animación
 // ---------------------------------------------------------------------------
 
-test("GSAP is imported dynamically inside useEffect — not in initial bundle", () => {
+test("sections appear without downloading an animation library", () => {
   const source = read(
     "frontend/src/components/public/PublicScrollReveal.tsx",
   );
 
-  assert.ok(
-    source.includes('import("gsap")'),
-    "GSAP must use dynamic import() — not static import",
-  );
-  assert.ok(
-    source.includes('import("gsap/ScrollTrigger")'),
-    "ScrollTrigger must use dynamic import() — not static import",
-  );
-  assert.equal(
-    /^import .* from ['"]gsap['"]/.test(source),
-    false,
-    "GSAP must not be statically imported at the top of the file",
-  );
-  assert.ok(
-    source.includes("IntersectionObserver"),
-    "GSAP init must be deferred via IntersectionObserver",
-  );
-  assert.ok(
-    source.includes("requestIdleCallback"),
-    "GSAP init must be deferred via requestIdleCallback",
-  );
+  assert.equal(/gsap|import\(/i.test(source), false);
+  assert.ok(source.includes("IntersectionObserver"));
+  assert.ok(source.includes(".animate("));
 });
 
 // ---------------------------------------------------------------------------

@@ -163,27 +163,24 @@ test("servicios page consolidates repeated bands into composed sections", () => 
   assert.ok(considerationsHeadingIndex < valuesHeadingIndex);
 });
 
-test("servicios page hides service link typography while keeping link semantics", () => {
+test("servicios page keeps service link destinations and semantics", () => {
   const source = read(SERVICIOS_PAGE_PATH);
 
   assert.ok(source.includes('href: "/laboratorio-patologico-veterinario"'));
   assert.ok(source.includes('href: "/histopatologia-veterinaria"'));
   assert.ok(source.includes('href: "/citologia-veterinaria"'));
   assert.ok(source.includes('href: "/informes-veterinarios"'));
-  assert.ok(source.includes('className="sr-only"'));
-  assert.ok(source.includes("<span"));
   assert.ok(source.includes("{service.linkLabel}"));
   assert.ok(source.includes('<SpecimenReveal'));
   assert.ok(source.includes('className="public-card-link"'));
   assert.equal(source.includes("group-hover:text-vetneb-teal"), false);
 });
 
-test("servicios page shows unified card CTA while preserving hidden SEO labels", () => {
+test("servicios page shows on every card where it leads", () => {
   const source = read(SERVICIOS_PAGE_PATH);
 
-  assert.ok(source.includes("<span aria-hidden=\"true\">Ver más</span>"));
-  assert.ok(source.includes("{service.linkLabel}"));
-  assert.ok(source.includes('className="sr-only"'));
+  assert.match(source, /className="public-card-link"\s*>\s*\{service\.linkLabel\}\s*<PublicPillArrow \/>/);
+  assert.equal(source.includes("Ver más</span>"), false);
   assert.ok(source.includes('<SpecimenReveal'));
   assert.ok(source.includes('className="public-card-link"'));
   assert.equal(source.includes("Ver laboratorio patológico veterinario</div>"), false);

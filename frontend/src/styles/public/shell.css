@@ -449,6 +449,7 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
   color: hsl(181 65% 66%);
   font-size: 17px;
   font-weight: 500;
+  line-height: 1.12;
 }
 
 .public-footer address { font-style: normal; }
@@ -456,6 +457,7 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
 .public-footer address li { display: flex; align-items: center; gap: 6px; }
 
 .public-footer-inline {
+  font-weight: 500;
   border-bottom: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
   overflow-wrap: anywhere;
 }

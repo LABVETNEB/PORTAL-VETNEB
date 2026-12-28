@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdminMfaChallenge } from "@/components/public/AdminMfaChallenge";
+import { PublicPillArrow } from "@/components/public/PublicPill";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { loginUnified, RateLimitError } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
@@ -282,6 +283,7 @@ export function LoginContent() {
                 aria-busy={isSubmitting}
               >
                 {clinicSubmitLabel}
+                <PublicPillArrow />
               </Button>
             </form>
             )}

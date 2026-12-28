@@ -1749,7 +1749,8 @@ test("censo 05A: la deuda de lectores ad hoc rompe al crecer y la adopción del 
   // +1: account-disable-schema-migration lee la migración 0034, el journal y el schema por el lector canónico (PR-SEC-19h).
   // +1: account-disable-enforcement lee server/db.ts por el lector canónico (PR-SEC-19i-1).
   // +1: admin-account-disable-ui lee el control, la tarjeta, el diálogo y el drawer por el lector canónico (PR-SEC-19j-2).
-  assert.equal(current, 449, "admin-account-disable-ui se suma a los 448 importadores del lector canónico (tras account-disable-enforcement)");
+  // -1: frontend-public-visual-primitives se retira junto con PublicAction, PublicHero y RenderPrimitives, que ninguna página importaba.
+  assert.equal(current, 448, "retirar frontend-public-visual-primitives resta uno a los 449 importadores del lector canónico");
   assert.equal(
     guardViolation(adoptionEntry, evaluateEntry(adoptionEntry)),
     null,

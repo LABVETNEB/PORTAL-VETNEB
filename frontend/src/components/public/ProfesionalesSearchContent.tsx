@@ -108,7 +108,7 @@ export function ProfesionalesSearchContent() {
   return (
     <PublicLayout>
       <section
-        className="public-secondary-hero-surface public-ink-hero public-ink-hero-long"
+        className="public-secondary-hero-surface public-ink-hero"
         aria-labelledby="professionals-page-title"
       >
         <SpecimenInkCanvas {...HERO_INK.profesionales} />
@@ -123,7 +123,7 @@ export function ProfesionalesSearchContent() {
       </section>
 
       <section
-        className="public-soft-canvas public-section"
+        className="public-section public-section-tint"
         aria-labelledby="professionals-search-heading"
       >
         <PublicScrollReveal variant="section">
@@ -171,7 +171,7 @@ export function ProfesionalesSearchContent() {
             Resultados de la búsqueda profesional
           </h2>
           {!currentQuery ? (
-            <p className="public-note">
+            <p className="public-lead">
               Realice una consulta para revisar clínicas y profesionales
               verificados de la red VETNEB.
             </p>

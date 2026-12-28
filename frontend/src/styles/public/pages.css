@@ -77,7 +77,6 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   margin-top: clamp(26px, 3vw, 44px);
 }
 .public-ink-hero-kicker { margin-bottom: 18px; font-size: 17px; font-weight: 500; }
-.public-ink-hero-long h1 { max-width: 15em; font-size: clamp(36px, 5.6vw, 94px); line-height: 1.03; }
 
 .public-back {
   display: inline-flex;
@@ -226,6 +225,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-title { font-size: clamp(32px, 5.1vw, 84px); line-height: 1.03; letter-spacing: -0.035em; }
 .public-subtitle { font-size: clamp(28px, 3.6vw, 58px); line-height: 1.06; letter-spacing: -0.03em; }
+.public-subtitle-small { font-size: clamp(23px, 2.3vw, 36px); line-height: 1.12; letter-spacing: -0.022em; }
 .public-lead { color: var(--page-soft); }
 .public-lead + .public-lead { margin-top: 16px; }
 .public-title + .public-lead { margin-top: clamp(20px, 2.4vw, 34px); }
@@ -244,7 +244,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-section-head :is(.public-title, .public-title + *) { margin-top: 0; }
 .public-solo { max-width: 1050px; }
 .public-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(36px, 7vw, 120px); align-items: start; }
-.public-copy-block { max-width: 44em; margin-top: 22px; color: var(--page-soft); font-size: 17px; line-height: 1.6; }
+.public-copy-block { max-width: 44em; margin-top: 22px; font-size: 17px; line-height: 1.6; }
 
 /* Columns with a round sample */
 
@@ -254,6 +254,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-cols h3,
 .public-card :is(h3, h4),
 .public-card .public-card-heading { font-size: clamp(23px, 2.3vw, 36px); line-height: 1.12; letter-spacing: -0.022em; }
+.public-card .public-subtitle { overflow-wrap: anywhere; font-size: clamp(23px, 3.4vw, 54px); line-height: 1.06; }
 .public-cols h3 { margin: 20px 0 14px; }
 .public-cols p { color: var(--page-soft); font-size: 17px; line-height: 1.6; }
 
@@ -277,7 +278,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-row h3 { font-size: clamp(25px, 3.3vw, 54px); line-height: 1.04; letter-spacing: -0.032em; }
 .public-row p { color: var(--row-soft); font-size: 17px; line-height: 1.6; transition: color 0.3s 0.12s; }
 .public-row > p { grid-column: 2 / -1; }
-.public-row .public-kicker { color: hsl(var(--vetneb-teal-ink)); }
+.public-row .public-kicker { color: hsl(var(--vetneb-teal-ink)); font-size: 15px; line-height: 1.4; }
 .public-row > button { grid-area: 1 / 3; }
 
 :is(.public-row > button, .public-card-link, .public-intent) > .public-pill-icon {
@@ -309,7 +310,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 }
 
 .public-section-white .public-card:not(.public-card-navy, .public-card-teal) { background: hsl(var(--muted)); }
-.public-card :is(p, li) { color: var(--row-soft); font-size: 17px; line-height: 1.5; transition: color 0.3s 0.12s; }
+.public-card :is(p, li) { color: var(--row-soft); font-size: 17px; line-height: 1.6; transition: color 0.3s 0.12s; }
 .public-card .public-kicker { color: hsl(var(--vetneb-teal-ink)); font-size: 15px; }
 
 .public-card-navy,
@@ -351,6 +352,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 }
 
 .public-feature-list { margin-top: 26px; }
+.public-card:not(.public-card-navy, .public-card-teal) .public-feature-list li { color: inherit; }
 
 .public-feature-list li {
   padding: 11px 0;
@@ -424,7 +426,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 }
 
 .public-data dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.public-data .public-copy-control { color: var(--shell-link); }
+.public-data :is(.public-text-link, .public-copy-control) { color: var(--shell-link); }
+.public-data .public-text-link { font-weight: 500; }
 
 .public-price-list { margin-top: clamp(20px, 2.2vw, 34px); border-bottom: 1px solid hsl(var(--vetneb-line)); }
 
@@ -528,6 +531,9 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-shell :is(.public-form, .public-panel, [data-auth-login-card]) :is(input:not([type="checkbox"]), textarea)::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; }
 .public-form > .public-pill { justify-self: start; }
+/* Same room as the form that replaces it, so nothing below jumps. */
+.public-panel [data-particulares-session-state="checking"] { display: grid; place-items: center; min-height: 398px; }
+
 .public-shell :is(.public-panel, [data-auth-login-card]) .relative > svg + input { padding-left: 46px; }
 .public-shell [data-auth-login-card] input[data-auth-credential-input] { padding-right: 54px; }
 
@@ -623,24 +629,25 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-panel > div { border-radius: 0; box-shadow: none; }
 .public-panel .particular-operational-header { padding: clamp(24px, 2.6vw, 42px) clamp(22px, 2.6vw, 42px) 0; border: 0; background: none; box-shadow: none; }
-.public-panel .particular-operational-header svg,
-.public-panel .particular-operational-header :has(> svg) { flex: none; }
-.public-panel .particular-operational-header h3 { font-size: clamp(26px, 2.6vw, 42px); font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
+.public-panel .particular-operational-header h3 { font-size: clamp(30px, 2.8vw, 46px); font-weight: 500; line-height: 1.06; letter-spacing: -0.03em; }
 .public-panel .particular-operational-description { margin-top: 12px; font-size: 17px; line-height: 1.5; }
 .public-panel .particular-operational-header + div { padding: 24px clamp(22px, 2.6vw, 42px); }
 
 .public-panel [data-particulares-next-step-zone] {
   margin: 0 clamp(22px, 2.6vw, 42px) clamp(24px, 2.6vw, 42px);
-  padding: 20px 24px;
+  padding: 22px 0 0;
   border: 0;
-  border-radius: 24px;
-  background: hsl(var(--accent));
+  border-top: 1px solid hsl(var(--vetneb-line));
+  border-radius: 0;
+  background: none;
   box-shadow: none;
 }
 
-.public-panel [data-particulares-next-step-zone] h3 { font-size: 18px; font-weight: 500; }
-.public-panel [data-particulares-next-step-zone] :is(li, button) { font-size: 16px; line-height: 1.5; }
-.public-panel [data-particulares-next-step-zone] li { color: hsl(var(--vetneb-ink)); }
+.public-panel [data-particulares-next-step-zone] h3 { font-size: 20px; font-weight: 500; line-height: 1.12; letter-spacing: -0.022em; }
+.public-panel [data-particulares-next-step-zone] :is(li, button) { font-size: 16px; line-height: 1.45; }
+.public-panel [data-particulares-next-step-zone] li { color: var(--page-soft); }
+.public-panel form > p:last-child { color: inherit; font-size: 16px; text-align: left; }
+.public-panel form > p > button { font-size: inherit; }
 
 /* Token form within the first screen on phones and short laptops. */
 @media (max-width: 640px), (max-height: 800px) {
@@ -649,7 +656,7 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   .public-panel .particular-operational-header h3 { font-size: 26px; }
   .public-panel .particular-operational-description { margin-top: 6px; font-size: 16px; line-height: 1.4; }
   .public-panel .particular-operational-header + div { padding: 16px 22px; }
-  .public-panel [data-particulares-next-step-zone] { margin: 0 22px 20px; padding: 14px 18px; }
+  .public-panel [data-particulares-next-step-zone] { margin: 0 22px 20px; padding-top: 16px; }
   .public-panel [data-particulares-next-step-zone] :is(li, button) { font-size: 15px; line-height: 1.4; }
 }
 
@@ -671,15 +678,16 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 .public-login > .public-page-canvas > div { max-width: 520px; padding-block: 32px; }
 .public-login > .public-page-canvas > div > div:first-child span { color: #fff; font-size: clamp(34px, 4.6vw, 60px); font-weight: 600; line-height: 1; letter-spacing: -0.045em; }
 .public-login > .public-page-canvas > div > div:first-child p { color: rgb(255 255 255 / 0.94); font-size: 16px; font-weight: 400; letter-spacing: 0; }
-.public-login > .public-page-canvas > div > p button { color: #fff; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
+.public-login > .public-page-canvas > div > p button { min-height: 24px; color: #fff; font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 
 .public-login [data-auth-login-card] > div:first-child { padding: clamp(24px, 2.8vw, 42px) clamp(22px, 2.8vw, 42px) 20px; text-align: left; }
 .public-login [data-auth-login-card] > div:first-child > div { display: none; }
 .public-login [data-auth-login-card] > div:first-child h1 { font-size: clamp(30px, 2.8vw, 46px); font-weight: 500; line-height: 1.06; letter-spacing: -0.03em; }
 .public-login [data-auth-login-card] > div:first-child p { margin-top: 10px; font-size: 17px; }
 .public-login [data-auth-login-card] > div:last-child { padding: 0 clamp(22px, 2.8vw, 42px) clamp(24px, 2.8vw, 42px); }
-.public-login [data-auth-login-card] > div:last-child > div:last-child { border: 0; border-radius: 16px; background: hsl(var(--accent)); }
-.public-login [data-auth-login-card] > div:last-child > div:last-child :is(p, button) { color: hsl(var(--vetneb-ink)); font-size: 16px; }
+.public-login [data-auth-login-card] > div:last-child > div:last-child { padding: 0; border: 0; background: none; text-align: left; }
+.public-login [data-auth-login-card] > div:last-child > div:last-child :is(p, button) { font-size: 16px; }
+.public-login [data-auth-login-card] > div:last-child > div:last-child p { color: var(--page-soft); }
 
 /* Main buttons of both forms take the pill shape. */
 .public-shell :is(.public-panel, [data-auth-login-card]) :is(button.public-cta-primary, button.public-cta-outline) {
@@ -694,6 +702,22 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
 
 .public-shell :is(.public-panel, [data-auth-login-card]) button.public-cta-primary { background: var(--shell-panel); color: #fff; }
 .public-shell .public-panel button.public-cta-primary { background: hsl(177 64% 27%); }
+
+.public-shell :is(.public-panel, [data-auth-login-card]) button.public-cta-primary:has(> .public-pill-icon) {
+  --pill-icon-bg: #fff;
+  --pill-icon-fg: hsl(207 72% 22%);
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 7px 7px 7px 26px;
+}
+
+.public-shell .public-panel button.public-cta-primary:has(> .public-pill-icon) { --pill-icon-fg: hsl(177 64% 27%); }
+
+.public-shell :is(.public-panel, [data-auth-login-card]) :is(p, li) > button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
 
 /* Short statements */
 
@@ -816,6 +840,16 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   .public-steps-row.public-steps-trail::before { inset: 0 0 auto; width: auto; height: 4px; }
 }
 
+@media (max-width: 860px) {
+  .public-steps-row > li { display: block; padding: 26px 0 30px; }
+  .public-steps-row .public-steps-number { display: block; margin-bottom: 24px; }
+  .public-steps-row.public-steps-trail > li { padding: 0 0 40px 38px; }
+}
+
+@media (min-width: 561px) and (max-width: 860px) {
+  .public-steps-row:not(.public-steps-trail) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+}
+
 @media (min-width: 561px) and (max-width: 1099px) {
   .public-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
   .public-cols > :nth-child(2) { border-top: 0; }
@@ -876,8 +910,8 @@ html:not([data-particular-operational-viewport]) .public-shell > .public-page-ca
   .public-card.public-specimen-card:hover { box-shadow: var(--page-high), inset 0 1px 0 var(--page-edge); }
   .public-row[data-specimen-ready="true"]:hover { padding-inline: clamp(16px, 2vw, 34px); }
 
-  :is(.public-hero-action-tile, .public-row, .public-card-link, .public-intent):hover .public-pill-icon svg { translate: 46px 0; }
-  :is(.public-hero-action-tile, .public-row, .public-card-link, .public-intent):hover .public-pill-icon svg + svg { translate: 0 0; }
+  :is(.public-hero-action-tile, .public-row, .public-card-link, .public-intent, .public-cta-primary):hover .public-pill-icon svg { translate: 46px 0; }
+  :is(.public-hero-action-tile, .public-row, .public-card-link, .public-intent, .public-cta-primary):hover .public-pill-icon svg + svg { translate: 0 0; }
 
   .public-text-link:hover { animation: public-redraw 0.7s var(--ease-out-soft); }
 

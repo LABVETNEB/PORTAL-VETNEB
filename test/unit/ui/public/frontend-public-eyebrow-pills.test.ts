@@ -5,11 +5,13 @@ import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts
 const VISUAL_ACCENTS_PATH = "frontend/src/components/public/VisualAccents.tsx";
 const HOME_PAGE_PATH = "frontend/src/app/page.tsx";
 
-test("public visual accents render clinical eyebrow chips without legacy decorative pills", () => {
+test("public visual accents keep only the pieces in use, without legacy decorative pills", () => {
   const source = read(VISUAL_ACCENTS_PATH);
 
-  assert.ok(source.includes("export function Eyebrow({ children, className }: EyebrowProps)"));
-  assert.ok(source.includes("border border-vetneb-line bg-card/80"));
+  assert.deepEqual(
+    [...source.matchAll(/^export function (\w+)/gm)].map(([, name]) => name),
+    ["VisualIcon", "PremiumPanel"],
+  );
   assert.equal(source.includes("return null;"), false);
   assert.equal(source.includes("rounded-full border border-white/50"), false);
   assert.equal(source.includes("tracking-[0.22em]"), false);

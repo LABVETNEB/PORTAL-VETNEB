@@ -131,6 +131,46 @@ test("TEST-GLOBAL-08 G06-P14 kills M-P03 when reduced motion registers stain lis
   assert.deepEqual(registrations(mutant), ["pointermove"], "M-P03 registers motion listeners");
 });
 
+test("the stain draws fewer pixels on a slow graphics card and all of them on a normal one", () => {
+  const widthsAfter = (frameMs: number) => {
+    const widths: number[] = [];
+    let frame = (_now: number) => undefined as void;
+    class Observer {
+      observe() {}
+      disconnect() {}
+    }
+
+    runComponent(
+      read(INK_PATH),
+      INK_PATH,
+      "SpecimenInkCanvas",
+      {
+        "@/lib/specimen-ink": {
+          canAnimateInk: () => true,
+          createInkPainter: () => (width: number) => widths.push(Math.round(width)),
+          INK_DROP_COUNT: 8,
+          releaseInk: () => undefined,
+        },
+        "@/lib/utils": { cn: () => "" },
+      },
+      {
+        IntersectionObserver: Observer,
+        performance: { now: () => 0 },
+        requestAnimationFrame: (callback: typeof frame) => { frame = callback; return 1; },
+        cancelAnimationFrame: () => undefined,
+        window: { matchMedia: () => ({ matches: false }), addEventListener: () => undefined, removeEventListener: () => undefined },
+      },
+      { clientWidth: 1000, clientHeight: 600 },
+    );
+    for (let count = 1; count <= 90; count += 1) frame(count * frameMs);
+    return [...new Set(widths)];
+  };
+
+  assert.deepEqual(widthsAfter(100), [1000, 600, 360, 350]);
+  assert.deepEqual(widthsAfter(16.7), [1000]);
+  assert.deepEqual(widthsAfter(33.4), [1000], "a screen in low power mode is not a slow card");
+});
+
 test("the stain frees its graphics memory when its page is left", () => {
   const { releaseInk } = runModule(parseTsx(read(ENGINE_INK_PATH), ENGINE_INK_PATH), {}) as {
     releaseInk: (canvas: unknown) => void;

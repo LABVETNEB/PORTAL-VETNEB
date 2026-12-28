@@ -46,6 +46,7 @@ import {
   PremiumPanel,
   VisualIcon,
 } from "@/components/public/VisualAccents";
+import { PublicPillArrow } from "@/components/public/PublicPill";
 import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
 import {
   PublicExternalControl,
@@ -604,11 +605,13 @@ export function ParticularesContent() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <VisualIcon
-                    icon={session ? UserRound : KeyRound}
-                    tone={session ? "emerald" : "blue"}
-                    className="h-11 w-11 rounded-xl"
-                  />
+                  {session ? (
+                    <VisualIcon
+                      icon={UserRound}
+                      tone="emerald"
+                      className="h-11 w-11 rounded-xl"
+                    />
+                  ) : null}
                   <div>
                     <CardTitle className="text-lg leading-tight text-vetneb-ink sm:text-xl">
                       {session ? "Sesión particular activa" : "Ingresar con token"}
@@ -1190,6 +1193,7 @@ export function ParticularesContent() {
                     ) : (
                       "Ingresar"
                     )}
+                    <PublicPillArrow />
                   </Button>
 
                   {rateLimitCooldown > 0 ? (
