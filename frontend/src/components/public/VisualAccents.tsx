@@ -43,39 +43,6 @@ export function VisualIcon({
   );
 }
 
-type EyebrowProps = {
-  children: ReactNode;
-  className?: string;
-};
-
-export function Eyebrow({ children, className }: EyebrowProps) {
-  return (
-    <div
-      className={cn(
-        "mb-5 inline-flex items-center rounded-md border border-vetneb-line bg-card/80 px-3 py-1.5 text-xs font-semibold text-vetneb-navy shadow-sm",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-type AmbientOrbsProps = {
-  variant?: "light" | "dark";
-  className?: string;
-};
-
-export function AmbientOrbs({ variant = "light", className }: AmbientOrbsProps) {
-  return (
-    <div
-      className={cn("diagnostic-field", className)}
-      data-tone={variant}
-      aria-hidden="true"
-    />
-  );
-}
-
 type PremiumPanelProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
 };

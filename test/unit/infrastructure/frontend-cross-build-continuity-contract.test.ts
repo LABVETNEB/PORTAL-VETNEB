@@ -187,13 +187,10 @@ test("deferred chunks of the frontend are exactly the known ledger", () => {
   const deferred = frontendSources().filter((path) => deferredChunkRequests(path, readSourceFile(path)).length > 0);
 
   assert.deepEqual(
-    deferred.filter((path) => !path.endsWith("PublicScrollReveal.tsx")),
+    deferred,
     DEFERRED_CHUNK_LEDGER,
     "a new deferred chunk is a new request a deploy can break: load it with the document or extend this ledger knowingly",
   );
-  // Motion library of the public pages: asked for on idle right after load,
-  // and its absence leaves the content visible.
-  assert.ok(deferred.some((path) => path.endsWith("PublicScrollReveal.tsx")));
 });
 
 test("mutation: every way of deferring the bell again is detected", () => {

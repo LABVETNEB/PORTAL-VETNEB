@@ -15,6 +15,9 @@ const SPECIMEN_IMAGES_DIR = "frontend/public/images/muestras";
 const SPECIMEN_LENSES_DIR = "frontend/public/images/muestras-lente";
 const SPECIMEN_IMAGES_PATH = "frontend/src/lib/public-specimen-images.ts";
 const SPECIMEN_STYLES_PATH = "frontend/src/styles/public/specimen.css";
+const INK_PATH = "frontend/src/components/public/SpecimenInkCanvas.tsx";
+const TITLES_PATH = "frontend/src/lib/public-titles.ts";
+const CONTINUITY_PATH = "frontend/src/lib/public-continuity.ts";
 const SPECIMEN_REVEAL_PATH = "frontend/src/components/public/SpecimenReveal.tsx";
 
 test("home hero uses optimized Next image as LCP candidate", () => {
@@ -70,99 +73,118 @@ test("public hero image stays within conservative LCP asset budget", () => {
   );
 });
 
-test("public scroll reveal defers animation work away from initial render", () => {
-  const source = read(SCROLL_REVEAL_PATH);
+type RevealProps = { children: unknown; staggerChildren?: boolean };
 
-  assert.ok(source.includes("IntersectionObserver"));
-  assert.ok(source.includes('rootMargin: "900px 0px"'));
-  assert.ok(source.includes("threshold: 0.01"));
-  assert.ok(source.includes("requestIdleCallback"));
-  assert.ok(source.includes("cancelIdleCallback"));
-  assert.ok(source.includes("setTimeout"));
-  assert.ok(source.includes("clearTimeout"));
-  assert.ok(source.includes('import("gsap")'));
-  assert.ok(source.includes('import("gsap/ScrollTrigger")'));
+function mountReveal(source: string, { top = 1200, reduced = false, staggerChildren = false } = {}) {
+  const effects: Array<() => void | (() => void)> = [];
+  const observers: Observer[] = [];
+  const log: string[] = [];
+  const element = (name: string) => ({
+    animate: () => ({
+      pause: () => log.push(`${name} waits`),
+      play: () => log.push(`${name} rises`),
+      cancel: () => log.push(`${name} is restored`),
+    }),
+  });
+  const root = { ...element("block"), querySelectorAll: () => [element("card 1"), element("card 2")] };
+  class Observer {
+    active = false;
+    enter: () => void;
+    constructor(callback: (entries: object[]) => void) {
+      this.enter = () => {
+        if (this.active) callback([{ isIntersecting: true, boundingClientRect: { top } }]);
+      };
+      observers.push(this);
+    }
+    observe() { this.active = true; }
+    disconnect() { this.active = false; }
+  }
+  const { PublicScrollReveal } = runModule(
+    parseTsx(source, SCROLL_REVEAL_PATH),
+    { react: { useEffect: (callback: () => void) => effects.push(callback), useRef: () => ({ current: root }) } },
+    {
+      React: { createElement: () => null },
+      window: { innerHeight: 900, matchMedia: () => ({ matches: reduced }) },
+      IntersectionObserver: Observer,
+    },
+  ) as { PublicScrollReveal: (props: RevealProps) => unknown };
+
+  PublicScrollReveal({ children: null, staggerChildren });
+  const cleanup = effects[0]();
+
+  return {
+    log,
+    scrollBy: () => observers.forEach((observer) => observer.enter()),
+    pending: () => observers.filter((observer) => observer.active).length,
+    leave: () => cleanup?.(),
+  };
+}
+
+test("a public block waits below the screen, rises once and leaves nothing behind", () => {
+  const source = read(SCROLL_REVEAL_PATH);
+  const block = mountReveal(source);
+
+  assert.equal(block.pending(), 1);
+  assert.deepEqual(block.log, [], "a distant block is left as it is");
+  // The order in which the observers were created puts the entrance first.
+  block.scrollBy();
+  assert.deepEqual(block.log, ["block waits"]);
+  block.scrollBy();
+  assert.deepEqual(block.log, ["block waits", "block rises"]);
+  assert.equal(block.pending(), 0);
+
+  const cards = mountReveal(source, { staggerChildren: true });
+  cards.scrollBy();
+  cards.scrollBy();
+  assert.deepEqual(cards.log, ["card 1 waits", "card 2 waits", "card 1 rises", "card 2 rises"]);
 });
 
-test("public scroll reveal keeps reduced motion and cleanup guarantees", () => {
+test("a block already on screen and reduced motion keep the content visible", () => {
   const source = read(SCROLL_REVEAL_PATH);
+  const onScreen = mountReveal(source, { top: 300 });
 
-  assert.ok(source.includes("prefers-reduced-motion"));
-  assert.ok(source.includes("matchMedia"));
-  assert.ok(source.includes("observer?.disconnect()"));
-  assert.ok(source.includes("cancelIdleInitialization?.()"));
-  assert.ok(source.includes("ctx?.revert()"));
+  onScreen.scrollBy();
+  assert.deepEqual(onScreen.log, []);
+  assert.equal(onScreen.pending(), 0);
+  assert.equal(mountReveal(source, { reduced: true }).pending(), 0);
 });
 
-test("TEST-GLOBAL-08 G06-P13 kills M-P02 when unmount cleanup skips GSAP context reversion", async () => {
+test("TEST-GLOBAL-08 G06-P13 kills M-P02 when unmount cleanup leaves a block hidden", () => {
   const source = read(SCROLL_REVEAL_PATH);
-  const run = async (candidate: string) => {
-    let effect: (() => void | (() => void)) | undefined;
-    let observe: ((entries: Array<{ isIntersecting: boolean }>) => void) | undefined;
-    let idleCallback: (() => void) | undefined;
-    let reverts = 0;
-    const root = { getBoundingClientRect: () => ({ top: 1200 }) };
-    class Observer {
-      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        observe = callback;
-      }
-      observe() {}
-      disconnect() {}
-    }
-    const PublicScrollReveal = runModule(
-      parseTsx(candidate, SCROLL_REVEAL_PATH),
-      {
-        react: {
-          useEffect: (callback: () => void | (() => void)) => { effect = callback; },
-          useRef: () => ({ current: root }),
-        },
-        "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
-        gsap: {
-          gsap: {
-            registerPlugin: () => undefined,
-            context: (callback: () => void) => {
-              callback();
-              return { revert: () => { reverts += 1; } };
-            },
-            fromTo: () => undefined,
-          },
-        },
-        "gsap/ScrollTrigger": { ScrollTrigger: {} },
-      },
-      {
-        React: { createElement: () => null },
-        window: {
-          innerHeight: 900,
-          matchMedia: () => ({ matches: false }),
-          requestIdleCallback: (callback: () => void) => { idleCallback = callback; return 1; },
-          cancelIdleCallback: () => undefined,
-          setTimeout: () => 1,
-          clearTimeout: () => undefined,
-          IntersectionObserver: Observer,
-        },
-        IntersectionObserver: Observer,
-      },
-    ).PublicScrollReveal as (props: { children: unknown }) => unknown;
-
-    PublicScrollReveal({ children: null });
-    assert.ok(effect, "component must register its effect");
-    const cleanup = effect();
-    assert.ok(observe, "effect must observe the reveal root");
-    observe([{ isIntersecting: true }]);
-    assert.ok(idleCallback, "intersection must schedule initialization");
-    idleCallback();
-    await new Promise((resolve) => setImmediate(resolve));
-    if (typeof cleanup !== "function") {
-      throw new Error("effect must provide cleanup");
-    }
-    cleanup();
-    return reverts;
+  const leave = (candidate: string) => {
+    const block = mountReveal(candidate);
+    block.scrollBy();
+    block.leave();
+    return [block.log.at(-1), block.pending()];
   };
 
-  assert.equal(await run(source), 1);
-  const mutant = source.replace("ctx?.revert();", "if (false) ctx?.revert();");
+  assert.deepEqual(leave(source), ["block is restored", 0]);
+  const mutant = source.replace("animation.cancel()", "animation");
   assert.notEqual(mutant, source, "M-P02 must be applicable");
-  assert.equal(await run(mutant), 0, "M-P02 leaves GSAP context active after unmount");
+  assert.deepEqual(leave(mutant), ["block waits", 0], "M-P02 leaves the block hidden after unmount");
+});
+
+test("nothing decorative listens to the scroll or measures the page while it moves", () => {
+  // One scroll listener that reads the page forces a style pass on every frame.
+  const listeners = (path: string) => read(path).match(/addEventListener\(\s*"scroll"/g)?.length ?? 0;
+
+  for (const path of [SCROLL_REVEAL_PATH, SPECIMEN_REVEAL_PATH, INK_PATH, TITLES_PATH]) {
+    assert.equal(listeners(path), 0, `${path} must use an IntersectionObserver`);
+  }
+  assert.equal(listeners(CONTINUITY_PATH), 2, "header and continuity are the only ones");
+  assert.equal(read(SCROLL_REVEAL_PATH).includes("getBoundingClientRect"), false);
+});
+
+test("no public style makes the browser revisit the whole page when one element changes", () => {
+  const directory = "frontend/src/styles/public";
+
+  for (const file of readdirSync(resolve(process.cwd(), directory))) {
+    const css = read(`${directory}/${file}`).replace(/\/\*[\s\S]*?\*\//g, "");
+
+    for (const [, selector] of css.matchAll(/([^{};]+)\{/g)) {
+      assert.equal(/^\s*(?:html|:root|body)\S*:has\(.*\)\s.*\*/m.test(selector), false, `${file}: ${selector.trim()}`);
+    }
+  }
 });
 
 test("every specimen file has one entry, a small copy of the same photo and a bounded weight", async () => {

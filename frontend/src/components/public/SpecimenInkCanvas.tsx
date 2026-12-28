@@ -24,6 +24,10 @@ type SpecimenInkCanvasProps = {
 const DROP_LIFE_SECONDS = 9;
 const FRAME_INTERVAL_MS = 32;
 const MAX_WIDTH = 1100;
+/** A graphics card that takes this long per frame, this many times, gets fewer pixels. */
+const SLOW_FRAME_MS = 48;
+const SLOW_FRAMES = 12;
+const MIN_DETAIL = 0.35;
 
 /**
  * Decorative stain that spreads in water behind a hero; the pointer leaves
@@ -52,8 +56,10 @@ export function SpecimenInkCanvas({
       if (!canvas.isConnected) releaseInk(canvas);
     };
 
+    let detail = 1;
+
     const draw = (seconds: number, drops: Float32Array) => {
-      const ratio = Math.min(1, MAX_WIDTH / Math.max(1, canvas.clientWidth));
+      const ratio = detail * Math.min(1, MAX_WIDTH / Math.max(1, canvas.clientWidth));
       paint(canvas.clientWidth * ratio, canvas.clientHeight * ratio, seconds, drops);
     };
 
@@ -72,13 +78,21 @@ export function SpecimenInkCanvas({
     let frame = 0;
     let visible = true;
     let previous = 0;
+    let slowFrames = 0;
     let drops: Array<{ x: number; y: number; born: number }> = [];
     const started = performance.now();
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (now - previous < FRAME_INTERVAL_MS) return;
+      const elapsed = now - previous;
+      if (elapsed < FRAME_INTERVAL_MS) return;
+      // The first frame after a pause says nothing about the graphics card.
+      if (previous) slowFrames = elapsed > SLOW_FRAME_MS ? slowFrames + 1 : Math.max(0, slowFrames - 1);
       previous = now;
+      if (slowFrames >= SLOW_FRAMES) {
+        slowFrames = 0;
+        detail = Math.max(MIN_DETAIL, detail * 0.6);
+      }
 
       const values = new Float32Array(still);
       drops = drops.filter((drop) => now / 1000 - drop.born < DROP_LIFE_SECONDS);
@@ -90,6 +104,7 @@ export function SpecimenInkCanvas({
     // A hidden tab needs no handling: the browser stops animation frames there.
     const update = () => {
       cancelAnimationFrame(frame);
+      previous = 0;
       if (visible) frame = requestAnimationFrame(tick);
     };
     const addDrop = (event: PointerEvent) => {

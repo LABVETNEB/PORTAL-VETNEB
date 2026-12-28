@@ -14,10 +14,8 @@ const PROFESIONALES_PATH =
   "frontend/src/components/public/ProfesionalesSearchContent.tsx";
 const PROFESIONAL_DETAIL_PATH =
   "frontend/src/components/public/ProfesionalDetailContent.tsx";
-const PUBLIC_ACTION_PATH = "frontend/src/components/public/PublicAction.tsx";
 const PUBLIC_ROUTE_CONTROL_PATH =
   "frontend/src/components/public/PublicRouteControl.tsx";
-const RENDER_PRIMITIVES_PATH = "frontend/src/components/public/RenderPrimitives.tsx";
 const OFFLINE_ACTIONS_PATH = "frontend/src/components/pwa/OfflineActions.tsx";
 
 function collectFiles(relativeRoot: string, extensions: string[]): string[] {
@@ -265,8 +263,6 @@ test("footer map iframe is hermetic under CI E2E flag and keeps the external con
 test("navigation controls avoid anti-preview hacks", () => {
   const guardedFiles = [
     PUBLIC_ROUTE_CONTROL_PATH,
-    PUBLIC_ACTION_PATH,
-    RENDER_PRIMITIVES_PATH,
     NAVBAR_PATH,
     FOOTER_PATH,
     HOME_PATH,

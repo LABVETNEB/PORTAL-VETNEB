@@ -513,7 +513,7 @@ test("public visual backgrounds use a single clinical diagnostic texture", () =>
 
   assert.ok(source.includes(".public-page-canvas::before"));
   assert.ok(source.includes("background-size: 86px 86px, 86px 86px, 100% 100%;"));
-  assert.ok(source.includes(".diagnostic-field"));
+  assert.equal(source.includes(".diagnostic-field"), false, "the page canvas is the only texture");
   assert.equal(source.includes("render-orb"), false);
   assert.equal(source.includes("blur(80px)"), false);
 });

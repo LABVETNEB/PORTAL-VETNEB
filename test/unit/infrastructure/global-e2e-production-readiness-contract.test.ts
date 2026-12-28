@@ -197,8 +197,8 @@ const GLOBAL_SURFACES: readonly GlobalSurface[] = [
         markers: ["metadata", "viewport"],
       },
       {
-        path: "frontend/src/components/public/PublicAction.tsx",
-        markers: ["PublicRouteControl", "PublicExternalControl", "aria-hidden"],
+        path: "frontend/src/components/public/PublicRouteControl.tsx",
+        markers: ["export function PublicRouteControl", "export function PublicExternalControl", "noopener,noreferrer"],
       },
     ],
     guardrailFiles: [
