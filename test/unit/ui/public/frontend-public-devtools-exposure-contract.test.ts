@@ -294,7 +294,7 @@ test("frontend public components avoid explicit secret markers and non-public AP
   assert.deepEqual(violations, [], `Sensitive markers detected in frontend src: ${violations.join(", ")}`);
 });
 
-test("public navigation hardening contract remains intact (no next/link, no <a>, one iframe in footer)", () => {
+test("public navigation hardening contract remains intact (no next/link, <a> only in PublicRouteControl, one iframe in footer)", () => {
   const files = collectFiles(FRONTEND_SRC_ROOT).filter(isFrontendCodeFile);
   const nextLinkImports = files.filter((file) => NEXT_LINK_IMPORT_REGEX.test(read(file)));
   const linkTags = files.filter((file) => LINK_TAG_REGEX.test(read(file)));
@@ -303,7 +303,11 @@ test("public navigation hardening contract remains intact (no next/link, no <a>,
 
   assert.deepEqual(nextLinkImports, [], `NEXT_LINK_IMPORTS must be 0: ${nextLinkImports.join(", ")}`);
   assert.deepEqual(linkTags, [], `LINK_TAGS must be 0: ${linkTags.join(", ")}`);
-  assert.deepEqual(anchors, [], `ANCHOR_HITS must be 0: ${anchors.join(", ")}`);
+  assert.deepEqual(
+    anchors,
+    ["frontend/src/components/public/PublicRouteControl.tsx"],
+    `ANCHOR_HITS can only come from PublicRouteControl: ${anchors.join(", ")}`,
+  );
   assert.deepEqual(iframes, [FOOTER_PATH], `IFRAME_HITS must be 1 at footer only: ${iframes.join(", ")}`);
 
   const footer = read(FOOTER_PATH);

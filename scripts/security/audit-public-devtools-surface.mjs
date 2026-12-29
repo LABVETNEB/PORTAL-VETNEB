@@ -84,6 +84,8 @@ const ATTR_DYNAMIC_REF_REGEX = /\b(aria-label|title|alt)\s*=\s*\{\s*([A-Za-z_$][
 const NEXT_LINK_IMPORT_REGEX = /from\s+["']next\/link["']/;
 const LINK_TAG_REGEX = /<Link\b/;
 const ANCHOR_TAG_REGEX = /<a\b/;
+// The only component allowed to render links; every other file must go through it.
+const ANCHOR_OWNER_PATH = "frontend/src/components/public/PublicRouteControl.tsx";
 const IFRAME_TAG_REGEX = /<iframe\b/;
 const JSON_LD_GUARD_REGEX = /application\/ld\+json/;
 const JSON_LD_SAFE_SERIALIZER_REGEX = /__html\s*:\s*serializeJsonLd\s*\(/;
@@ -458,7 +460,7 @@ function auditNavigationContract() {
     if (LINK_TAG_REGEX.test(content)) {
       linkTags.push(file);
     }
-    if (ANCHOR_TAG_REGEX.test(content)) {
+    if (file !== ANCHOR_OWNER_PATH && ANCHOR_TAG_REGEX.test(content)) {
       anchors.push(file);
     }
     if (IFRAME_TAG_REGEX.test(content)) {
@@ -488,7 +490,7 @@ function auditNavigationContract() {
     addFinding({
       rule: "anchor-tag-contract",
       file: "frontend/src",
-      message: `ANCHOR_HITS must stay 0. Found in: ${anchors.join(", ")}`,
+      message: `ANCHOR_HITS must stay 0 outside ${ANCHOR_OWNER_PATH}. Found in: ${anchors.join(", ")}`,
       publicExposure: true,
     });
   }

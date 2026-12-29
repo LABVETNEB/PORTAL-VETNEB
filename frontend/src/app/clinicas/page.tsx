@@ -10,7 +10,7 @@ import { SpecimenReveal } from "@/components/public/SpecimenReveal";
 import { HERO_INK } from "@/lib/public-ink-palettes";
 import { createPageMetadata, getClinicasPageJsonLd } from "@/lib/seo";
 import { serializeJsonLd } from "@/lib/json-ld";
-import { ROUTES } from "@/lib/routes";
+import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = createPageMetadata(
@@ -172,7 +172,7 @@ export default function ClinicasPage() {
               <PublicPillArrow />
             </PublicRouteControl>
             <PublicRouteControl
-              href={ROUTES.contacto}
+              href={ACCESS_REQUEST_HREF}
               variant="bare"
               className="public-pill public-pill-line"
             >

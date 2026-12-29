@@ -1428,6 +1428,24 @@ function handlePopulatedRequest(request, response, url) {
   sendJson(response, 404, { error: "E2E fixture route not found" });
 }
 
+const PUBLIC_PROFESSIONAL = {
+  clinicId: 123,
+  displayName: "Clínica Pública E2E",
+  avatarUrl: null,
+  specialtyText: "Histopatología",
+  servicesText: "Biopsias",
+  email: "public-profile@example.com",
+  phone: "3411234567",
+  publicAddress: "Dirección pública E2E 123",
+  mapLink: "https://example.com/map",
+  locality: "Rosario",
+  country: "AR",
+  aboutText: "Perfil público controlado para validación E2E.",
+  updatedAt: "2026-09-19T00:00:00.000Z",
+  relevance: { rank: 0.4, similarity: 0.3, score: 0.7 },
+  profileQualityScore: 0.9,
+};
+
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
 
@@ -1581,6 +1599,24 @@ const server = createServer((request, response) => {
     url.pathname === "/api/logistics/route-plans"
   ) {
     sendJson(response, 200, { routePlans: CLINIC_ROUTE_PLANS });
+    return;
+  }
+
+  // Public profile by id (Fastify GET /api/public/professionals/:clinicId). The
+  // page checks on the server that the profile exists, so page.route cannot
+  // serve it. 500 stands for an API failure; any other id does not exist.
+  const professionalMatch = url.pathname.match(/^\/api\/public\/professionals\/(\d+)$/);
+  if (professionalMatch) {
+    const clinicId = Number(professionalMatch[1]);
+    if (clinicId === 500) {
+      sendJson(response, 500, { success: false, error: "Error interno" });
+      return;
+    }
+    if (clinicId !== PUBLIC_PROFESSIONAL.clinicId) {
+      sendJson(response, 404, { success: false, error: "Perfil publico no encontrado" });
+      return;
+    }
+    sendJson(response, 200, { success: true, professional: PUBLIC_PROFESSIONAL });
     return;
   }
 

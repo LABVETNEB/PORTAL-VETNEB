@@ -163,7 +163,7 @@ test.describe("clinicas product landing (PR-20)", () => {
     test("renders 'Coordiná una derivación' CTA toward contacto", async ({
       page,
     }) => {
-      const cta = page.getByRole("button", {
+      const cta = page.getByRole("link", {
         name: /Coordiná una derivación/i,
       });
       await expect(cta).toBeVisible();
@@ -174,7 +174,7 @@ test.describe("clinicas product landing (PR-20)", () => {
     test("renders 'Consultar alta de clínica' CTA toward contacto", async ({
       page,
     }) => {
-      const cta = page.getByRole("button", {
+      const cta = page.getByRole("link", {
         name: /Consultar alta de clínica/i,
       });
       await expect(cta).toBeVisible();

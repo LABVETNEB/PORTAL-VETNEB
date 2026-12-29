@@ -17,6 +17,12 @@
 }
 
 @layer base {
+  /* Public route links keep the box a button had; classes still override. */
+  :where(a[data-public-link]) {
+    display: inline-block;
+    text-align: center;
+    cursor: pointer;
+  }
   :root {
     --background: 198 34% 96%;
     --foreground: 205 58% 15%;

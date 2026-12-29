@@ -4,7 +4,7 @@ import { NavbarMenuDismiss } from "@/components/layout/NavbarMenuDismiss";
 import { PublicPillArrow } from "@/components/public/PublicPill";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { ThemeModeToggle } from "@/components/theme/ThemeModeToggle";
-import { ROUTES } from "@/lib/routes";
+import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";
 
 const navLinks = [
   { label: "Servicios", href: ROUTES.servicios },
@@ -42,7 +42,7 @@ export function Navbar() {
               ))}
             </ul>
             <PublicRouteControl
-              href={ROUTES.contacto}
+              href={ACCESS_REQUEST_HREF}
               variant="bare"
               className="public-pill public-pill-teal sm:hidden"
             >
@@ -88,7 +88,7 @@ export function Navbar() {
             <PublicPillArrow />
           </PublicRouteControl>
           <PublicRouteControl
-            href={ROUTES.contacto}
+            href={ACCESS_REQUEST_HREF}
             variant="bare"
             className="public-pill public-pill-small public-pill-teal hidden sm:inline-flex xl:hidden 2xl:inline-flex"
           >

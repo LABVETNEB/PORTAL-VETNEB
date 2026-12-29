@@ -16,7 +16,7 @@ import { AdminMfaChallenge } from "@/components/public/AdminMfaChallenge";
 import { PublicPillArrow } from "@/components/public/PublicPill";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { loginUnified, RateLimitError } from "@/lib/api";
-import { ROUTES } from "@/lib/routes";
+import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";
 
 const SAFE_LOGIN_REDIRECT_ORIGIN = "https://portal.vetneb.local";
 
@@ -292,7 +292,7 @@ export function LoginContent() {
               <p className="text-sm text-muted-foreground">
                 ¿Su clínica no tiene acceso?{" "}
                 <PublicRouteControl
-                  href={ROUTES.contacto}
+                  href={ACCESS_REQUEST_HREF}
                   variant="textLink"
                   className="font-medium text-primary hover:underline"
                 >

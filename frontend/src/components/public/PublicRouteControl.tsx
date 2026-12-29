@@ -9,7 +9,8 @@ import type {
 } from "react";
 import { useCallback, useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { publicPagePath } from "@/lib/public-page-sequence";
 import { cn } from "@/lib/utils";
 
 export type PublicRouteControlVariant =
@@ -41,6 +42,12 @@ const styledClasses: Record<
   secondaryOutline:
     "w-full border border-white/60 bg-white/10 px-7 font-semibold text-vetneb-navy shadow-sm hover:bg-white/16 hover:text-vetneb-navy active:text-vetneb-navy focus-visible:text-vetneb-navy sm:w-auto",
 };
+
+const bareClasses =
+  "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2";
+
+const textLinkClasses =
+  "inline-flex items-center gap-2 text-sm font-semibold text-vetneb-navy underline-offset-4 transition hover:text-vetneb-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2";
 
 // Every same-origin, non-hash destination is eligible for the pre-hydration
 // fallback in theme-init.js, dashboard included. This used to exclude
@@ -77,6 +84,31 @@ function isPreHydrationFallbackEligible(href: string): boolean {
   return !href.includes("#") && isSameOriginRelativeHref(href);
 }
 
+/**
+ * Public destinations are real links, so they open in a new tab, can be copied
+ * and can be followed by crawlers. Dashboard controls stay buttons, also when
+ * they lead to a public page: "Cerrar sesión" points at /login, and opening it
+ * in a new tab would leave the session alive.
+ */
+function isPublicLink(href: string, pathname: string): boolean {
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return false;
+  if (href.startsWith("#")) return href.length > 1;
+  if (!isSameOriginRelativeHref(href)) return false;
+
+  return publicPagePath(href) !== null || href.split(/[?#]/)[0] === "/login";
+}
+
+/** A click the browser must handle itself: new tab, new window or download. */
+function isModifiedClick(event: MouseEvent<HTMLElement>): boolean {
+  return (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  );
+}
+
 export function PublicRouteControl({
   href,
   children,
@@ -105,7 +137,7 @@ export function PublicRouteControl({
   // sibling. SSR never renders this attribute; it only ever appears from the
   // client, which is what theme-init.js relies on to tell a live control
   // apart from one it still owns.
-  const markControlHydrated = useCallback((node: HTMLButtonElement | null) => {
+  const markControlHydrated = useCallback((node: HTMLElement | null) => {
     if (node) {
       node.setAttribute("data-public-route-control-hydrated", "true");
     }
@@ -134,6 +166,11 @@ export function PublicRouteControl({
     if (typeof window !== "undefined" && href.includes("#")) {
       const target = new URL(href, window.location.origin);
       if (target.pathname === window.location.pathname) {
+        // Assigning the current hash again does nothing, so scroll by hand.
+        if (window.location.hash === target.hash) {
+          document.getElementById(target.hash.slice(1))?.scrollIntoView();
+          return;
+        }
         window.location.hash = target.hash;
         return;
       }
@@ -150,11 +187,21 @@ export function PublicRouteControl({
     router.prefetch(href);
   };
 
+  const asLink = !disabled && isPublicLink(href, pathname);
+
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
 
     if (event.defaultPrevented || disabled) {
       return;
+    }
+
+    if (asLink) {
+      if (isModifiedClick(event)) {
+        return;
+      }
+      // Stay on the client-side router instead of loading the document.
+      event.preventDefault();
     }
 
     navigate();
@@ -180,6 +227,46 @@ export function PublicRouteControl({
     prefetchRoute();
   };
 
+  if (asLink) {
+    const linkClassName =
+      variant === "bare"
+        ? cn(bareClasses, className, isRouteActive && activeClassName)
+        : variant === "textLink"
+          ? cn(textLinkClasses, className)
+          : cn(
+              buttonVariants({
+                variant: variant === "primaryDark" ? "default" : "outline",
+                size: "lg",
+              }),
+              styledClasses[variant],
+              className,
+            );
+
+    // The callers' handlers are typed for a button; the events are the same.
+    const linkProps = {
+      ...props,
+      onClick: handleClick,
+      onMouseEnter: handleMouseEnter,
+      onFocus: handleFocus,
+    } as unknown as ComponentPropsWithoutRef<"a">;
+
+    return (
+      <a
+        href={href}
+        ref={markControlHydrated}
+        aria-current={isRouteActive ? "page" : undefined}
+        data-public-link=""
+        data-public-route-href={href.startsWith("#") ? undefined : href}
+        {...publicRouteFallbackProps}
+        {...linkProps}
+        className={linkClassName}
+      >
+        {variant === "textLink" ? <span>{children}</span> : children}
+        {icon}
+      </a>
+    );
+  }
+
   if (variant === "textLink") {
     return (
       <button
@@ -191,7 +278,7 @@ export function PublicRouteControl({
         onFocus={handleFocus}
         {...publicRouteFallbackProps}
         className={cn(
-          "inline-flex items-center gap-2 text-sm font-semibold text-vetneb-navy underline-offset-4 transition hover:text-vetneb-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2",
+          textLinkClasses,
           className,
         )}
         {...props}
@@ -213,11 +300,7 @@ export function PublicRouteControl({
         onFocus={handleFocus}
         aria-current={isRouteActive ? "page" : undefined}
         {...publicRouteFallbackProps}
-        className={cn(
-          "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2",
-          className,
-          isRouteActive && activeClassName,
-        )}
+        className={cn(bareClasses, className, isRouteActive && activeClassName)}
         {...props}
       >
         {children}

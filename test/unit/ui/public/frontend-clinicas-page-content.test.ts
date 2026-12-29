@@ -11,7 +11,7 @@ test("clinicas page defines metadata and public layout wiring", () => {
   assert.ok(source.includes('import { PublicRouteControl } from "@/components/public/PublicRouteControl";'));
   assert.ok(source.includes('import { PublicLayout } from "@/components/layout/PublicLayout";'));
   assert.ok(source.includes('import { createPageMetadata, getClinicasPageJsonLd } from "@/lib/seo";'));
-  assert.ok(source.includes('import { ROUTES } from "@/lib/routes";'));
+  assert.ok(source.includes('import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";'));
   assert.ok(source.includes("export const metadata: Metadata = createPageMetadata("));
   assert.ok(source.includes('"Portal para Clínicas Veterinarias"'));
   assert.ok(source.includes('"/clinicas"'));
@@ -26,6 +26,7 @@ test("clinicas page exposes hero content and primary CTAs", () => {
   assert.ok(source.includes("href={ROUTES.login}"));
   assert.ok(source.includes("Acceder al portal"));
   assert.ok(source.includes("href={ROUTES.contacto}"));
+  assert.match(source, /href=\{ACCESS_REQUEST_HREF\}[^<]*>\s*Solicitar acceso/);
   assert.ok(source.includes("Solicitar acceso"));
 });
 
