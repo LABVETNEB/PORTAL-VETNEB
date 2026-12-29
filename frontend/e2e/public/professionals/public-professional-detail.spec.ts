@@ -155,7 +155,7 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     expect(api.unexpectedApiCalls()).toEqual([]);
   });
 
-  for (const path of [INVALID_DETAIL_PATH, MISSING_DETAIL_PATH, "/profesionales/99999999999"]) {
+  for (const path of [INVALID_DETAIL_PATH, MISSING_DETAIL_PATH, "/profesionales/99999999999", "/profesionales/0123", "/profesionales/0x7b"]) {
     test(`${path} answers 404 without a professional request from the browser`, async ({ page }) => {
       const api = trackApiRequests(page);
 

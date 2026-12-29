@@ -63,8 +63,9 @@ export function isVerifiedPublicProfessional(
 /** Largest id the `integer` column can hold; a longer one cannot exist. */
 const MAX_CLINIC_ID = 2_147_483_647;
 
+/** Plain decimal only, as in proxy.ts: "0123" or "0x7b" would be a second address of 123. */
 export function parsePublicProfessionalClinicId(value: string) {
-  const parsed = Number(value);
+  const parsed = /^[1-9]\d*$/.test(value) ? Number(value) : null;
 
-  return Number.isInteger(parsed) && parsed > 0 && parsed <= MAX_CLINIC_ID ? parsed : null;
+  return parsed !== null && parsed <= MAX_CLINIC_ID ? parsed : null;
 }
