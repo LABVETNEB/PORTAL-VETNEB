@@ -376,9 +376,21 @@ test("every stage owner publishes the module it shows; every chrome surface rend
   // The page is never inside a boundary of the owner: a boundary around the
   // children would make the server send the page twice, fallback and content.
   assert.ok(
-    provider.includes("<Suspense fallback={null}>\n          <NavigationOwner />\n        </Suspense>") &&
-      provider.includes("      )}\n      {children}\n    </StoreSlotContext.Provider>"),
+    provider.includes(
+      "<Suspense fallback={null}>\n          <NavigationOwner onDisplayChange={countDisplayChange} />\n        </Suspense>",
+    ) &&
+      provider.includes(
+        "      )}\n      <DisplayChangesContext.Provider value={displayChanges}>{children}</DisplayChangesContext.Provider>\n    </StoreSlotContext.Provider>",
+      ),
     "the owner is a sibling of the children and renders nothing",
+  );
+  // A boundary that is still server HTML never hears the store, and React does
+  // not hydrate it while a navigation is pending: a changed context does it.
+  assert.ok(
+    adminOwner.includes("if (announced.current === displayKey) return;") &&
+      adminOwner.includes("const announced = useRef(displayKey);") &&
+      !adminOwner.includes("useContext(DisplayChangesContext)"),
+    "a change of the display, never the first one, reaches the boundaries not hydrated yet",
   );
   assert.equal(adminOwner.split("<Suspense").length - 1, 1, "the only boundary of the owner wraps the owner itself");
   assert.ok(
