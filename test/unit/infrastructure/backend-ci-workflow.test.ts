@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { readSourceFile } from "../../helpers/tracked-source-files.ts";
 
 const require = createRequire(import.meta.url);
@@ -791,4 +792,22 @@ test("Backend CI lint gate rejects removal, tolerance, wrong command, wrong job 
       }),
     ).includes("lint step is conditionally skipped"),
   );
+});
+
+test("the local test Postgres targets the same database and major version as Backend CI", async () => {
+  const launcher = pathToFileURL(resolve(process.cwd(), "scripts", "dev", "test-with-local-postgres.mjs")).href;
+  const { POSTGRES_PACKAGE, localDatabaseUrl } = (await import(launcher)) as {
+    POSTGRES_PACKAGE: { version: string; url: string; sha512: string };
+    localDatabaseUrl: (port?: number) => string;
+  };
+  const { jobs } = loadYaml(readWorkflow()) as Workflow;
+  const job = jobs["validate-backend"];
+
+  assert.equal(localDatabaseUrl(), job?.env?.DATABASE_URL);
+  // A machine with its own PostgreSQL on 5432 gets another port, never another host or database.
+  assert.equal(localDatabaseUrl(55432), localDatabaseUrl().replace(":5432/", ":55432/"));
+  assert.equal(new URL(localDatabaseUrl(55432)).hostname, "localhost");
+  assert.equal(job?.services?.postgres?.image, `postgres:${POSTGRES_PACKAGE.version.split(".")[0]}`);
+  assert.ok(POSTGRES_PACKAGE.url.endsWith(`-${POSTGRES_PACKAGE.version}.tgz`));
+  assert.match(POSTGRES_PACKAGE.sha512, /^[A-Za-z0-9+/]{86}==$/);
 });
