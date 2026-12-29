@@ -148,6 +148,17 @@ pnpm security:public-surface
 
 Para cambios de frontend o E2E, agregar lint, typecheck, build y la suite Playwright focal correspondiente.
 
+Sin una base local, `pnpm test` falla en los archivos de `test/integration/app/` que exigen PostgreSQL real
+(`portal_vetneb_ci` en `localhost`). En Windows x64, este comando descarga una vez un PostgreSQL 16 portátil fuera
+del repositorio, aplica las migraciones, corre la suite completa y lo apaga:
+
+```powershell
+node scripts/dev/test-with-local-postgres.mjs
+```
+
+Con rutas de tests como argumentos corre sólo esos archivos. Los de búsqueda global exigen un p95 menor a 750 ms y
+pueden fallar en una máquina lenta u ocupada; el resultado que decide es el de Backend CI.
+
 <!-- quality-gate-taxonomy:start -->
 _Generated from `scripts/governance/quality-gate-impact-policy.mjs`. Do not edit this block manually._
 

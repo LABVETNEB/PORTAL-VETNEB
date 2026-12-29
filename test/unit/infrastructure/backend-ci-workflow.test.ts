@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { readSourceFile } from "../../helpers/tracked-source-files.ts";
 
 const require = createRequire(import.meta.url);
@@ -791,4 +792,20 @@ test("Backend CI lint gate rejects removal, tolerance, wrong command, wrong job 
       }),
     ).includes("lint step is conditionally skipped"),
   );
+});
+
+test("the local test Postgres targets the same database and major version as Backend CI", async () => {
+  const launcher = pathToFileURL(resolve(process.cwd(), "scripts", "dev", "test-with-local-postgres.mjs")).href;
+  const { POSTGRES_PACKAGE, localDatabaseUrl } = (await import(launcher)) as {
+    POSTGRES_PACKAGE: { version: string; url: string; sha512: string };
+    localDatabaseUrl: () => string;
+  };
+  const { jobs } = loadYaml(readWorkflow()) as Workflow;
+  const job = jobs["validate-backend"];
+
+  assert.equal(localDatabaseUrl(), job?.env?.DATABASE_URL);
+  assert.equal(new URL(localDatabaseUrl()).hostname, "localhost");
+  assert.equal(job?.services?.postgres?.image, `postgres:${POSTGRES_PACKAGE.version.split(".")[0]}`);
+  assert.ok(POSTGRES_PACKAGE.url.endsWith(`-${POSTGRES_PACKAGE.version}.tgz`));
+  assert.match(POSTGRES_PACKAGE.sha512, /^[A-Za-z0-9+/]{86}==$/);
 });
