@@ -82,7 +82,8 @@ test("login with a second factor verifies the authenticator and enters the dashb
   await submitAdminLogin(page);
   await page.getByRole("button", { name: "Verificar con mi autenticador" }).click();
 
-  await expect(page).toHaveURL(/\/dashboard\/admin/);
+  // `next dev` compiles the dashboard route on this first visit.
+  await expect(page).toHaveURL(/\/dashboard\/admin/, { timeout: 15_000 });
   expect(calls).toEqual(["POST auth/mfa/login/options", "POST auth/mfa/login/verify"]);
 });
 

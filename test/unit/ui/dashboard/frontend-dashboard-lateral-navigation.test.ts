@@ -101,6 +101,19 @@ test("every clinic module stays reachable from the canonical navigation table", 
   }
 });
 
+test("the shared href grammar spells the clinic default module as its canonical bare URL", () => {
+  const source = read(
+    "frontend/src/features/dashboard/application/dashboardModuleNavigation.ts",
+  );
+  const builder = source.slice(source.indexOf("export function buildDashboardModuleHref("));
+
+  assert.match(
+    builder,
+    /if \(basePath === ROUTES\.dashboard\) \{\s+return clinicModuleHref\(basePath, DEFAULT_CLINIC_MODULE, moduleId\);/,
+    "a click before the navigation owner mounts must commit /dashboard, not ?module=operaciones",
+  );
+});
+
 test("the lateral navigation navigates via PublicRouteControl and the shared grammar", () => {
   for (const path of [DRAWER_PATH, RAIL_PATH]) {
     const source = read(path);
