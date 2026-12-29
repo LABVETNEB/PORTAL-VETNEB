@@ -5,12 +5,13 @@
 //
 // La primera vez descarga los binarios (39 MB) y crea la base. Todo vive fuera
 // del repositorio, en ~/vetneb-postgres-test o en VETNEB_TEST_POSTGRES_DIR.
-// Nunca lee DATABASE_URL: el destino es siempre la base local de prueba.
+// Nunca lee DATABASE_URL: el destino es siempre la base local de prueba. Usa el
+// puerto 5432 o, si otro PostgreSQL ya lo ocupa, uno libre.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { connect } from "node:net";
+import { connect, createServer } from "node:net";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -24,7 +25,7 @@ const DATA = join(HOME, "data");
 const LOG = join(HOME, "postgres.log");
 
 export const TEST_DATABASE = "portal_vetneb_ci";
-const PORT = 5432;
+const DEFAULT_PORT = 5432;
 // Credencial sintética de la base local, la misma que declara Backend CI.
 const LOCAL_USER = "postgres";
 
@@ -34,8 +35,8 @@ export const POSTGRES_PACKAGE = {
   sha512: "gZaGX69jDQLBTVfw0NjgmsJvMVSkdaS24z/jXRgfpQX4oiQ2KGIGsxEpAleCGGYC7ZxWEZcAo7yGHhE0IXGQhg==",
 };
 
-export function localDatabaseUrl(database = TEST_DATABASE) {
-  const url = new URL(`postgresql://localhost:${PORT}/${database}`);
+export function localDatabaseUrl(port = DEFAULT_PORT, database = TEST_DATABASE) {
+  const url = new URL(`postgresql://localhost:${port}/${database}`);
   url.username = LOCAL_USER;
   url.password = LOCAL_USER;
   return url.href;
@@ -97,7 +98,7 @@ function createCluster() {
 
 function portInUse(host) {
   return new Promise((done) => {
-    const socket = connect({ host, port: PORT });
+    const socket = connect({ host, port: DEFAULT_PORT });
     socket.once("connect", () => {
       socket.destroy();
       done(true);
@@ -106,24 +107,38 @@ function portInUse(host) {
   });
 }
 
-/** Devuelve si lo prendió esta corrida: sólo entonces se apaga al final. */
+async function choosePort() {
+  if (!(await portInUse("127.0.0.1")) && !(await portInUse("::1"))) return DEFAULT_PORT;
+  return new Promise((done, fail) => {
+    const probe = createServer();
+    probe.once("error", fail);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => done(port));
+    });
+  });
+}
+
+/** `started` dice si lo prendió esta corrida: sólo entonces se apaga al final. */
 async function startServer() {
   const pgCtl = join(BIN, "pg_ctl.exe");
-  if (run(pgCtl, ["-D", DATA, "status"], { stdio: "ignore" }) === 0) return false;
-  if ((await portInUse("127.0.0.1")) || (await portInUse("::1"))) {
-    throw new Error(`El puerto ${PORT} lo usa otro programa: apagalo antes de correr los tests.`);
+  if (run(pgCtl, ["-D", DATA, "status"], { stdio: "ignore" }) === 0) {
+    // La cuarta línea de postmaster.pid es el puerto del servidor ya prendido.
+    const port = Number(readFileSync(join(DATA, "postmaster.pid"), "utf8").split(/\r?\n/)[3]);
+    return { port, started: false };
   }
-  const options = `-c listen_addresses=localhost -c port=${PORT} -c timezone=UTC`;
+  const port = await choosePort();
+  const options = `-c listen_addresses=localhost -c port=${port} -c timezone=UTC`;
   must("pg_ctl start", run(pgCtl, ["-D", DATA, "-l", LOG, "-o", options, "-w", "start"], { stdio: "ignore" }));
-  return true;
+  return { port, started: true };
 }
 
 function stopServer() {
   run(join(BIN, "pg_ctl.exe"), ["-D", DATA, "-m", "fast", "-w", "stop"], { stdio: "ignore" });
 }
 
-async function createDatabase() {
-  const sql = postgres(localDatabaseUrl("postgres"), { max: 1 });
+async function createDatabase(port) {
+  const sql = postgres(localDatabaseUrl(port, "postgres"), { max: 1 });
   try {
     const found = await sql`select 1 from pg_database where datname = ${TEST_DATABASE}`;
     if (found.length === 0) await sql`create database ${sql(TEST_DATABASE)}`;
@@ -132,8 +147,8 @@ async function createDatabase() {
   }
 }
 
-function runTests(files) {
-  const url = localDatabaseUrl();
+function runTests(port, files) {
+  const url = localDatabaseUrl(port);
   const env = { ...process.env, DATABASE_URL: url, SUPABASE_DB_URL: url };
   const drizzleKit = join(REPO_ROOT, "node_modules", "drizzle-kit", "bin.cjs");
   must("db:migrate", run(process.execPath, [drizzleKit, "migrate"], { cwd: REPO_ROOT, env }));
@@ -146,12 +161,15 @@ function runTests(files) {
 }
 
 async function main() {
+  // Ctrl+C corta los tests, pero no a este proceso: le queda apagar el servidor.
+  process.on("SIGINT", () => {});
   await installBinaries();
   createCluster();
-  const started = await startServer();
+  const { port, started } = await startServer();
+  console.log(`PostgreSQL de prueba en localhost:${port}`);
   try {
-    await createDatabase();
-    return runTests(process.argv.slice(2));
+    await createDatabase(port);
+    return runTests(port, process.argv.slice(2));
   } finally {
     if (started) stopServer();
   }

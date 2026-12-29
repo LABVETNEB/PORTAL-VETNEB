@@ -150,7 +150,8 @@ Para cambios de frontend o E2E, agregar lint, typecheck, build y la suite Playwr
 
 Sin una base local, `pnpm test` falla en los archivos de `test/integration/app/` que exigen PostgreSQL real
 (`portal_vetneb_ci` en `localhost`). En Windows x64, este comando descarga una vez un PostgreSQL 16 portátil fuera
-del repositorio, aplica las migraciones, corre la suite completa y lo apaga:
+del repositorio, aplica las migraciones, corre la suite completa y lo apaga. Si el puerto 5432 ya está ocupado, usa
+otro libre y no toca el PostgreSQL instalado:
 
 ```powershell
 node scripts/dev/test-with-local-postgres.mjs
