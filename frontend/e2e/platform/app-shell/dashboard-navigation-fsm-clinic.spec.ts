@@ -1198,6 +1198,42 @@ test.describe("DASHBOARD_NAVIGATION_FSM_CLINIC", () => {
     });
   }
 
+  test("a click over the pending restore moves the stage React had not hydrated yet", async ({ page }) => {
+    await seedLastModule(page, "logistica");
+    // React reveals the streamed page in batches ($RV), up to 300 ms after the
+    // first paint: on a slow machine, after the restore has already left.
+    await page.addInitScript(() => {
+      type Reveal = (batch: unknown[]) => void;
+      const late: unknown[][] = [];
+      let reveal: Reveal | undefined;
+      let open = false;
+      Object.defineProperty(window, "$RV", {
+        configurable: true,
+        get: () => reveal && ((batch: unknown[]) => (open ? reveal?.(batch) : late.push(batch))),
+        set: (value: Reveal) => {
+          reveal = value;
+        },
+      });
+      (window as Window & { __revealPage?: () => number }).__revealPage = () => {
+        open = true;
+        return late.splice(0).map((batch) => reveal?.(batch)).length;
+      };
+    });
+    const payloads = await controlRouterPayloads(page);
+    payloads.hold();
+    await page.goto(BASE);
+    await expect.poll(() => payloads.requested()).toEqual(["logistica"]);
+    const revealed = await page.evaluate(() => (window as Window & { __revealPage?: () => number }).__revealPage?.());
+    expect(revealed, "the page waited for its reveal").toBeGreaterThan(0);
+    await expectShown(page, DEFAULT_MODULE);
+
+    await navItem(page, "tokens").click();
+    await expectShown(page, "tokens");
+    await payloads.release();
+    await expect(page).toHaveURL(moduleUrl("tokens"));
+    await expectShown(page, "tokens");
+  });
+
   test("a click over the pending restore and then the restored module rests on it with no extra entry (C-11, #32)", async ({
     page,
   }) => {

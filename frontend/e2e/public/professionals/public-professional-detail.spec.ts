@@ -3,39 +3,23 @@ import { type Page, type Request, expect, test } from "@playwright/test";
 const CLINIC_ID = 123;
 const DETAIL_PATH = `/profesionales/${CLINIC_ID}`;
 const INVALID_DETAIL_PATH = "/profesionales/no-valido";
+const MISSING_DETAIL_PATH = "/profesionales/999999";
+// The E2E fixture answers 500 for this id.
+const FAILING_DETAIL_PATH = "/profesionales/500";
 const DETAIL_API_PATH = `/api/public/professionals/${CLINIC_ID}`;
+const FAILING_DETAIL_API_PATH = "/api/public/professionals/500";
 const APP_VERSION_API_PATH = "/api/app-version";
-const ALLOWED_API_PATHS = new Set([DETAIL_API_PATH, APP_VERSION_API_PATH]);
+const ALLOWED_API_PATHS = new Set([DETAIL_API_PATH, FAILING_DETAIL_API_PATH, APP_VERSION_API_PATH]);
 const DETAIL_TITLE = "Perfil profesional veterinario | Portal VETNEB";
 const ERROR_COPY = "No se pudo cargar el perfil profesional solicitado.";
 
-// next dev runs React StrictMode, which mounts the fetch effect twice (the
+// Only a profile the server could not read is requested by the browser. next dev
+// runs React StrictMode, which mounts the fetch effect twice (the
 // first response is discarded by its isCurrent guard); the production runner
 // behind e2e:ci (next start) mounts it once.
 const isProductionRunner =
   process.env.CI === "true" && process.env.VETNEB_E2E_PRODUCTION_RUNNER === "1";
 const MAX_DETAIL_FETCHES = isProductionRunner ? 1 : 2;
-
-const professionalDetail = {
-  success: true,
-  professional: {
-    clinicId: CLINIC_ID,
-    displayName: "Clínica Pública E2E",
-    avatarUrl: null,
-    specialtyText: "Histopatología",
-    servicesText: "Biopsias",
-    email: "public-profile@example.com",
-    phone: "3411234567",
-    publicAddress: "Dirección pública E2E 123",
-    mapLink: "https://example.com/map",
-    locality: "Rosario",
-    country: "AR",
-    aboutText: "Perfil público controlado para validación E2E.",
-    updatedAt: "2026-09-19T00:00:00.000Z",
-    relevance: { rank: 0.4, similarity: 0.3, score: 0.7 },
-    profileQualityScore: 0.9,
-  },
-};
 
 function trackApiRequests(page: Page) {
   const requests: Request[] = [];
@@ -48,7 +32,7 @@ function trackApiRequests(page: Page) {
   const pathnameOf = (request: Request) => new URL(request.url()).pathname;
 
   return {
-    detailRequests: () => requests.filter((request) => pathnameOf(request) === DETAIL_API_PATH),
+    detailRequests: () => requests.filter((request) => [DETAIL_API_PATH, FAILING_DETAIL_API_PATH].includes(pathnameOf(request))),
     professionalApiPathnames: () =>
       requests
         .map(pathnameOf)
@@ -100,17 +84,9 @@ async function expectDetailMetadata(page: Page, path: string) {
 }
 
 test.describe("profesionales/[clinicId] — public professional detail", () => {
-  test("renders the stubbed public profile with metadata and contact fields", async ({ page }) => {
+  test("renders the public profile with metadata and contact fields", async ({ page }) => {
     const api = trackApiRequests(page);
     const openedTargets = await recordExternalOpens(page);
-    await page.route("**/api/public/professionals/123", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(professionalDetail),
-      }),
-    );
-
     const response = await page.goto(DETAIL_PATH);
     expect(response?.ok(), `${DETAIL_PATH} should return a successful response`).toBeTruthy();
 
@@ -159,22 +135,14 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     await expect(back).toBeVisible();
     await expect(back).toHaveAttribute("data-public-route-href", "/profesionales");
 
-    expectDetailFetches(api.detailRequests());
+    expect(api.detailRequests(), "the server already read this profile").toEqual([]);
     expect(api.unexpectedApiCalls()).toEqual([]);
   });
 
   test("renders the public error state when the detail endpoint fails", async ({ page }) => {
     const api = trackApiRequests(page);
-    await page.route("**/api/public/professionals/123", (route) =>
-      route.fulfill({
-        status: 404,
-        contentType: "application/json",
-        body: JSON.stringify({ success: false, error: "Not found" }),
-      }),
-    );
-
-    const response = await page.goto(DETAIL_PATH);
-    expect(response?.ok(), `${DETAIL_PATH} should return a successful response`).toBeTruthy();
+    const response = await page.goto(FAILING_DETAIL_PATH);
+    expect(response?.ok(), `${FAILING_DETAIL_PATH} should return a successful response`).toBeTruthy();
 
     await expect(
       page.getByRole("heading", { level: 1, name: "Perfil profesional", exact: true }),
@@ -187,19 +155,15 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     expect(api.unexpectedApiCalls()).toEqual([]);
   });
 
-  test("an invalid clinicId fails locally without requesting the professional API", async ({ page }) => {
-    const api = trackApiRequests(page);
+  for (const path of [INVALID_DETAIL_PATH, MISSING_DETAIL_PATH, "/profesionales/99999999999", "/profesionales/0123", "/profesionales/0x7b"]) {
+    test(`${path} answers 404 without a professional request from the browser`, async ({ page }) => {
+      const api = trackApiRequests(page);
 
-    const response = await page.goto(INVALID_DETAIL_PATH);
-    expect(response?.ok(), `${INVALID_DETAIL_PATH} should return a successful response`).toBeTruthy();
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Perfil profesional", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText(ERROR_COPY)).toBeVisible();
-    await expectDetailMetadata(page, INVALID_DETAIL_PATH);
-
-    expect(api.professionalApiPathnames()).toEqual([]);
-    expect(api.unexpectedApiCalls()).toEqual([]);
-  });
+      await expect(page.getByRole("heading", { level: 1, name: "Página no encontrada" })).toBeVisible();
+      expect(api.professionalApiPathnames()).toEqual([]);
+    });
+  }
 });

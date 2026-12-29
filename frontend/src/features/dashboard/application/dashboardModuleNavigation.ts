@@ -30,7 +30,8 @@
  * @see docs/implementation/dashboard-module-navigation-controller.md
  * @see docs/implementation/dashboard-presentation-boundaries.md
  */
-import { parseClinicModule, type ClinicModule } from "../config";
+import { DEFAULT_CLINIC_MODULE, parseClinicModule, type ClinicModule } from "../config";
+import { clinicModuleHref } from "@/lib/dashboard/navigation/clinicNavigationState";
 import { ROUTES } from "@/lib/routes";
 
 /** Query-string key that selects the active dashboard module (`?module=`). */
@@ -98,14 +99,18 @@ export function readHubRequestedFromLocation(): boolean {
 }
 
 /**
- * Build a `?module=` href for a dashboard module on a given base route. Pure and
- * route-agnostic: callers pass the base path (e.g. `ROUTES.dashboard`). Produces
- * the exact same string the clinic rail and bottom-nav built inline before.
+ * Build the href of a dashboard module on a given base route. Pure: callers pass
+ * the base path (e.g. `ROUTES.dashboard`). The clinic default module gets its
+ * canonical bare URL, so a click that lands before the navigation owner mounts
+ * commits the same URL the owner would.
  */
 export function buildDashboardModuleHref(
   basePath: string,
   moduleId: string,
 ): string {
+  if (basePath === ROUTES.dashboard) {
+    return clinicModuleHref(basePath, DEFAULT_CLINIC_MODULE, moduleId);
+  }
   return `${basePath}?${MODULE_QUERY_PARAM}=${moduleId}`;
 }
 

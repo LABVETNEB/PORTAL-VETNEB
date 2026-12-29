@@ -163,7 +163,8 @@ test("profesionales detail route renders selected professional data", () => {
   const detailSource = read(PROFESIONAL_DETAIL_CONTENT_PATH);
 
   assert.ok(pageSource.includes("ProfesionalDetailContent"));
-  assert.ok(pageSource.includes("<ProfesionalDetailContent clinicId={clinicId} />"));
+  assert.ok(pageSource.includes("initialProfessional={professional}"));
+  assert.ok(pageSource.includes("headers: pickClientIpHeaders(await headers())"));
   assert.ok(pageSource.includes("/profesionales/${encodeURIComponent(clinicId)}"));
   assert.ok(detailSource.includes("parsePublicProfessionalClinicId(clinicId)"));
   assert.ok(detailSource.includes("getPublicProfessional(parsedClinicId"));

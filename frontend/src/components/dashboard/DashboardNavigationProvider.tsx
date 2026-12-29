@@ -7,6 +7,8 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -286,6 +288,15 @@ function createStoreSlot(surface: NavigationSurface): StoreSlot {
 
 const StoreSlotContext = createContext<StoreSlot | null>(null);
 
+/**
+ * Counts the changes of the display. Nobody reads it: its change is what makes
+ * React hydrate the boundaries below that are still server HTML. A store
+ * update does not reach them, and React leaves them for idle time, which never
+ * comes while a navigation is pending: a click during the restore moved the
+ * band and left the previous module on stage until the payload answered.
+ */
+const DisplayChangesContext = createContext(0);
+
 type NavigationSource = {
   readonly surface: NavigationSurface;
   readonly store: NavigationCoordinator;
@@ -345,7 +356,7 @@ function subscribeTraversals(store: NavigationCoordinator, surface: NavigationSu
 }
 
 /** Renders nothing: it is the store's lifecycle and its URL commits. */
-function NavigationOwner() {
+function NavigationOwner({ onDisplayChange }: { onDisplayChange: () => void }) {
   const source = useNavigationSource();
   const store = source?.store ?? null;
   const surface = source?.surface ?? null;
@@ -358,10 +369,21 @@ function NavigationOwner() {
   // The saved search of what the stage shows (the URL of this render already
   // delivered, §11.3): the bar reads it to restore a search on reload and on
   // Back / Forward. Published after the commit; `null` once the owner leaves.
-  const displayedSearch =
+  const display =
     source === null || snapshot === null
       ? null
-      : searchOfLocation(previewDisplay(MACHINE, source.surface.config, snapshot, source.location));
+      : previewDisplay(MACHINE, source.surface.config, snapshot, source.location);
+  const displayedSearch = display === null ? null : searchOfLocation(display);
+
+  // Only a change: announcing the first display would make React discard the
+  // server HTML of the boundaries it has not revealed yet.
+  const displayKey = display === null ? null : JSON.stringify(display);
+  const announced = useRef(displayKey);
+  useLayoutEffect(() => {
+    if (announced.current === displayKey) return;
+    announced.current = displayKey;
+    onDisplayChange();
+  }, [displayKey, onDisplayChange]);
 
   useEffect(() => {
     publishDisplayedSearch(displayedSearch);
@@ -444,6 +466,7 @@ export function DashboardNavigationProvider({ children }: { children: ReactNode 
   const [held, setHeld] = useState<StoreSlot | null>(() => (surface === null ? null : createStoreSlot(surface)));
   const slot = surface === null ? null : held?.surface === surface ? held : createStoreSlot(surface);
   if (slot !== held) setHeld(slot);
+  const [displayChanges, countDisplayChange] = useReducer((count: number) => count + 1, 0);
 
   // D-10: a superseded payload's failure must not reload over the latest selection.
   useEffect(() => installSupersededFlightGuard(window), []);
@@ -454,10 +477,10 @@ export function DashboardNavigationProvider({ children }: { children: ReactNode 
         // The owner reads the search params; the boundary is where the build's
         // prerender attempt of a route bails out. It has nothing to show.
         <Suspense fallback={null}>
-          <NavigationOwner />
+          <NavigationOwner onDisplayChange={countDisplayChange} />
         </Suspense>
       )}
-      {children}
+      <DisplayChangesContext.Provider value={displayChanges}>{children}</DisplayChangesContext.Provider>
     </StoreSlotContext.Provider>
   );
 }

@@ -42,7 +42,7 @@ test("login content keeps standalone login shell and form landmarks", () => {
   assert.ok(source.includes('"use client";'));
   assert.ok(source.includes('import { PublicRouteControl } from "@/components/public/PublicRouteControl";'));
   assertLoginUnifiedRateLimitImport(source);
-  assert.ok(source.includes('import { ROUTES } from "@/lib/routes";'));
+  assert.ok(source.includes('import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";'));
   assert.ok(source.includes("min-h-screen public-page-canvas flex items-center justify-center p-4"));
   assert.equal(source.includes("bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800"), false);
   assert.ok(source.includes("PORTAL VETNEB"));
@@ -90,7 +90,7 @@ test("login content exposes public navigation affordances without direct fetch",
   assert.equal(source.includes('data-auth-particular-access-link="true"'), false);
   assert.ok(source.includes('aria-label="PORTAL VETNEB — Inicio"'));
   assert.ok(source.includes("¿Su clínica no tiene acceso?"));
-  assert.ok(source.includes("href={ROUTES.contacto}"));
+  assert.ok(source.includes("href={ACCESS_REQUEST_HREF}"));
   assert.ok(source.includes("Solicite acceso"));
   assert.ok(source.includes("← Volver al sitio público"));
   assert.equal(source.includes("router.push(ROUTES.particulares);"), false);

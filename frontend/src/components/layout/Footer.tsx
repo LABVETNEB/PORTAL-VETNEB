@@ -6,7 +6,7 @@ import {
   PublicExternalControl,
   PublicRouteControl,
 } from "@/components/public/PublicRouteControl";
-import { ROUTES } from "@/lib/routes";
+import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";
 
 const faqItems = [
   {
@@ -46,12 +46,13 @@ const footerLinks = [
   { label: "Clínicas", href: ROUTES.clinicas },
   { label: "Particulares", href: ROUTES.particulares },
   { label: "Contacto", href: ROUTES.contacto },
+  { label: "Precios", href: ROUTES.precios },
 ];
 
 const accessLinks = [
   { label: "Iniciar sesión", href: ROUTES.login },
   { label: "Acceso particulares", href: ROUTES.particulares },
-  { label: "Solicitar acceso", href: ROUTES.contacto },
+  { label: "Solicitar acceso", href: ACCESS_REQUEST_HREF },
 ];
 
 const mapsLocationUrl =

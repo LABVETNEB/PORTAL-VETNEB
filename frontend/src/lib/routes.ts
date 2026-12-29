@@ -24,6 +24,9 @@ export const ROUTES = {
   dashboardAdmin: "/dashboard/admin",
 } as const;
 
+/** "Solicitar acceso" lands on the form, not on the top of Contacto. */
+export const ACCESS_REQUEST_HREF = `${ROUTES.contacto}#contact-form`;
+
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
 
 // Rutas públicas (no requieren autenticación)
