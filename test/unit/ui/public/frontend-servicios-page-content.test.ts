@@ -166,7 +166,9 @@ test("servicios page consolidates repeated bands into composed sections", () => 
 test("servicios page keeps service link destinations and semantics", () => {
   const source = read(SERVICIOS_PAGE_PATH);
 
-  assert.ok(source.includes('href: "/laboratorio-patologico-veterinario"'));
+  for (const anchor of ["tinciones-especiales", "diagnostico-integral"]) {
+    assert.ok(source.includes(`href: "/laboratorio-patologico-veterinario#${anchor}"`));
+  }
   assert.ok(source.includes('href: "/histopatologia-veterinaria"'));
   assert.ok(source.includes('href: "/citologia-veterinaria"'));
   assert.ok(source.includes('href: "/informes-veterinarios"'));

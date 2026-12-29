@@ -179,7 +179,7 @@ test.describe("clinicas product landing (PR-20)", () => {
       });
       await expect(cta).toBeVisible();
       await cta.click();
-      await expect(page).toHaveURL("/contacto");
+      await expect(page).toHaveURL("/contacto#contact-form");
     });
   });
 

@@ -115,7 +115,8 @@ const EXPECTED_LAYER_COUNTS = new Map<E2eLayer, number>([
   // +1: GLOBAL-SEARCH-2 fulfills GET /api/search and /api/admin/search with a
   // spec-local model of the GLOBAL-SEARCH-1 contract (client component).
   // +1: SEC-13 second factor and account disable UI (admin/users/admin-mfa-account-lifecycle.spec.ts).
-  ["mocked", 53],
+  // -1: the public professional detail reads its profile on the server.
+  ["mocked", 52],
   // -1: E2E-GLOBAL-10 removed the assertion-free evidence generator (R-16);
   // +1 fixture / -1 mocked: §23 remediation moved dashboard keyboard a11y
   // off browser response stubs and onto the shared populated fixture.
@@ -141,7 +142,9 @@ const EXPECTED_LAYER_COUNTS = new Map<E2eLayer, number>([
   // +1: DRV V1 fidelity probe reads the populated admin and clinic fixture sessions.
   // +2: both DRV V7 specs read the populated admin and clinic fixture sessions.
   // +2: DRV V8 container-columns contract and column probe run on the populated fixture.
-  ["fixture", 83],
+  // +1 fixture / -1 mocked: the public professional detail moved off its browser
+  // stub and onto the shared fixture, because the page reads it on the server.
+  ["fixture", 84],
 ]);
 const EXPECTED_CURRENT_COUNTS = new Map([
   // +3: E2E-GLOBAL-03 simulated auth boundary specs, promoted straight to

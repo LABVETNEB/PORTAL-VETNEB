@@ -45,14 +45,14 @@ const services = [
   {
     title: "Tinciones Especiales",
     image: "inicio-tinciones-especiales" as const,
-    href: "/laboratorio-patologico-veterinario",
+    href: "/laboratorio-patologico-veterinario#tinciones-especiales",
     description:
       "Estudios aplicados con tinciones especiales para ampliar hallazgos histológicos y reforzar diagnósticos diferenciales.",
   },
   {
     title: "Diagnóstico Integral",
     image: "inicio-diagnostico-integral" as const,
-    href: "/laboratorio-patologico-veterinario",
+    href: "/laboratorio-patologico-veterinario#diagnostico-integral",
     description:
       "Integración de datos clínicos con evaluación histológica y citológica para orientar decisiones diagnósticas y terapéuticas.",
   },

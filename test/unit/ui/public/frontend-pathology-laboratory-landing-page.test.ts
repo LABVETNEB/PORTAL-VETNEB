@@ -76,7 +76,13 @@ test("veterinary pathology laboratory landing page is included in sitemap", () =
 test("services page links to veterinary pathology laboratory landing page", () => {
   const source = read(SERVICES_PAGE_PATH);
 
-  assert.ok(source.includes('href: "/laboratorio-patologico-veterinario"'));
+  const landing = read(PATHOLOGY_LAB_PAGE_PATH);
+
+  // Each study card needs its own destination, and that destination must exist.
+  for (const anchor of ["tinciones-especiales", "diagnostico-integral"]) {
+    assert.ok(source.includes(`href: "/laboratorio-patologico-veterinario#${anchor}"`));
+    assert.ok(landing.includes(`id: "${anchor}"`));
+  }
   assert.ok(source.includes("Ver laboratorio patológico veterinario"));
 });
 

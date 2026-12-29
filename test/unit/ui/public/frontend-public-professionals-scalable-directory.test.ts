@@ -167,6 +167,10 @@ test("public professionals detail identity stays isolated for similar clinics", 
   assert.equal(buildProfessionalDetailHref(clinicB.clinicId), "/profesionales/702");
   assert.equal(parsePublicProfessionalClinicId("701"), 701);
   assert.equal(parsePublicProfessionalClinicId("702"), 702);
+  assert.equal(parsePublicProfessionalClinicId("2147483647"), 2147483647);
+  for (const value of ["2147483648", "0", "-1", "1.5", "no-valido", "0123", "0x7b", "1e2", "+5", " 5", "5.0", ""]) {
+    assert.equal(parsePublicProfessionalClinicId(value), null, value);
+  }
   assert.equal(getPublicProfessionalLocation(clinicA), "Rosario, Argentina");
   assert.equal(isVerifiedPublicProfessional(clinicA), true);
   assert.ok(summarizePublicProfessional(clinicA)?.includes("Rosario A"));

@@ -164,7 +164,7 @@ test("professionals structured data avoids unverifiable result entities", () => 
   assert.equal(combined.includes("priceRange"), false);
 });
 
-test("professionals structured data stays page-level while detail route is client resolved", () => {
+test("professionals structured data stays page-level while the detail route emits none", () => {
   const seoSource = read(SEO_PATH);
   const profesionalesSource = read(PROFESIONALES_PATH);
   const profileRouteSource = read(PROFESIONALES_DYNAMIC_PROFILE_PATH);

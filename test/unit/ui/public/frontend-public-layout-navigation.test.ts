@@ -30,7 +30,7 @@ test("navbar uses centralized public routes for primary navigation", () => {
 
   assert.equal(source.includes('"use client";'), false);
   assert.ok(source.includes('import { PublicRouteControl } from "@/components/public/PublicRouteControl";'));
-  assert.ok(source.includes('import { ROUTES } from "@/lib/routes";'));
+  assert.ok(source.includes('import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";'));
   assert.ok(source.includes('const mobileNavLinks = [{ label: "Inicio", href: ROUTES.home }, ...navLinks];'));
   assert.ok(source.includes('{ label: "Servicios", href: ROUTES.servicios }'));
   assert.ok(source.includes('{ label: "Profesionales", href: ROUTES.profesionales }'));
@@ -113,7 +113,11 @@ test("navbar exposes home login and access CTAs with VETNEB brand", () => {
   assert.equal(source.includes("Portal VETNEB"), false);
   assert.ok(source.includes("href={ROUTES.login}"));
   assert.ok(source.includes("Iniciar sesión"));
-  assert.ok(source.includes("href={ROUTES.contacto}"));
+  assert.equal(source.includes("href={ROUTES.contacto}"), false);
+  assert.deepEqual(source.match(/href=\{ACCESS_REQUEST_HREF\}/g), [
+    "href={ACCESS_REQUEST_HREF}",
+    "href={ACCESS_REQUEST_HREF}",
+  ]);
   assert.ok(source.includes("Solicitar acceso"));
 });
 
@@ -122,13 +126,14 @@ test("footer uses centralized public routes and contentinfo landmark", () => {
 
   assert.equal(source.includes('"use client";'), false);
   assert.ok(source.includes("PublicRouteControl"));
-  assert.ok(source.includes('import { ROUTES } from "@/lib/routes";'));
+  assert.ok(source.includes('import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";'));
   assert.ok(source.includes('role="contentinfo"'));
   assert.ok(source.includes('const footerLinks = ['));
   assert.ok(source.includes('{ label: "Servicios", href: ROUTES.servicios }'));
   assert.ok(source.includes('{ label: "Profesionales", href: ROUTES.profesionales }'));
   assert.ok(source.includes('{ label: "Clínicas", href: ROUTES.clinicas }'));
   assert.ok(source.includes('{ label: "Contacto", href: ROUTES.contacto }'));
+  assert.ok(source.includes('{ label: "Precios", href: ROUTES.precios }'));
   assert.ok(source.includes("footerLinks.map((link) =>"));
 });
 
@@ -137,7 +142,7 @@ test("footer exposes access links and legal copy without redundant brand block",
 
   assert.ok(source.includes('{ label: "Iniciar sesión", href: ROUTES.login }'));
   assert.ok(source.includes('{ label: "Acceso particulares", href: ROUTES.particulares }'));
-  assert.ok(source.includes('{ label: "Solicitar acceso", href: ROUTES.contacto }'));
+  assert.ok(source.includes('{ label: "Solicitar acceso", href: ACCESS_REQUEST_HREF }'));
   assert.ok(source.includes("Todos los derechos reservados"));
   assert.equal(source.includes("Laboratorio veterinario digital — Argentina"), false);
   assert.equal(source.includes("Laboratorio veterinario digital. Informes, estudios y gestión"), false);
