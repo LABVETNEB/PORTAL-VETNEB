@@ -55,6 +55,7 @@ function setupTempRepository(): { root: string; baseSha: string } {
   runGit(root, ["init"]);
   runGit(root, ["config", "user.email", "qga@example.com"]);
   runGit(root, ["config", "user.name", "QGA Test"]);
+  runGit(root, ["config", "commit.gpgsign", "false"]);
   runGit(root, ["checkout", "-b", "main"]);
   runGit(root, ["add", "."]);
   runGit(root, ["commit", "-m", "base"]);
