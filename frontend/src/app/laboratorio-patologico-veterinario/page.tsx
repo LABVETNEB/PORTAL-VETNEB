@@ -27,6 +27,22 @@ const diagnosticAreas = [
   "Integración de antecedentes clínicos con lectura microscópica",
 ];
 
+/** Each study card on Inicio and Servicios lands on its own block. */
+const labStudies = [
+  {
+    id: "tinciones-especiales",
+    title: "Tinciones especiales",
+    description:
+      "Aplicación de tinciones especiales para ampliar hallazgos histológicos y reforzar diagnósticos diferenciales.",
+  },
+  {
+    id: "diagnostico-integral",
+    title: "Diagnóstico integral",
+    description:
+      "Integración de datos clínicos con evaluación histológica y citológica para orientar decisiones diagnósticas y terapéuticas.",
+  },
+];
+
 const processSteps = [
   {
     title: "Recepción orientada al caso",
@@ -134,6 +150,19 @@ export default function LaboratorioPatologicoVeterinarioPage() {
                 </li>
               ))}
             </ul>
+          </PublicScrollReveal>
+        </section>
+
+        <section className="public-section public-section-mint">
+          <PublicScrollReveal variant="cards" staggerChildren>
+            <div className="public-uses public-lab-studies">
+              {labStudies.map((study) => (
+                <article key={study.id} id={study.id} data-scroll-reveal-item>
+                  <h2 className="public-subtitle">{study.title}</h2>
+                  <p className="public-lead">{study.description}</p>
+                </article>
+              ))}
+            </div>
           </PublicScrollReveal>
         </section>
 

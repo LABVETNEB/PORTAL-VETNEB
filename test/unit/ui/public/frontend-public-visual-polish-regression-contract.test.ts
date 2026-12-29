@@ -146,6 +146,7 @@ test("TEST-GLOBAL-08 G06-P16 kills M-P04 when a later prop spread clears aria-cu
         react: { useCallback: (callback: unknown) => callback, useEffect: () => undefined },
         "next/navigation": { usePathname: () => "/profesionales", useRouter: () => ({}) },
         "@/components/ui/button": { Button: () => null },
+        "@/lib/public-page-sequence": { publicPagePath: (href: string) => href },
         "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
       },
       { React: { createElement: (type: unknown, props: Record<string, unknown>) => ({ type, props }) } },
@@ -173,4 +174,34 @@ test("PublicRouteControl active route logic: root exact-only, nested prefix-awar
   assert.ok(source.includes("activeClassName != null &&"));
   assert.ok(source.includes('href === "/" ? pathname === "/" :'));
   assert.ok(source.includes('pathname === href || pathname.startsWith(href + "/")'));
+});
+
+test("a public page with a hash keeps the pre-hydration fallback and every control stays a button", () => {
+  const { publicPagePath } = runModule(
+    parseTsx(read("frontend/src/lib/public-page-sequence.ts"), "public-page-sequence.ts"),
+    {},
+  );
+  const PublicRouteControl = runModule(
+    parseTsx(read(PUBLIC_ROUTE_CONTROL_PATH), PUBLIC_ROUTE_CONTROL_PATH),
+    {
+      react: { useCallback: (callback: unknown) => callback, useEffect: () => undefined },
+      "next/navigation": { usePathname: () => "/", useRouter: () => ({}) },
+      "@/components/ui/button": { Button: () => null },
+      "@/lib/public-page-sequence": { publicPagePath },
+      "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
+    },
+    { URL, React: { createElement: (type: unknown, props: Record<string, unknown>) => ({ type, props }) } },
+  ).PublicRouteControl as (props: Record<string, unknown>) => { type: unknown; props: Record<string, unknown> };
+  const fallbackHref = (href: string) => {
+    const control = PublicRouteControl({ href, children: "x", variant: "bare" });
+    assert.equal(control.type, "button", href);
+    return control.props["data-public-route-href"];
+  };
+
+  for (const href of ["/contacto", "/contacto#contact-form", "/dashboard"]) {
+    assert.equal(fallbackHref(href), href);
+  }
+  for (const href of ["#contact-form", "/dashboard/admin#usuarios", "//attacker.example", "//attacker.example/#x"]) {
+    assert.equal(fallbackHref(href), undefined, href);
+  }
 });

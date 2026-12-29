@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 const primaryDestinations = [
   "Servicios",
@@ -538,4 +538,64 @@ test("access CTA visibility follows the 1280 and 1536 breakpoints", async ({
       await expect(contact, `Contacto at ${width}px`).toBeVisible();
     }
   }
+});
+
+/** Visible is not enough: the fixed header can cover a heading in the viewport. */
+async function expectBelowHeader(page: Page, heading: Locator) {
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const [header, title] = await Promise.all([page.getByRole("banner").boundingBox(), heading.boundingBox()]);
+      return Math.round(title!.y - (header!.y + header!.height));
+    })
+    .toBeGreaterThanOrEqual(0);
+}
+
+for (const { width, height, isMenu } of [
+  { width: 1600, height: 900, isMenu: false },
+  { width: 390, height: 812, isMenu: true },
+]) {
+  test(`Solicitar acceso shows the contact form title below the header at ${width}px, also when repeated`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/servicios");
+
+    const header = page.getByRole("banner");
+    const heading = page.locator("#contact-form-heading");
+    const requestAccess = async () => {
+      if (isMenu) await header.locator("summary").first().click();
+      await header.getByRole("button", { name: "Solicitar acceso", exact: true }).click();
+    };
+
+    await requestAccess();
+    await expect(page).toHaveURL("/contacto#contact-form");
+    await expectBelowHeader(page, heading);
+
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(heading).not.toBeInViewport();
+    await requestAccess();
+    await expectBelowHeader(page, heading);
+  });
+}
+
+test("the two laboratory studies lead to their own block", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  for (const [name, anchor] of [
+    ["Tinciones Especiales", "tinciones-especiales"],
+    ["Diagnóstico Integral", "diagnostico-integral"],
+  ] as const) {
+    await page.goto("/");
+    await page.getByRole("button", { name: `Ver ${name}` }).click();
+    await expect(page).toHaveURL(`/laboratorio-patologico-veterinario#${anchor}`);
+    await expectBelowHeader(page, page.locator(`#${anchor}`).getByRole("heading"));
+  }
+});
+
+test("the footer also leads to Precios", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Navegación secundaria" })
+    .getByRole("button", { name: "Precios", exact: true })
+    .click();
+  await expect(page).toHaveURL("/precios");
 });

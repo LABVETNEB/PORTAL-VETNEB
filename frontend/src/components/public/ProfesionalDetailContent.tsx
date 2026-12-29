@@ -30,6 +30,8 @@ type DetailState =
 
 type ProfesionalDetailContentProps = {
   clinicId: string;
+  /** Profile the server already read; null when it could not. */
+  initialProfessional: PublicProfessional | null;
 };
 
 function buildWhatsAppHref(phone: string) {
@@ -38,14 +40,20 @@ function buildWhatsAppHref(phone: string) {
 
 export function ProfesionalDetailContent({
   clinicId,
+  initialProfessional,
 }: ProfesionalDetailContentProps) {
   const parsedClinicId = parsePublicProfessionalClinicId(clinicId);
-  const [state, setState] = useState<DetailState>({
-    status: "loading",
-    professional: null,
-  });
+  const [state, setState] = useState<DetailState>(
+    initialProfessional
+      ? { status: "success", professional: initialProfessional }
+      : { status: "loading", professional: null },
+  );
 
   useEffect(() => {
+    if (initialProfessional) {
+      return;
+    }
+
     if (parsedClinicId === null) {
       setState({ status: "error", professional: null });
       return;
@@ -77,7 +85,7 @@ export function ProfesionalDetailContent({
     return () => {
       isCurrent = false;
     };
-  }, [parsedClinicId]);
+  }, [initialProfessional, parsedClinicId]);
 
   const professional = state.professional;
   const location = professional

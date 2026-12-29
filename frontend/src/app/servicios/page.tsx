@@ -63,7 +63,7 @@ const serviceCategories = [
     layout: "medium" as const,
     title: "Tinciones especiales aplicadas",
     image: "servicios-tinciones" as const,
-    href: "/laboratorio-patologico-veterinario",
+    href: "/laboratorio-patologico-veterinario#tinciones-especiales",
     linkLabel: "Ver laboratorio patológico veterinario",
     description:
       "Aplicación de tinciones especiales para ampliar hallazgos histológicos y reforzar diagnósticos diferenciales.",
@@ -81,7 +81,7 @@ const serviceCategories = [
     layout: "connector" as const,
     title: "Diagnóstico integral interdisciplinario",
     image: "servicios-diagnostico-integral" as const,
-    href: "/laboratorio-patologico-veterinario",
+    href: "/laboratorio-patologico-veterinario#diagnostico-integral",
     linkLabel: "Ver laboratorio patológico veterinario",
     description:
       "Integración del análisis histológico y citológico con información clínica para construir un diagnóstico específico por paciente.",

@@ -1,13 +1,17 @@
 import { readSourceFile } from "../helpers/tracked-source-files.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
+import Fastify from "fastify";
 
 import {
   applyClientIpHeaders,
   buildEdgeList,
   buildSignedClientIpHeaders,
+  pickClientIpHeaders,
   resolveClientIpFromForwardedFor,
 } from "../../frontend/src/lib/security/client-ip-signing.ts";
+import { createMemoryRateLimitStore } from "../../server/lib/rate-limit-store.ts";
+import { registerSignedClientIp } from "../../server/lib/signed-forwarded-ip-hook.ts";
 import { verifySignedClientIp } from "../../server/lib/signed-client-ip.ts";
 
 // Valores sintéticos. EDGE es un rango de prueba, no un rango real de proveedor.
@@ -193,4 +197,62 @@ test("el límite de cuerpo del proxy cubre el máximo de subida del backend (sin
   const uploadDefault = readSourceFile("server/lib/env.ts").match(/maxUploadFileSizeMb: rawEnv\.MAX_UPLOAD_FILE_SIZE_MB \?\? (\d+)/);
   assert.ok(uploadDefault);
   assert.ok(Number(match[1]) > Number(uploadDefault[1]), "debe superar el máximo de subida por defecto");
+});
+
+test("el perfil público leído por el servidor consume el cupo de cada visitante, no uno compartido", async () => {
+  process.env.NODE_ENV ??= "development";
+  process.env.SUPABASE_URL ??= "https://example.supabase.co";
+  process.env.SUPABASE_ANON_KEY ??= "test-anon-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
+  process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
+  process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
+  const { publicProfessionalsNativeRoutes } = await import(
+    "../../server/routes/public-professionals.fastify.ts"
+  );
+  const app = Fastify();
+  registerSignedClientIp(app, { secret: SECRET, now: () => NOW });
+  await app.register(publicProfessionalsNativeRoutes, {
+    prefix: "/api/public/professionals",
+    getPublicProfessionalByClinicId: async () => null,
+    searchPublicProfessionals: async () => ({ rows: [], total: 0, limit: 20, offset: 0 }),
+    createSignedStorageUrl: async () => null,
+    detailRateLimitMaxAttempts: 2,
+    detailRateLimitStore: createMemoryRateLimitStore(),
+  });
+  const path = "/api/public/professionals/999999";
+  // Lo que hace el recorrido real: el proxy firma el documento y la página reenvía esa firma.
+  const documentHeaders = (signed: ReturnType<typeof buildSignedClientIpHeaders>) =>
+    pickClientIpHeaders(applyClientIpHeaders(new Headers({ "x-vetneb-client-ip": FORGED, cookie: "a=b" }), signed));
+  const read = async (client?: string) => {
+    const signed = client
+      ? buildSignedClientIpHeaders({
+          secret: SECRET,
+          edgeCidrs: EDGE,
+          forwardedFor: `${client}, ${EDGE_HOP}, ${PRIVATE_HOP}`,
+          method: "GET",
+          path,
+          nowSeconds: NOW,
+        })
+      : null;
+    return (await app.inject({ method: "GET", url: path, headers: Object.fromEntries(documentHeaders(signed)) })).statusCode;
+  };
+
+  try {
+    assert.deepEqual([await read(CLIENT_1), await read(CLIENT_1), await read(CLIENT_1)], [404, 404, 429]);
+    assert.equal(await read(CLIENT_2), 404);
+    // Sin firma todos comparten la IP del servidor del frontend.
+    assert.deepEqual([await read(), await read(), await read()], [404, 404, 429]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("el proxy firma la lectura del perfil con la ruta que pide getPublicProfessional", () => {
+  const proxy = readSourceFile("frontend/src/proxy.ts");
+  const api = readSourceFile("frontend/src/lib/api.ts");
+  const path = "`/api/public/professionals/${clinicId}`";
+
+  assert.ok(proxy.includes(`signClientIpFor(request, "GET", ${path})`));
+  assert.ok(api.includes(path));
+  assert.ok(proxy.includes("applyClientIpHeaders(request.headers, signPublicProfileRead(request))"));
 });

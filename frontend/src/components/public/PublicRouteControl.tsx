@@ -10,6 +10,7 @@ import type {
 import { useCallback, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { publicPagePath } from "@/lib/public-page-sequence";
 import { cn } from "@/lib/utils";
 
 export type PublicRouteControlVariant =
@@ -42,8 +43,8 @@ const styledClasses: Record<
     "w-full border border-white/60 bg-white/10 px-7 font-semibold text-vetneb-navy shadow-sm hover:bg-white/16 hover:text-vetneb-navy active:text-vetneb-navy focus-visible:text-vetneb-navy sm:w-auto",
 };
 
-// Every same-origin, non-hash destination is eligible for the pre-hydration
-// fallback in theme-init.js, dashboard included. This used to exclude
+// Every same-origin destination without a hash, and every public page with one
+// ("/contacto#contact-form"), is eligible for the pre-hydration fallback in theme-init.js, dashboard included. This used to exclude
 // `/dashboard` categorically, which left every dashboard nav control visible
 // and clickable before React attaches its handler, with no way to recover
 // that click. Eligibility alone does not navigate anything: theme-init.js
@@ -74,7 +75,9 @@ function isSameOriginRelativeHref(href: string): boolean {
 }
 
 function isPreHydrationFallbackEligible(href: string): boolean {
-  return !href.includes("#") && isSameOriginRelativeHref(href);
+  if (href.includes("#") && publicPagePath(href) === null) return false;
+
+  return isSameOriginRelativeHref(href);
 }
 
 export function PublicRouteControl({
@@ -134,6 +137,11 @@ export function PublicRouteControl({
     if (typeof window !== "undefined" && href.includes("#")) {
       const target = new URL(href, window.location.origin);
       if (target.pathname === window.location.pathname) {
+        // Assigning the current hash again does nothing, so scroll by hand.
+        if (window.location.hash === target.hash) {
+          document.getElementById(target.hash.slice(1))?.scrollIntoView();
+          return;
+        }
         window.location.hash = target.hash;
         return;
       }

@@ -39,24 +39,40 @@ const ADMIN_DASHBOARD_PATH_PREFIX = "/dashboard/admin";
 const API_PATH_PREFIX = "/api/";
 const DASHBOARD_PATH_PREFIX = "/dashboard";
 const CSP_HEADER = "Content-Security-Policy";
+const PUBLIC_PROFILE_PATH = /^\/profesionales\/([1-9]\d*)$/;
+
+function signClientIpFor(request: NextRequest, method: string, path: string) {
+  return buildSignedClientIpHeaders({
+    secret: process.env.CLIENT_IP_SIGNING_SECRET,
+    edgeCidrs: process.env.CLIENT_IP_EDGE_CIDRS,
+    forwardedFor: request.headers.get("x-forwarded-for"),
+    method,
+    path,
+    nowSeconds: Math.floor(Date.now() / 1000),
+  });
+}
 
 // SEC-10: en /api/* el proxy NO decide acceso. Sólo elimina cualquier identidad
 // de cliente enviada por el navegador y, si la cadena de reenvío valida, firma la
 // IP para el backend. Sin secreto o sin estructura válida no firma y el backend
 // conserva su propia resolución.
 function forwardApiRequestWithSignedClientIp(request: NextRequest) {
-  const signed = buildSignedClientIpHeaders({
-    secret: process.env.CLIENT_IP_SIGNING_SECRET,
-    edgeCidrs: process.env.CLIENT_IP_EDGE_CIDRS,
-    forwardedFor: request.headers.get("x-forwarded-for"),
-    method: request.method,
-    path: request.nextUrl.pathname,
-    nowSeconds: Math.floor(Date.now() / 1000),
-  });
+  const signed = signClientIpFor(request, request.method, request.nextUrl.pathname);
 
   return NextResponse.next({
     request: { headers: applyClientIpHeaders(request.headers, signed) },
   });
+}
+
+// The public profile page reads its profile on the server. That read is signed here,
+// for its exact method and path, so it counts against the visitor's own quota and not
+// against one shared by everybody. Any other document only loses forged values.
+function signPublicProfileRead(request: NextRequest) {
+  const clinicId = PUBLIC_PROFILE_PATH.exec(request.nextUrl.pathname)?.[1];
+
+  return clinicId
+    ? signClientIpFor(request, "GET", `/api/public/professionals/${clinicId}`)
+    : null;
 }
 
 // Next reads the nonce from the request header and stamps its own scripts; the
@@ -69,7 +85,7 @@ function forwardDocumentWithNonce(request: NextRequest) {
     reportTo: buildCspReportingEndpointConfig(process.env.NEXT_PUBLIC_SITE_URL)
       ?.reportToGroup,
   });
-  const headers = new Headers(request.headers);
+  const headers = applyClientIpHeaders(request.headers, signPublicProfileRead(request));
   headers.set(CSP_HEADER, policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set(CSP_HEADER, policy);
