@@ -9,7 +9,7 @@ import type {
 } from "react";
 import { useCallback, useEffect } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { publicPagePath } from "@/lib/public-page-sequence";
 import { cn } from "@/lib/utils";
 
@@ -43,14 +43,8 @@ const styledClasses: Record<
     "w-full border border-white/60 bg-white/10 px-7 font-semibold text-vetneb-navy shadow-sm hover:bg-white/16 hover:text-vetneb-navy active:text-vetneb-navy focus-visible:text-vetneb-navy sm:w-auto",
 };
 
-const bareClasses =
-  "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2";
-
-const textLinkClasses =
-  "inline-flex items-center gap-2 text-sm font-semibold text-vetneb-navy underline-offset-4 transition hover:text-vetneb-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2";
-
-// Every same-origin, non-hash destination is eligible for the pre-hydration
-// fallback in theme-init.js, dashboard included. This used to exclude
+// Every same-origin destination without a hash, and every public page with one
+// ("/contacto#contact-form"), is eligible for the pre-hydration fallback in theme-init.js, dashboard included. This used to exclude
 // `/dashboard` categorically, which left every dashboard nav control visible
 // and clickable before React attaches its handler, with no way to recover
 // that click. Eligibility alone does not navigate anything: theme-init.js
@@ -81,32 +75,9 @@ function isSameOriginRelativeHref(href: string): boolean {
 }
 
 function isPreHydrationFallbackEligible(href: string): boolean {
-  return !href.includes("#") && isSameOriginRelativeHref(href);
-}
+  if (href.includes("#") && publicPagePath(href) === null) return false;
 
-/**
- * Public destinations are real links, so they open in a new tab, can be copied
- * and can be followed by crawlers. Dashboard controls stay buttons, also when
- * they lead to a public page: "Cerrar sesión" points at /login, and opening it
- * in a new tab would leave the session alive.
- */
-function isPublicLink(href: string, pathname: string): boolean {
-  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return false;
-  if (href.startsWith("#")) return href.length > 1;
-  if (!isSameOriginRelativeHref(href)) return false;
-
-  return publicPagePath(href) !== null || href.split(/[?#]/)[0] === "/login";
-}
-
-/** A click the browser must handle itself: new tab, new window or download. */
-function isModifiedClick(event: MouseEvent<HTMLElement>): boolean {
-  return (
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  );
+  return isSameOriginRelativeHref(href);
 }
 
 export function PublicRouteControl({
@@ -137,7 +108,7 @@ export function PublicRouteControl({
   // sibling. SSR never renders this attribute; it only ever appears from the
   // client, which is what theme-init.js relies on to tell a live control
   // apart from one it still owns.
-  const markControlHydrated = useCallback((node: HTMLElement | null) => {
+  const markControlHydrated = useCallback((node: HTMLButtonElement | null) => {
     if (node) {
       node.setAttribute("data-public-route-control-hydrated", "true");
     }
@@ -187,21 +158,11 @@ export function PublicRouteControl({
     router.prefetch(href);
   };
 
-  const asLink = !disabled && isPublicLink(href, pathname);
-
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
 
     if (event.defaultPrevented || disabled) {
       return;
-    }
-
-    if (asLink) {
-      if (isModifiedClick(event)) {
-        return;
-      }
-      // Stay on the client-side router instead of loading the document.
-      event.preventDefault();
     }
 
     navigate();
@@ -227,46 +188,6 @@ export function PublicRouteControl({
     prefetchRoute();
   };
 
-  if (asLink) {
-    const linkClassName =
-      variant === "bare"
-        ? cn(bareClasses, className, isRouteActive && activeClassName)
-        : variant === "textLink"
-          ? cn(textLinkClasses, className)
-          : cn(
-              buttonVariants({
-                variant: variant === "primaryDark" ? "default" : "outline",
-                size: "lg",
-              }),
-              styledClasses[variant],
-              className,
-            );
-
-    // The callers' handlers are typed for a button; the events are the same.
-    const linkProps = {
-      ...props,
-      onClick: handleClick,
-      onMouseEnter: handleMouseEnter,
-      onFocus: handleFocus,
-    } as unknown as ComponentPropsWithoutRef<"a">;
-
-    return (
-      <a
-        href={href}
-        ref={markControlHydrated}
-        aria-current={isRouteActive ? "page" : undefined}
-        data-public-link=""
-        data-public-route-href={href.startsWith("#") ? undefined : href}
-        {...publicRouteFallbackProps}
-        {...linkProps}
-        className={linkClassName}
-      >
-        {variant === "textLink" ? <span>{children}</span> : children}
-        {icon}
-      </a>
-    );
-  }
-
   if (variant === "textLink") {
     return (
       <button
@@ -278,7 +199,7 @@ export function PublicRouteControl({
         onFocus={handleFocus}
         {...publicRouteFallbackProps}
         className={cn(
-          textLinkClasses,
+          "inline-flex items-center gap-2 text-sm font-semibold text-vetneb-navy underline-offset-4 transition hover:text-vetneb-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2",
           className,
         )}
         {...props}
@@ -300,7 +221,11 @@ export function PublicRouteControl({
         onFocus={handleFocus}
         aria-current={isRouteActive ? "page" : undefined}
         {...publicRouteFallbackProps}
-        className={cn(bareClasses, className, isRouteActive && activeClassName)}
+        className={cn(
+          "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/85 focus-visible:ring-offset-2",
+          className,
+          isRouteActive && activeClassName,
+        )}
         {...props}
       >
         {children}

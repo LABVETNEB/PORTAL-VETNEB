@@ -60,8 +60,11 @@ export function isVerifiedPublicProfessional(
   return typeof professional.profileQualityScore === "number";
 }
 
+/** Largest id the `integer` column can hold; a longer one cannot exist. */
+const MAX_CLINIC_ID = 2_147_483_647;
+
 export function parsePublicProfessionalClinicId(value: string) {
   const parsed = Number(value);
 
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= MAX_CLINIC_ID ? parsed : null;
 }

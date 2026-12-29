@@ -114,7 +114,10 @@ test("navbar exposes home login and access CTAs with VETNEB brand", () => {
   assert.ok(source.includes("href={ROUTES.login}"));
   assert.ok(source.includes("Iniciar sesión"));
   assert.equal(source.includes("href={ROUTES.contacto}"), false);
-  assert.equal((source.match(/href=\{ACCESS_REQUEST_HREF\}/g) ?? []).length, 2);
+  assert.deepEqual(source.match(/href=\{ACCESS_REQUEST_HREF\}/g), [
+    "href={ACCESS_REQUEST_HREF}",
+    "href={ACCESS_REQUEST_HREF}",
+  ]);
   assert.ok(source.includes("Solicitar acceso"));
 });
 

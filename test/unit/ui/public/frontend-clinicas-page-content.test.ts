@@ -27,6 +27,7 @@ test("clinicas page exposes hero content and primary CTAs", () => {
   assert.ok(source.includes("Acceder al portal"));
   assert.ok(source.includes("href={ROUTES.contacto}"));
   assert.match(source, /href=\{ACCESS_REQUEST_HREF\}[^<]*>\s*Solicitar acceso/);
+  assert.match(source, /href=\{ACCESS_REQUEST_HREF\}[^<]*>\s*Consultar alta de clínica/);
   assert.ok(source.includes("Solicitar acceso"));
 });
 

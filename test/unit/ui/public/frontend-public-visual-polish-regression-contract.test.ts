@@ -145,7 +145,7 @@ test("TEST-GLOBAL-08 G06-P16 kills M-P04 when a later prop spread clears aria-cu
       {
         react: { useCallback: (callback: unknown) => callback, useEffect: () => undefined },
         "next/navigation": { usePathname: () => "/profesionales", useRouter: () => ({}) },
-        "@/components/ui/button": { Button: () => null, buttonVariants: () => "" },
+        "@/components/ui/button": { Button: () => null },
         "@/lib/public-page-sequence": { publicPagePath: (href: string) => href },
         "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
       },
@@ -160,7 +160,7 @@ test("TEST-GLOBAL-08 G06-P16 kills M-P04 when a later prop spread clears aria-cu
   };
 
   assert.equal(ariaCurrent(source), "page");
-  const mutant = source.replaceAll(
+  const mutant = source.replace(
     'aria-current={isRouteActive ? "page" : undefined}',
     'aria-current={isRouteActive ? "page" : undefined} {...{ "aria-current": undefined }}',
   );
@@ -176,65 +176,32 @@ test("PublicRouteControl active route logic: root exact-only, nested prefix-awar
   assert.ok(source.includes('pathname === href || pathname.startsWith(href + "/")'));
 });
 
-test("public destinations render links the browser can open elsewhere; dashboard ones stay buttons", () => {
+test("a public page with a hash keeps the pre-hydration fallback and every control stays a button", () => {
   const { publicPagePath } = runModule(
     parseTsx(read("frontend/src/lib/public-page-sequence.ts"), "public-page-sequence.ts"),
     {},
   );
-  const pushed: string[] = [];
-  let pathname = "/";
   const PublicRouteControl = runModule(
     parseTsx(read(PUBLIC_ROUTE_CONTROL_PATH), PUBLIC_ROUTE_CONTROL_PATH),
     {
       react: { useCallback: (callback: unknown) => callback, useEffect: () => undefined },
-      "next/navigation": {
-        usePathname: () => pathname,
-        useRouter: () => ({ push: (href: string) => pushed.push(href) }),
-      },
-      "@/components/ui/button": { Button: () => null, buttonVariants: () => "" },
+      "next/navigation": { usePathname: () => "/", useRouter: () => ({}) },
+      "@/components/ui/button": { Button: () => null },
       "@/lib/public-page-sequence": { publicPagePath },
       "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
     },
     { URL, React: { createElement: (type: unknown, props: Record<string, unknown>) => ({ type, props }) } },
-  ).PublicRouteControl as (props: Record<string, unknown>) => {
-    type: unknown;
-    props: Record<string, unknown> & { onClick: (event: Record<string, unknown>) => void };
-  };
-  const render = (href: string, extra = {}) =>
-    PublicRouteControl({ href, children: "x", variant: "bare", ...extra });
-
-  for (const href of ["/servicios", "/login", "/contacto#contact-form", "#contact-form"]) {
-    assert.equal(render(href).type, "a", href);
-    assert.equal(render(href).props.href, href);
-  }
-  for (const href of ["/dashboard", "/dashboard/informes?reportId=1", "//attacker.example", "#"]) {
-    assert.equal(render(href).type, "button", href);
-  }
-  assert.equal(render("/servicios", { disabled: true }).type, "button");
-
-  const click = (modifiers: Record<string, unknown>) => {
-    const event = {
-      button: 0,
-      defaultPrevented: false,
-      preventDefault() {
-        this.defaultPrevented = true;
-      },
-      ...modifiers,
-    };
-    render("/servicios").props.onClick(event);
-    return event.defaultPrevented;
+  ).PublicRouteControl as (props: Record<string, unknown>) => { type: unknown; props: Record<string, unknown> };
+  const fallbackHref = (href: string) => {
+    const control = PublicRouteControl({ href, children: "x", variant: "bare" });
+    assert.equal(control.type, "button", href);
+    return control.props["data-public-route-href"];
   };
 
-  for (const modifier of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) {
-    assert.equal(click({ [modifier]: true }), false, modifier);
+  for (const href of ["/contacto", "/contacto#contact-form", "/dashboard"]) {
+    assert.equal(fallbackHref(href), href);
   }
-  assert.deepEqual(pushed, []);
-  assert.equal(click({}), true);
-  assert.deepEqual(pushed, ["/servicios"]);
-
-  // Logout points at /login: as a link, a middle click would skip the logout.
-  for (pathname of ["/dashboard", "/dashboard/admin"]) {
-    assert.equal(render("/login").type, "button", pathname);
-    assert.equal(render("/").type, "button", pathname);
+  for (const href of ["#contact-form", "/dashboard/admin#usuarios", "//attacker.example", "//attacker.example/#x"]) {
+    assert.equal(fallbackHref(href), undefined, href);
   }
 });

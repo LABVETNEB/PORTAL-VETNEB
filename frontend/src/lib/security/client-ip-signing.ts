@@ -148,6 +148,17 @@ export function buildSignedClientIpHeaders(
   });
 }
 
+// La identidad ya firmada por el proxy, para que una página la reenvíe en su propia
+// lectura del backend. Sin firma no hay nada que reenviar.
+export function pickClientIpHeaders(source: Pick<Headers, "get">): Headers {
+  const picked = new Headers();
+  for (const name of SIGNED_CLIENT_IP_HEADERS) {
+    const value = source.get(name);
+    if (value !== null) picked.set(name, value);
+  }
+  return picked;
+}
+
 // Copia los encabezados de la request eliminando SIEMPRE cualquier valor de
 // identidad enviado por el cliente y añadiendo la firma propia si procede.
 export function applyClientIpHeaders(

@@ -42,7 +42,7 @@ test.describe("precios — actionable pricing conversion layer (PR-11)", () => {
     await page.goto("/precios");
 
     await expect(page.locator("h1#pricing-page-title")).toBeVisible();
-    const heroCta = page.getByRole("link", { name: /consultar por un estudio/i });
+    const heroCta = page.getByRole("button", { name: /consultar por un estudio/i });
     await expect(heroCta).toBeVisible();
     await expect(heroCta).toBeEnabled();
   });
@@ -66,7 +66,7 @@ test.describe("precios — actionable pricing conversion layer (PR-11)", () => {
     await expect(page.getByText("Consultar").first()).toBeVisible();
 
     // Consultar band CTA present
-    const coordinarCta = page.getByRole("link", { name: /coordinar por contacto/i });
+    const coordinarCta = page.getByRole("button", { name: /coordinar por contacto/i });
     await expect(coordinarCta).toBeVisible();
     await expect(coordinarCta).toBeEnabled();
   });
@@ -76,7 +76,7 @@ test.describe("precios — actionable pricing conversion layer (PR-11)", () => {
     await page.goto("/precios");
     await waitForPricingLoaded(page);
 
-    const categoryCtaButtons = page.getByRole("link", { name: /consultar este estudio/i });
+    const categoryCtaButtons = page.getByRole("button", { name: /consultar este estudio/i });
     const count = await categoryCtaButtons.count();
     // one per category rendered
     expect(count).toBeGreaterThanOrEqual(1);
@@ -133,7 +133,7 @@ test.describe("precios — actionable pricing conversion layer (PR-11)", () => {
     await page.goto("/precios");
     await waitForPricingLoaded(page);
 
-    const allCtaButtons = page.getByRole("link", { name: /consultar|coordinar/i });
+    const allCtaButtons = page.getByRole("button", { name: /consultar|coordinar/i });
     const count = await allCtaButtons.count();
     expect(count).toBeGreaterThan(0);
 

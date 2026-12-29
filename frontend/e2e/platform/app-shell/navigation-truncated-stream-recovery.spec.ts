@@ -45,7 +45,7 @@ const SURFACES: readonly Surface[] = [
     navigate: (page) =>
       page
         .getByRole("navigation", { name: "Navegación principal" })
-        .getByRole("link", { name: "Servicios", exact: true })
+        .getByRole("button", { name: "Servicios", exact: true })
         .click(),
     expectDestination: (page) => expect(page.locator("h1").first()).toBeVisible(),
   },

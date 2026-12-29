@@ -354,9 +354,6 @@ export function startPublicContinuity({ band, navigate, prefetch }: ContinuityOp
       return;
     }
 
-    // A modified click opens another tab: leave it to the browser.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
     const control = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-public-route-href]") : null;
     const target = control?.dataset.publicRouteHref;
     const page = target ? publicPagePath(target) : null;

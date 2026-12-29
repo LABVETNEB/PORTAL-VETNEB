@@ -14,7 +14,7 @@ async function clickAndExpectNavigation(
   name: string,
   expectedUrl: string,
 ): Promise<void> {
-  const control = page.getByRole("link", { name });
+  const control = page.getByRole("button", { name });
 
   await expect(control).toBeVisible();
   await expect(control).toBeEnabled();
@@ -221,13 +221,13 @@ test("unknown route renders the branded not-found page without mobile overflow",
   ).toBeVisible();
   await expect(page.locator("body")).toContainText("VETNEB");
   await expect(
-    page.getByRole("link", { name: "Volver al inicio" }),
+    page.getByRole("button", { name: "Volver al inicio" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Ver servicios" }),
+    page.getByRole("button", { name: "Ver servicios" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Contactar" }),
+    page.getByRole("button", { name: "Contactar" }),
   ).toBeVisible();
   const robotsDirectives = await page
     .locator('meta[name="robots"]')

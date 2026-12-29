@@ -13,7 +13,8 @@ const ALLOWED_API_PATHS = new Set([DETAIL_API_PATH, FAILING_DETAIL_API_PATH, APP
 const DETAIL_TITLE = "Perfil profesional veterinario | Portal VETNEB";
 const ERROR_COPY = "No se pudo cargar el perfil profesional solicitado.";
 
-// next dev runs React StrictMode, which mounts the fetch effect twice (the
+// Only a profile the server could not read is requested by the browser. next dev
+// runs React StrictMode, which mounts the fetch effect twice (the
 // first response is discarded by its isCurrent guard); the production runner
 // behind e2e:ci (next start) mounts it once.
 const isProductionRunner =
@@ -130,11 +131,11 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     ]);
     expect(new URL(page.url()).pathname).toBe(DETAIL_PATH);
 
-    const back = page.getByRole("link", { name: "Volver a la búsqueda" });
+    const back = page.getByRole("button", { name: "Volver a la búsqueda" });
     await expect(back).toBeVisible();
-    await expect(back).toHaveAttribute("href", "/profesionales");
+    await expect(back).toHaveAttribute("data-public-route-href", "/profesionales");
 
-    expectDetailFetches(api.detailRequests());
+    expect(api.detailRequests(), "the server already read this profile").toEqual([]);
     expect(api.unexpectedApiCalls()).toEqual([]);
   });
 
@@ -154,7 +155,7 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     expect(api.unexpectedApiCalls()).toEqual([]);
   });
 
-  for (const path of [INVALID_DETAIL_PATH, MISSING_DETAIL_PATH]) {
+  for (const path of [INVALID_DETAIL_PATH, MISSING_DETAIL_PATH, "/profesionales/99999999999"]) {
     test(`${path} answers 404 without a professional request from the browser`, async ({ page }) => {
       const api = trackApiRequests(page);
 

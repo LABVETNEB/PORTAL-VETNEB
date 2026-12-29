@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { ProfesionalDetailContent } from "@/components/public/ProfesionalDetailContent";
-import { getPublicProfessional } from "@/lib/api";
+import { getPublicProfessional, type PublicProfessional } from "@/lib/api";
 import { ApiResponseError } from "@/lib/api-error";
 import { parsePublicProfessionalClinicId } from "@/lib/public-professionals";
+import { pickClientIpHeaders } from "@/lib/security/client-ip-signing";
 import { createPageMetadata } from "@/lib/seo";
 
 type ProfesionalesDetailPageProps = {
@@ -15,21 +17,28 @@ type ProfesionalesDetailPageProps = {
 };
 
 /**
- * A profile that does not exist answers 404. Any other failure (API down, rate
- * limit, timeout) still renders the page, and the client reports it.
+ * Reads the profile once, on the server: one that does not exist answers 404 and
+ * any other goes to the page, so the browser does not ask again. The visitor's IP
+ * travels as the proxy signed it, so the read counts against their own
+ * quota. Any other failure returns null and the client retries.
  */
-async function assertProfessionalExists(value: string) {
+async function loadProfessional(value: string): Promise<PublicProfessional | null> {
   const clinicId = parsePublicProfessionalClinicId(value);
 
   if (clinicId === null) notFound();
 
   try {
-    await getPublicProfessional(clinicId, {
+    const { professional } = await getPublicProfessional(clinicId, {
       cache: "no-store",
+      headers: pickClientIpHeaders(await headers()),
       signal: AbortSignal.timeout(3000),
     });
+
+    return professional;
   } catch (error) {
     if (error instanceof ApiResponseError && error.status === 404) notFound();
+
+    return null;
   }
 }
 
@@ -49,11 +58,15 @@ export default async function ProfesionalesDetailPage({
   params,
 }: ProfesionalesDetailPageProps) {
   const { clinicId } = await params;
-  await assertProfessionalExists(clinicId);
+  const professional = await loadProfessional(clinicId);
 
   return (
     <Suspense fallback={null}>
-      <ProfesionalDetailContent clinicId={clinicId} />
+      <ProfesionalDetailContent
+        key={clinicId}
+        clinicId={clinicId}
+        initialProfessional={professional}
+      />
     </Suspense>
   );
 }

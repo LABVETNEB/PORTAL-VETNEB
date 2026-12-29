@@ -365,7 +365,7 @@ export default function ClinicasPage() {
                 <PublicPillArrow />
               </PublicRouteControl>
               <PublicRouteControl
-                href={ROUTES.contacto}
+                href={ACCESS_REQUEST_HREF}
                 variant="bare"
                 className="public-pill public-pill-line"
               >
