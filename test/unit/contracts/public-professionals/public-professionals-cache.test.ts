@@ -7,6 +7,13 @@ import {
   PUBLIC_PROFESSIONALS_CACHE_TTL_MS,
 } from "../../../../server/features/public-professionals/public-professionals-cache.ts";
 
+process.env.NODE_ENV ??= "development";
+process.env.SUPABASE_URL ??= "https://example.supabase.co";
+process.env.SUPABASE_ANON_KEY ??= "test-anon-key";
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
+process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
+process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
+
 const { publicProfessionalsNativeRoutes } = await import(
   "../../../../server/routes/public-professionals.fastify.ts"
 );
