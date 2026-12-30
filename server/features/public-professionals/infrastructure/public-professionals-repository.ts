@@ -19,7 +19,7 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 
 const LAST_HISTOPATHOLOGY_REPORT_DELIVERED_AT_SQL = `(
-  SELECT MAX(professional_bank_delivery_events.delivered_at)
+  SELECT professional_bank_delivery_events.delivered_at
   FROM (
     SELECT report_delivery_history.created_at AS delivered_at
     FROM report_status_history report_delivery_history
@@ -49,7 +49,13 @@ const CLINIC_NOT_DISABLED_SQL = `NOT EXISTS (
 )`;
 const CLINIC_NOT_DISABLED_DRIZZLE_SQL = sql.raw(CLINIC_NOT_DISABLED_SQL);
 
-const PROFESSIONAL_BANK_ELIGIBILITY_SQL = `${LAST_HISTOPATHOLOGY_REPORT_DELIVERED_AT_SQL} >= NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_DAYS} days'`;
+// "La última entrega cae en la ventana" equivale a "alguna entrega cae en la
+// ventana". EXISTS corta en la primera y PostgreSQL usa la fecha como filtro de
+// índice; con MAX se leía todo el historial de cada clínica.
+const PROFESSIONAL_BANK_ELIGIBILITY_SQL = `EXISTS (
+  SELECT 1 FROM ${LAST_HISTOPATHOLOGY_REPORT_DELIVERED_AT_SQL} professional_bank_deliveries
+  WHERE professional_bank_deliveries.delivered_at >= NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_DAYS} days'
+)`;
 const PROFESSIONAL_BANK_ELIGIBILITY_DRIZZLE_SQL = sql.raw(
   PROFESSIONAL_BANK_ELIGIBILITY_SQL,
 );
@@ -341,7 +347,10 @@ export async function searchPublicProfessionals(
     values.push(query);
     queryIndex = values.length;
     conditions.push(`(
-      ${buildWeightedVectorSql()} @@ websearch_to_tsquery('simple', immutable_unaccent($${queryIndex}))
+      clinic_id IN (
+        SELECT clinic_id FROM clinic_public_search
+        WHERE ${buildWeightedVectorSql()} @@ websearch_to_tsquery('simple', immutable_unaccent($${queryIndex}))
+      )
       OR immutable_unaccent(search_text) % immutable_unaccent($${queryIndex})
       OR immutable_unaccent(COALESCE(specialty_text, '')) % immutable_unaccent($${queryIndex})
       OR immutable_unaccent(COALESCE(locality, '')) % immutable_unaccent($${queryIndex})

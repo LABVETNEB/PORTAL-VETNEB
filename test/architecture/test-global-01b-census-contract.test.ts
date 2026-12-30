@@ -899,10 +899,12 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§11",
     metric: "specs con assert.rejects(",
     historical: 46,
+    baseline: 59,
     compute: () => filesMatching(corpus, specs, /assert\.rejects\(/).length,
-    resolution: "REPRODUCED",
+    resolution: "RECLASSIFIED",
     guard: BAND,
-    motive: "Volumen de prueba negativa; debe poder crecer (04 lo aumenta).",
+    motive:
+      "Volumen de prueba negativa; debe poder crecer (04 lo aumenta). Re-anclaje 46 -> 59: main@25c0b3220da895addd31e02fd79172da43a78d1c producia 58, el tope exacto de la banda 46 +- 12 (58); public-professionals-cache.test.ts suma un spec que verifica que la cache no guarda una carga fallida. Crecimiento intencional: valor medido, sin ampliar GROWTH_TOLERANCE y sin excluir specs.",
   },
   {
     row: "A0-11-MUTATION",
@@ -945,7 +947,7 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§11",
     metric: "tests nombrados con semántica fail-closed",
     historical: 130,
-    baseline: 285,
+    baseline: 358,
     compute: () =>
       classification.specs.reduce(
         (sum, spec) => sum + spec.failClosedTestNames.length,
@@ -954,7 +956,7 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     resolution: "RECLASSIFIED",
     guard: BAND,
     motive:
-      "El vocabulario versionado es explícito y bilingüe (fail-closed, mutación, nunca, rechaza, rompe, refuses, breaks) y por eso reconoce más nombres que el recuento original. El ancla histórica era 180; antes de esta PR el corpus ya había acumulado 225 nombres reconocidos. TEST-GLOBAL-08/frontend aporta exactamente +1 mediante G06-F09 (frontend-login-page.test.ts, nombre con 'never') y deja el ancla vigente en 226. Se distingue el drift pre-PR de su delta verificable, sin ampliar la tolerancia ni excluir specs. Re-anclaje 226 -> 285 (GLOBAL-SEARCH-3A): main@87c2b6cc5aee9fcbd3e36d4e6787ed54e2e219cb producia 283, el tope exacto de la banda 226 +- 57 (283); esta PR suma exactamente +2 en frontend-global-search-pager.test.ts ('nunca mas de una ventana por entidad' y 'nunca aparece dos veces', ambos verifican rechazos reales del paginador) y deja el valor medido en 285. Sin ampliar GROWTH_TOLERANCE ni excluir specs.",
+      "El vocabulario versionado es explícito y bilingüe (fail-closed, mutación, nunca, rechaza, rompe, refuses, breaks) y por eso reconoce más nombres que el recuento original. El ancla histórica era 180; antes de esta PR el corpus ya había acumulado 225 nombres reconocidos. TEST-GLOBAL-08/frontend aporta exactamente +1 mediante G06-F09 (frontend-login-page.test.ts, nombre con 'never') y deja el ancla vigente en 226. Se distingue el drift pre-PR de su delta verificable, sin ampliar la tolerancia ni excluir specs. Re-anclaje 226 -> 285 (GLOBAL-SEARCH-3A): main@87c2b6cc5aee9fcbd3e36d4e6787ed54e2e219cb producia 283, el tope exacto de la banda 226 +- 57 (283); esta PR suma exactamente +2 en frontend-global-search-pager.test.ts ('nunca mas de una ventana por entidad' y 'nunca aparece dos veces', ambos verifican rechazos reales del paginador) y deja el valor medido en 285. Sin ampliar GROWTH_TOLERANCE ni excluir specs. Re-anclaje 285 -> 358: main@25c0b3220da895addd31e02fd79172da43a78d1c producia 357 el tope de la banda vigente; public-professionals-cache.test.ts suma +1 ('sobre el techo se rechazan consultas nuevas con 429'). Valor medido, sin ampliar la tolerancia ni excluir specs.",
   },
   // ── §13 determinismo ──────────────────────────────────────────────────────
   {
@@ -1213,12 +1215,12 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§22",
     metric: "assertions de status 2xx (200 y 201)",
     historical: 312,
-    baseline: 396,
+    baseline: 498,
     compute: () => statusAssertions("200") + statusAssertions("201"),
     resolution: "RECLASSIFIED",
     guard: BAND,
     motive:
-      "La gramática versionada cuenta `status`/`statusCode` seguidos del código en la misma assertion; captura 4 casos de 200 que el censo original no recogía. El hallazgo de §22 —el error-path domina— se conserva y se verifica aparte. Re-anclaje 316 -> 396: main@528e8050e79c3a2a3ead7a4742a9b24c42b0214c producia 395, exactamente el tope de la banda 316 +- 79 (395), y SEC-09B suma una assertion de 201 en admin-reports.fastify.test.ts: un commit ambiguo que resulta haberse aplicado ahora responde 201 en lugar de un error, y el test lo fija, lo que lleva el valor a 396. Crecimiento intencional: se re-ancla el baseline al valor medido sin ampliar GROWTH_TOLERANCE y sin excluir ningun archivo del inventario.",
+      "La gramática versionada cuenta `status`/`statusCode` seguidos del código en la misma assertion; captura 4 casos de 200 que el censo original no recogía. El hallazgo de §22 —el error-path domina— se conserva y se verifica aparte. Re-anclaje 316 -> 396: main@528e8050e79c3a2a3ead7a4742a9b24c42b0214c producia 395, exactamente el tope de la banda 316 +- 79 (395), y SEC-09B suma una assertion de 201 en admin-reports.fastify.test.ts: un commit ambiguo que resulta haberse aplicado ahora responde 201 en lugar de un error, y el test lo fija, lo que lleva el valor a 396. Crecimiento intencional: se re-ancla el baseline al valor medido sin ampliar GROWTH_TOLERANCE y sin excluir ningun archivo del inventario. Re-anclaje 396 -> 498: main@25c0b3220da895addd31e02fd79172da43a78d1c producia 492, a 3 del tope de la banda 396 +- 99 (495); las pruebas de cache y techo de profesionales publicos suman 6. Mismo criterio: valor medido, sin ampliar GROWTH_TOLERANCE.",
   },
   {
     row: "A0-23-OWNERSHIP",

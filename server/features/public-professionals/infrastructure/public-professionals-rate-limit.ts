@@ -1,9 +1,13 @@
 ﻿export const PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-export const PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_MAX_ATTEMPTS = 10;
+export const PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_MAX_ATTEMPTS = 60;
+// Techo del endpoint por ventana. Cuenta sólo consultas que llegan a la base; las
+// servidas desde caché no lo consumen.
+export const PUBLIC_PROFESSIONALS_SEARCH_GLOBAL_CEILING = 9_000;
 export const PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_ERROR_MESSAGE =
   "Demasiadas consultas al directorio público. Intente más tarde.";
 
 export const PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-export const PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_MAX_ATTEMPTS = 20;
+export const PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_MAX_ATTEMPTS = 60;
+export const PUBLIC_PROFESSIONAL_DETAIL_GLOBAL_CEILING = 9_000;
 export const PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_ERROR_MESSAGE =
   "Demasiadas consultas al perfil público. Intente más tarde.";

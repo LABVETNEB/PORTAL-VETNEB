@@ -102,7 +102,7 @@ test(
         "http://localhost:3000",
       );
       assert.equal(response.headers["access-control-allow-credentials"], "true");
-      assert.equal(response.headers["ratelimit-limit"], "10");
+      assert.equal(response.headers["ratelimit-limit"], "60");
 
       assert.deepEqual(JSON.parse(response.body), {
         success: true,
