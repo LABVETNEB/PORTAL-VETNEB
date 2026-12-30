@@ -34,7 +34,7 @@ test("public professionals search requires recent histopathology activity", () =
   assertContains(source, "HISTOPATHOLOGY_REPORT_STUDY_TYPE");
   assertContains(source, "changed_by_admin_user_id IS NOT NULL");
   assertContains(source, "status_changed_at AS delivered_at");
-  assertContains(source, "PROFESSIONAL_BANK_ELIGIBILITY_MONTHS");
+  assertContains(source, "PROFESSIONAL_BANK_ELIGIBILITY_DAYS");
 });
 
 test("public professionals search keeps public profile eligibility filters", () => {

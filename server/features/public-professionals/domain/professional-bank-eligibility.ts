@@ -1,5 +1,7 @@
-export const PROFESSIONAL_BANK_ELIGIBILITY_MONTHS = 3;
+export const PROFESSIONAL_BANK_ELIGIBILITY_DAYS = 90;
 export const HISTOPATHOLOGY_REPORT_STUDY_TYPE = "histopatologia" as const;
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type ProfessionalBankReportDeliveryCandidate = {
   studyType?: string | null;
@@ -22,41 +24,19 @@ function normalizeDate(value: Date | string | number | null | undefined): Date |
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function getDaysInUtcMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-}
-
-export function addMonths(date: Date, months: number): Date {
-  const resultMonth = date.getUTCMonth() + months;
-  const resultYear = date.getUTCFullYear() + Math.floor(resultMonth / 12);
-  const normalizedMonth = ((resultMonth % 12) + 12) % 12;
-  const day = Math.min(
-    date.getUTCDate(),
-    getDaysInUtcMonth(resultYear, normalizedMonth),
-  );
-
-  return new Date(
-    Date.UTC(
-      resultYear,
-      normalizedMonth,
-      day,
-      date.getUTCHours(),
-      date.getUTCMinutes(),
-      date.getUTCSeconds(),
-      date.getUTCMilliseconds(),
-    ),
-  );
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getTime() + days * MILLISECONDS_PER_DAY);
 }
 
 export function getProfessionalBankEligibilityWindow(now: Date) {
   return {
     now,
-    deliveredFrom: addMonths(now, -PROFESSIONAL_BANK_ELIGIBILITY_MONTHS),
+    deliveredFrom: addDays(now, -PROFESSIONAL_BANK_ELIGIBILITY_DAYS),
   };
 }
 
 export function getEligibleUntil(lastDeliveredAt: Date): Date {
-  return addMonths(lastDeliveredAt, PROFESSIONAL_BANK_ELIGIBILITY_MONTHS);
+  return addDays(lastDeliveredAt, PROFESSIONAL_BANK_ELIGIBILITY_DAYS);
 }
 
 export function isProfessionalBankEligible(

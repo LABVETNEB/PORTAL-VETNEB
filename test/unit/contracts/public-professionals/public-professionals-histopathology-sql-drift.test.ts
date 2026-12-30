@@ -176,9 +176,9 @@ test("histopathology eligibility gate uses only admin delivery timestamps", () =
 
   assert.ok(
     normalizeSql(eligibilityGate).includes(
-      "NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_MONTHS} months'",
+      "NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_DAYS} days'",
     ),
-    "la ventana debe derivarse del contrato de 3 meses",
+    "la ventana debe derivarse del contrato de 90 días",
   );
 
   for (const forbiddenDateColumn of [

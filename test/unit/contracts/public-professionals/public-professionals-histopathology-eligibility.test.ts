@@ -77,7 +77,7 @@ test("histopathology public-search gate is based on admin report delivery", () =
   );
 });
 
-test("histopathology public-search gate uses the required 3 month delivery window", () => {
+test("histopathology public-search gate uses the required 90 day delivery window", () => {
   const source = readSource();
   const eligibilitySql = extractTemplateConstant(
     source,
@@ -90,13 +90,13 @@ test("histopathology public-search gate uses the required 3 month delivery windo
   );
   assertContains(
     eligibilitySql,
-    "NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_MONTHS} months'",
+    "NOW() - INTERVAL '${PROFESSIONAL_BANK_ELIGIBILITY_DAYS} days'",
   );
 
   assert.equal(
     countOccurrences(source, "NOW() - INTERVAL"),
     1,
-    "search and detail gates must share the same derived 3 month expression",
+    "search and detail gates must share the same derived 90 day expression",
   );
 });
 

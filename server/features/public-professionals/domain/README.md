@@ -15,24 +15,24 @@ y testeable en aislamiento.
 
 `professional-bank-eligibility.ts` (consumido por el barrel `index.ts`):
 
-- **Constantes:** `PROFESSIONAL_BANK_ELIGIBILITY_MONTHS` (3),
+- **Constantes:** `PROFESSIONAL_BANK_ELIGIBILITY_DAYS` (90),
   `HISTOPATHOLOGY_REPORT_STUDY_TYPE` (`"histopatologia"`).
 - **Tipos:** `ProfessionalBankReportDeliveryCandidate`.
-- **Funciones:** `isHistopathologyReport`, `addMonths`,
+- **Funciones:** `isHistopathologyReport`, `addDays`,
   `getProfessionalBankEligibilityWindow`, `getEligibleUntil`,
   `isProfessionalBankEligible`, `getLastHistopathologyReportDeliveredAt`,
   `getProfessionalBankEligibility`.
 
-## Semántica preservada (sin cambios de comportamiento)
+## Semántica
 
-- **Ventana rolling UTC de tres meses.** `deliveredFrom = addMonths(now, -3)`,
-  toda la aritmética en UTC.
+- **Ventana rolling UTC de 90 días.** `deliveredFrom = addDays(now, -90)`,
+  igual que `NOW() - INTERVAL '90 days'` en el SQL del repositorio.
 - **Inclusión exacta del límite.** Elegible si `deliveredAt >= deliveredFrom`
   (el instante límite incluye; un milisegundo antes, no).
 - **Rechazo de fechas inválidas / ausentes.** `null`, `undefined` y valores no
   parseables no son elegibles.
-- **Aritmética de fin de mes estable.** Se recorta al último día del mes destino
-  (p. ej. 31-ene + 3 meses = 30-abr).
+- **Duración fija.** Son siempre 90 días corridos, sin depender del largo de cada
+  mes (p. ej. 31-ene-2026 + 90 días = 1-may-2026).
 - **Selección de la última entrega.** Sólo cuenta la histopatología entregada
   por admin (`deliveredByAdmin`), tomando la más reciente.
 - **Payload final.** `{ eligible, lastHistopathologyReportDeliveredAt, eligibleUntil }`.

@@ -174,7 +174,7 @@ test("Public Professionals domain existe, contiene el módulo canónico y el bar
   );
 
   for (const requiredExport of [
-    "PROFESSIONAL_BANK_ELIGIBILITY_MONTHS",
+    "PROFESSIONAL_BANK_ELIGIBILITY_DAYS",
     "HISTOPATHOLOGY_REPORT_STUDY_TYPE",
     "isHistopathologyReport",
     "getProfessionalBankEligibility",
