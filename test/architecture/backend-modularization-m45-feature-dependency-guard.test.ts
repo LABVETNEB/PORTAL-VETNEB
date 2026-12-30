@@ -603,7 +603,7 @@ test("M45 auto-descubre el inventario canónico de features", () => {
   // +1 (SEC-09): reports/composition/report-upload-persistence-composition.ts.
   // +1 (SEC-09): particular-access/infrastructure/particular-access-transactional-repository.ts.
   // +3 (SEC-13, PR-SEC-19i-2): account-disable/{application,infrastructure,index}.ts.
-  assert.equal(census.sourceFileCount, 169);
+  assert.equal(census.sourceFileCount, 170);
 });
 
 test("M45 resuelve todos los imports relativos de features", () => {

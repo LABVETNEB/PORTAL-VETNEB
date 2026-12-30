@@ -32,14 +32,14 @@ const { loginRateLimits } = await import("../../../drizzle/schema.ts");
 const { publicProfessionalsNativeRoutes } = await import(
   "../../../server/routes/public-professionals.fastify.ts"
 );
-const { GLOBAL_CEILING_MULTIPLIER, hashRateLimitKey } = await import(
+const { hashRateLimitKey } = await import(
   "../../../server/lib/rate-limit-store.ts"
 );
 
 const PREFIX = "/api/public/professionals";
 const WINDOW_MS = 60_000;
 const IP_MAX = 2;
-const CEILING = IP_MAX * GLOBAL_CEILING_MULTIPLIER;
+const CEILING = 40;
 const SEARCH_CEILING_KEY = "ceiling:global:public-professionals-search";
 const DETAIL_CEILING_KEY = "ceiling:global:public-professionals-detail";
 
@@ -90,8 +90,10 @@ test("SEC-10: techo global compartido y atómico entre dos instancias sobre Post
       createSignedStorageUrl: async (path: string) => `signed:${path}`,
       searchRateLimitWindowMs: WINDOW_MS,
       searchRateLimitMaxAttempts: IP_MAX,
+      searchGlobalCeiling: CEILING,
       detailRateLimitWindowMs: WINDOW_MS,
       detailRateLimitMaxAttempts: IP_MAX,
+      detailGlobalCeiling: CEILING,
       now: () => clock.now,
     });
     return app;
@@ -113,13 +115,13 @@ test("SEC-10: techo global compartido y atómico entre dos instancias sobre Post
 
   await t.test("alternar instancias con orígenes distintos agota un único presupuesto", async () => {
     for (let index = 0; index < CEILING; index += 1) {
-      const response = await hit(index % 2 === 0 ? instanceA : instanceB, "/search", index);
+      const response = await hit(index % 2 === 0 ? instanceA : instanceB, `/search?q=${index}`, index);
       assert.equal(response.statusCode, 200, `solicitud ${index + 1}`);
     }
 
     // CEILING + 1 con un origen nuevo: ambas instancias deben rechazar.
-    const overA = await hit(instanceA, "/search", CEILING);
-    const overB = await hit(instanceB, "/search", CEILING + 1);
+    const overA = await hit(instanceA, "/search?q=nueva-a", CEILING);
+    const overB = await hit(instanceB, "/search?q=nueva-b", CEILING + 1);
 
     assert.equal(overA.statusCode, 429);
     assert.equal(overB.statusCode, 429);
@@ -128,7 +130,11 @@ test("SEC-10: techo global compartido y atómico entre dos instancias sobre Post
       error: overB.json().error,
     });
     assert.equal(overA.headers["ratelimit-remaining"], "0");
-    assert.equal(calls.search, CEILING, "el handler no corre sobre el techo");
+    assert.equal(calls.search, CEILING, "la base no se consulta sobre el techo");
+
+    const cached = await hit(instanceA, "/search?q=0", CEILING + 2);
+    assert.equal(cached.statusCode, 200, "lo que ya está en caché se sigue sirviendo");
+    assert.equal(calls.search, CEILING);
   });
 
   await t.test("detalle tiene presupuesto independiente de búsqueda", async () => {

@@ -22,6 +22,9 @@ Excluido: tokens de particulares y enlaces públicos de informe (se mantienen, v
 El predicado se evalúa **al consultar**, no al sincronizar `clinic_public_search`: deshabilitar y reactivar surten efecto
 de inmediato, sin resincronizar ni dejar un snapshot desactualizado. Es un `NOT EXISTS` sobre `clinics` por clave primaria.
 
+**Actualización:** el directorio público usa una caché por proceso de 60 segundos. Una clínica deshabilitada o reactivada
+puede tardar hasta ese plazo en reflejarse en el buscador y el perfil. Ver `public-professionals-capacity.md`.
+
 ## Decisión sobre tokens (no cambia)
 
 El ADR recomienda mantener los tokens de particulares y los enlaces públicos aun con la clínica deshabilitada, y

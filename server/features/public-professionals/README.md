@@ -54,6 +54,9 @@ infrastructure/index.ts
 - **`public-professionals-query-service.ts`** — query service directo sin capa
   `application`. Resuelve dependencias, consulta búsqueda/detalle, serializa el
   payload público y firma avatares de forma opcional.
+- **`public-professionals-cache.ts`** — caché por proceso (60 s) sobre las
+  dependencias del query service; avisa a la ruta sólo cuando hay que consultar
+  la base, para cobrar el techo global.
 - **`infrastructure/`** — mapping, repository y constantes del rate limit
   público. El store genérico permanece en `server/lib/rate-limit-store.ts`.
 - **La ruta pública** conserva únicamente responsabilidades HTTP y

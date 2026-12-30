@@ -9,11 +9,14 @@ import {
   resolvePublicProfessionalsQueryDeps,
   searchPublicProfessionalsDirectory,
 } from "../features/public-professionals/public-professionals-query-service.ts";
+import { withPublicProfessionalsCache } from "../features/public-professionals/public-professionals-cache.ts";
 import { ENV } from "../lib/env.ts";
 import {
+  PUBLIC_PROFESSIONALS_SEARCH_GLOBAL_CEILING,
   PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_ERROR_MESSAGE,
   PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_MAX_ATTEMPTS,
   PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_WINDOW_MS,
+  PUBLIC_PROFESSIONAL_DETAIL_GLOBAL_CEILING,
   PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_ERROR_MESSAGE,
   PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_MAX_ATTEMPTS,
   PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_WINDOW_MS,
@@ -22,7 +25,6 @@ import {
   consumeGlobalCeiling,
   consumeRateLimitAttempt,
   createPersistentRateLimitStore,
-  GLOBAL_CEILING_MULTIPLIER,
   type RateLimitStore,
 } from "../lib/rate-limit-store.ts";
 import {
@@ -85,9 +87,11 @@ export type PublicProfessionalsNativeRoutesOptions = {
   searchRateLimitWindowMs?: number;
   searchRateLimitMaxAttempts?: number;
   searchRateLimitStore?: RateLimitStore;
+  searchGlobalCeiling?: number;
   detailRateLimitWindowMs?: number;
   detailRateLimitMaxAttempts?: number;
   detailRateLimitStore?: RateLimitStore;
+  detailGlobalCeiling?: number;
   now?: () => number;
 };
 
@@ -255,22 +259,6 @@ function createFixedWindowRateLimit(config: {
         `public-professionals:${config.scope}:ip:${request.ip || "unknown"}`,
         { windowMs: config.windowMs, now: currentTime },
       );
-
-      if (entry.count <= config.max) {
-        const globalCeilingEntry = await consumeGlobalCeiling(store, {
-          scope: config.scope,
-          windowMs: config.windowMs,
-          now: currentTime,
-          maxAttempts: config.max * GLOBAL_CEILING_MULTIPLIER,
-        });
-
-        if (globalCeilingEntry) {
-          entry = {
-            count: config.max + 1,
-            resetAt: globalCeilingEntry.resetAt,
-          };
-        }
-      }
     } catch {
       // Fail-closed: sin store no se evalúa el límite ni se sirve la request.
       return reply.code(503).send({
@@ -298,10 +286,83 @@ function createFixedWindowRateLimit(config: {
   };
 }
 
+type CeilingConfig = {
+  scope: string;
+  windowMs: number;
+  max: number;
+  ceiling: number;
+  errorMessage: string;
+  store?: RateLimitStore;
+  now?: () => number;
+};
+
+class GlobalCeilingError extends Error {
+  readonly resetAt: number | null;
+
+  constructor(resetAt: number | null) {
+    super("Public professionals global ceiling");
+    this.resetAt = resetAt;
+  }
+}
+
+function createGlobalCeiling(config: CeilingConfig) {
+  const now = config.now ?? (() => Date.now());
+
+  return {
+    async charge() {
+      let exceeded: { resetAt: number } | null;
+
+      try {
+        exceeded = await consumeGlobalCeiling(
+          config.store ?? (await loadDefaultRateLimitStore()),
+          {
+            scope: config.scope,
+            windowMs: config.windowMs,
+            now: now(),
+            maxAttempts: config.ceiling,
+          },
+        );
+      } catch {
+        // Fail-closed: sin store no se consulta la base.
+        throw new GlobalCeilingError(null);
+      }
+
+      if (exceeded) {
+        throw new GlobalCeilingError(exceeded.resetAt);
+      }
+    },
+    errorHandler(error: Error, _request: FastifyRequest, reply: FastifyReply) {
+      if (!(error instanceof GlobalCeilingError)) {
+        throw error;
+      }
+
+      if (error.resetAt === null) {
+        return reply.code(503).send({
+          success: false,
+          error: "Servicio temporalmente no disponible",
+        });
+      }
+
+      setRateLimitHeaders(reply, {
+        max: config.max,
+        windowMs: config.windowMs,
+        remaining: 0,
+        resetAt: error.resetAt,
+        now: now(),
+      });
+
+      return reply.code(429).send({
+        success: false,
+        error: config.errorMessage,
+      });
+    },
+  };
+}
+
 export const publicProfessionalsNativeRoutes: FastifyPluginAsync<
   PublicProfessionalsNativeRoutesOptions
 > = async (app, options) => {
-  const queryDeps = await resolvePublicProfessionalsQueryDeps({
+  const sourceDeps = await resolvePublicProfessionalsQueryDeps({
     searchPublicProfessionals: options.searchPublicProfessionals,
     getPublicProfessionalByClinicId:
       options.getPublicProfessionalByClinicId,
@@ -334,6 +395,40 @@ export const publicProfessionalsNativeRoutes: FastifyPluginAsync<
     errorMessage: PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_ERROR_MESSAGE,
     store: options.detailRateLimitStore,
     now: options.now,
+  });
+
+  const searchCeiling = createGlobalCeiling({
+    scope: "public-professionals-search",
+    windowMs:
+      options.searchRateLimitWindowMs ??
+      PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_WINDOW_MS,
+    max:
+      options.searchRateLimitMaxAttempts ??
+      PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_MAX_ATTEMPTS,
+    ceiling: options.searchGlobalCeiling ?? PUBLIC_PROFESSIONALS_SEARCH_GLOBAL_CEILING,
+    errorMessage: PUBLIC_PROFESSIONALS_SEARCH_RATE_LIMIT_ERROR_MESSAGE,
+    store: options.searchRateLimitStore,
+    now: options.now,
+  });
+
+  const detailCeiling = createGlobalCeiling({
+    scope: "public-professionals-detail",
+    windowMs:
+      options.detailRateLimitWindowMs ??
+      PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_WINDOW_MS,
+    max:
+      options.detailRateLimitMaxAttempts ??
+      PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_MAX_ATTEMPTS,
+    ceiling: options.detailGlobalCeiling ?? PUBLIC_PROFESSIONAL_DETAIL_GLOBAL_CEILING,
+    errorMessage: PUBLIC_PROFESSIONAL_DETAIL_RATE_LIMIT_ERROR_MESSAGE,
+    store: options.detailRateLimitStore,
+    now: options.now,
+  });
+
+  const queryDeps = withPublicProfessionalsCache(sourceDeps, {
+    now: options.now,
+    beforeSearch: searchCeiling.charge,
+    beforeDetail: detailCeiling.charge,
   });
 
   app.addHook("onRequest", async (request, reply) => {
@@ -378,6 +473,7 @@ export const publicProfessionalsNativeRoutes: FastifyPluginAsync<
     "/search",
     {
       preHandler: searchRateLimit,
+      errorHandler: searchCeiling.errorHandler,
     },
     async (request, reply) => {
       const query = normalizeText(request.query.q ?? request.query.query);
@@ -423,6 +519,7 @@ export const publicProfessionalsNativeRoutes: FastifyPluginAsync<
     "/:clinicId",
     {
       preHandler: detailRateLimit,
+      errorHandler: detailCeiling.errorHandler,
     },
     async (request, reply) => {
       const clinicId = parseClinicId(request.params.clinicId);
