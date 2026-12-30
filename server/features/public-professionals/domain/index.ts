@@ -7,7 +7,7 @@
 // archivos internos (garantizado por
 // `public-professionals-domain-boundary-guard`).
 //
-// - M21 · `professional-bank-eligibility.ts` (ventana rolling UTC de 3 meses,
+// - M21 · `professional-bank-eligibility.ts` (ventana rolling UTC de 90 días,
 //          semántica de histopatología, selección de última entrega admin;
 //          cero imports, sólo cálculo puro).
 

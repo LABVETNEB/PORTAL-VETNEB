@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   HISTOPATHOLOGY_REPORT_STUDY_TYPE,
-  addMonths,
+  PROFESSIONAL_BANK_ELIGIBILITY_DAYS,
+  addDays,
   getEligibleUntil,
   getLastHistopathologyReportDeliveredAt,
   getProfessionalBankEligibility,
@@ -15,25 +16,27 @@ import { REPORT_STUDY_TYPES } from "../../../../server/features/reports/domain/i
 
 const NOW = new Date("2026-06-03T12:00:00.000Z");
 
-test("professional bank eligibility uses a rolling 3 month UTC window", () => {
+test("professional bank eligibility uses a rolling 90 day UTC window", () => {
+  assert.equal(PROFESSIONAL_BANK_ELIGIBILITY_DAYS, 90);
+
   const window = getProfessionalBankEligibilityWindow(NOW);
 
   assert.equal(window.now.toISOString(), "2026-06-03T12:00:00.000Z");
-  assert.equal(window.deliveredFrom.toISOString(), "2026-03-03T12:00:00.000Z");
+  assert.equal(window.deliveredFrom.toISOString(), "2026-03-05T12:00:00.000Z");
   assert.equal(
     getEligibleUntil(new Date("2026-04-10T09:30:00.000Z")).toISOString(),
-    "2026-07-10T09:30:00.000Z",
+    "2026-07-09T09:30:00.000Z",
   );
 });
 
-test("professional bank eligibility includes reports delivered today and inside 3 months", () => {
+test("professional bank eligibility includes reports delivered today and inside 90 days", () => {
   assert.equal(isProfessionalBankEligible(NOW, NOW), true);
   assert.equal(
     isProfessionalBankEligible("2026-04-01T08:00:00.000Z", NOW),
     true,
   );
   assert.equal(
-    isProfessionalBankEligible("2026-03-03T12:00:00.000Z", NOW),
+    isProfessionalBankEligible("2026-03-05T12:00:00.000Z", NOW),
     true,
   );
 });
@@ -42,15 +45,15 @@ test("professional bank eligibility rejects missing, invalid, and expired delive
   assert.equal(isProfessionalBankEligible(null, NOW), false);
   assert.equal(isProfessionalBankEligible("not-a-date", NOW), false);
   assert.equal(
-    isProfessionalBankEligible("2026-03-03T11:59:59.999Z", NOW),
+    isProfessionalBankEligible("2026-03-05T11:59:59.999Z", NOW),
     false,
   );
 });
 
-test("professional bank eligibility keeps month-end arithmetic stable", () => {
+test("professional bank eligibility counts calendar days regardless of month length", () => {
   assert.equal(
-    addMonths(new Date("2026-01-31T10:00:00.000Z"), 3).toISOString(),
-    "2026-04-30T10:00:00.000Z",
+    addDays(new Date("2026-01-31T10:00:00.000Z"), 90).toISOString(),
+    "2026-05-01T10:00:00.000Z",
   );
 });
 
@@ -147,12 +150,12 @@ test("professional bank eligibility uses the latest admin histopathology deliver
   );
   assert.equal(
     refreshed.eligibleUntil?.toISOString(),
-    "2026-09-03T12:00:00.000Z",
+    "2026-09-01T12:00:00.000Z",
   );
 });
 
 test("professional bank eligibility expires automatically without manual state", () => {
-  const delivery = new Date("2026-03-03T12:00:00.000Z");
+  const delivery = new Date("2026-03-05T12:00:00.000Z");
 
   assert.equal(
     isProfessionalBankEligible(delivery, new Date("2026-06-03T12:00:00.000Z")),

@@ -92,7 +92,7 @@ const m47KeepPaths = [
 ] as const;
 
 const expectedAreaCensus = {
-  "server/features": { files: 169, loc: 21_642 },
+  "server/features": { files: 169, loc: 21_622 },
   "server/routes": { files: 40, loc: 23_669 },
   "server/lib": { files: 40, loc: 6_713 },
   "server/middlewares": { files: 3, loc: 429 },
@@ -115,7 +115,7 @@ const expectedFeatureCensus = {
   "public-professionals": {
     label: "Public Professionals",
     files: 8,
-    loc: 1_162,
+    loc: 1_142,
   },
   "report-access": { label: "Report Access", files: 12, loc: 804 },
   reports: { label: "Reports", files: 28, loc: 3_840 },
@@ -261,7 +261,7 @@ test("M48 congela el censo LOC global y de las diez features", () => {
       (total, area) => total + area.loc,
       0,
     ),
-    55_907,
+    55_887,
   );
   assert.equal(
     Object.values(actualAreaCensus).reduce(
@@ -312,7 +312,7 @@ test("M48 mantiene el censo LOC documentado igual al árbol computado", () => {
     ["server/middlewares", expectedAreaCensus["server/middlewares"]],
     ["raíz/entrypoints server/*.ts", expectedAreaCensus["server root"]],
     ["otros", expectedAreaCensus.other],
-    ["Total server", { files: 262, loc: 55_907 }],
+    ["Total server", { files: 262, loc: 55_887 }],
   ] as const) {
     assert.deepEqual(markdownTableRow(areaSection, label), expected, label);
   }

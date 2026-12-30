@@ -364,15 +364,17 @@ PR-SEC-19 D11 (aviso por email de cambios de factores MFA: `server/lib/email.ts`
 
 SEC-18 (límites de tamaño y tipos al crear el bucket en `server/lib/supabase.ts`) lleva `server/lib` de 40/6.710 a 40/6.713. Total 262/55.904 → 262/55.907.
 
+Ventana del banco de profesionales de 3 meses a 90 días (`server/features/public-professionals`) lleva `server/features` de 169/21.642 a 169/21.622 (Public Professionals 1.162 → 1.142). Total 262/55.907 → 262/55.887.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 169 | 21.642 |
+| `server/features` | 169 | 21.622 |
 | `server/routes` | 40 | 23.669 |
 | `server/lib` | 40 | 6.713 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.454 |
 | otros | 0 | 0 |
-| **Total `server`** | **262** | **55.907** |
+| **Total `server`** | **262** | **55.887** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -399,7 +401,7 @@ porque ésa es su topología proporcional documentada.
 | Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
 | Particular Access | 13 | 1.179 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
-| Public Professionals | 8 | 1.162 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
+| Public Professionals | 8 | 1.142 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
 | Report Access | 12 | 804 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
 | Reports | 28 | 3.840 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |

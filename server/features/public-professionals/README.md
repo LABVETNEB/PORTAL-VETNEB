@@ -25,7 +25,7 @@ banco de profesionales— desde `server/lib/professional-bank-eligibility.ts` a
 detrás de un barrel público, sin cambiar comportamiento observable.
 
 - **`domain/`** — reglas puras con barrel público (`index.ts`): ventana rolling
-  UTC de tres meses, semántica de histopatología, selección de la última entrega
+  UTC de 90 días, semántica de histopatología, selección de la última entrega
   admin y payload de elegibilidad. **Cero imports** (100% puro). Ver
   [`domain/README.md`](./domain/README.md).
 
