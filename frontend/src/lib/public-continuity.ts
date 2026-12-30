@@ -359,6 +359,8 @@ export function startPublicContinuity({ band, navigate, prefetch }: ContinuityOp
     const page = target ? publicPagePath(target) : null;
 
     if (!control || !target || !page || event.defaultPrevented || paused()) return;
+    // A link opened elsewhere leaves this page where it is.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (cover) return event.preventDefault();
     if (control === band) {
       event.preventDefault();

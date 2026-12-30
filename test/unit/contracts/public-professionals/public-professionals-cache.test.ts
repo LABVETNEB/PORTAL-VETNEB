@@ -223,3 +223,33 @@ test("un error de la base llega al manejador de errores de la aplicación", asyn
     await app.close();
   }
 });
+
+test("la búsqueda cercana redondea la ubicación, la separa en caché y rechaza valores inválidos", async () => {
+  const points: unknown[] = [];
+  const { app, get } = await buildApp({
+    searchPublicProfessionals: async (input) => {
+      points.push(input.near);
+      return { rows: [row(1)], total: 1, limit: input.limit, offset: input.offset };
+    },
+  });
+
+  try {
+    await get("/search?lat=-34.60372&lng=-58.38159");
+    await get("/search?lat=-34.6&lng=-58.38");
+    await get("/search?lat=-31.42&lng=-64.18");
+    await get("/search");
+    assert.deepEqual(points, [
+      { lat: -34.6, lng: -58.38 },
+      { lat: -31.42, lng: -64.18 },
+      undefined,
+    ]);
+
+    for (const query of ["lat=-34.6", "lat=x&lng=1", "lat=91&lng=0", "lat=0&lng=181", "lat=&lng="]) {
+      const response = await get(`/search?${query}`);
+      assert.equal(response.statusCode, 400, query);
+    }
+    assert.equal(points.length, 3);
+  } finally {
+    await app.close();
+  }
+});

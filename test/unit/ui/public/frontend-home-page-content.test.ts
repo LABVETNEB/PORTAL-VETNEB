@@ -69,7 +69,7 @@ test("home page exposes accessible hero and primary CTAs", () => {
 
 test("home page exposes mobile professionals block before services", () => {
   const source = read(HOME_PAGE_PATH);
-  const professionalsIndex = source.indexOf("Red de profesionales veterinarios");
+  const professionalsIndex = source.indexOf("¿Busca una veterinaria?");
   const servicesIndex = source.indexOf(
     "Servicios del laboratorio patológico veterinario",
   );
@@ -84,8 +84,8 @@ test("home page exposes mobile professionals block before services", () => {
       'className="public-section public-section-mint lg:hidden"',
     ),
   );
-  assert.ok(source.includes("Buscá profesionales vinculados a VETNEB para derivaciones,"));
-  assert.ok(source.includes("interconsultas y coordinación clínica."));
+  assert.ok(source.includes("Encuentre clínicas verificadas por ciudad, cercanía o especialidad,"));
+  assert.ok(source.includes("con horarios, guardia y contacto directo."));
   assert.ok(source.includes('className="public-pill"'));
   assert.ok(source.includes("<PublicRouteControl"));
   assert.ok(source.includes("href={ROUTES.profesionales}"));
@@ -95,7 +95,7 @@ test("home page exposes mobile professionals block before services", () => {
 test("home page exposes clinical trust institutional data before services", () => {
   const source = read(HOME_PAGE_PATH);
   const clinicalTrustIndex = source.indexOf('aria-labelledby="clinical-trust-heading"');
-  const professionalsIndex = source.indexOf("Red de profesionales veterinarios");
+  const professionalsIndex = source.indexOf("¿Busca una veterinaria?");
   const servicesIndex = source.indexOf(
     "Servicios del laboratorio patológico veterinario",
   );

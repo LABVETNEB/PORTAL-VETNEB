@@ -112,13 +112,13 @@ test("professionals public page exposes verifiable structured data", () => {
   assert.ok(seoSource.includes("const searchPageId = `${pageUrl}#search-results-page`;"));
   assert.ok(seoSource.includes("const searchActionTarget = `${pageUrl}?q={search_term_string}`;"));
   assert.ok(seoSource.includes('name: "Inicio"'));
-  assert.ok(seoSource.includes('name: "Profesionales"'));
+  assert.ok(seoSource.includes('name: "Veterinarias"'));
   assert.ok(seoSource.includes("item: SITE_URL"));
   assert.ok(seoSource.includes("item: pageUrl"));
-  assert.ok(seoSource.includes('name: "Clínicas y Profesionales Verificados VETNEB"'));
+  assert.ok(seoSource.includes('name: "Guía de Clínicas Veterinarias Verificadas"'));
   assert.ok(
     seoSource.includes(
-      '"Clínicas y profesionales verificados que trabajan con VETNEB dentro de una red vinculada al laboratorio."',
+      '"Clínicas veterinarias verificadas de Argentina, por ciudad, cercanía o especialidad."',
     ),
   );
   assert.ok(seoSource.includes('"@id": websiteId'));
@@ -148,7 +148,11 @@ test("professionals public page exposes verifiable structured data", () => {
 });
 
 test("professionals structured data avoids unverifiable result entities", () => {
-  const seoSource = read(SEO_PATH);
+  const seoSource = read(SEO_PATH).replace(
+    /export function getOrganizationJsonLd\(\)[\s\S]*?\n\}\n/,
+    "",
+  );
+  assert.ok(seoSource.includes("export function getProfessionalsPageJsonLd()"));
   const profesionalesSource = read(PROFESIONALES_PATH);
   const combined = `${seoSource}\n${profesionalesSource}`;
 
@@ -164,7 +168,7 @@ test("professionals structured data avoids unverifiable result entities", () => 
   assert.equal(combined.includes("priceRange"), false);
 });
 
-test("professionals structured data stays page-level while the detail route emits none", () => {
+test("the clinic page describes only what that clinic published", () => {
   const seoSource = read(SEO_PATH);
   const profesionalesSource = read(PROFESIONALES_PATH);
   const profileRouteSource = read(PROFESIONALES_DYNAMIC_PROFILE_PATH);
@@ -180,8 +184,13 @@ test("professionals structured data stays page-level while the detail route emit
   assert.ok(combined.includes('"@type": "SearchAction"'));
   assert.ok(profileRouteSource.includes("ProfesionalDetailContent"));
   assert.equal(profileRouteSource.includes("fetch("), false);
-  assert.equal(profileRouteSource.includes('type="application/ld+json"'), false);
-  assert.equal(profileRouteSource.includes("dangerouslySetInnerHTML"), false);
+  assert.ok(profileRouteSource.includes("__html: serializeJsonLd(getClinicJsonLd(professional, city)),"));
+
+  const clinicSeoSource = read("frontend/src/lib/clinic-seo.ts");
+  assert.ok(clinicSeoSource.includes('"@type": "VeterinaryCare"'));
+  for (const unverifiable of ["AggregateRating", '"Review"', "priceRange", "MedicalClaim", "avatarUrl"]) {
+    assert.equal(clinicSeoSource.includes(unverifiable), false, unverifiable);
+  }
 });
 
 test("professionals SEO remains static at page-level without server fetch wiring", () => {

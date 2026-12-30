@@ -108,10 +108,10 @@ test("search result query and count query share the histopathology eligibility W
     'const whereSql = `WHERE ${conditions.join(" AND ")}`;',
   );
   assertContains(source, "PROFESSIONAL_BANK_ELIGIBILITY_SQL,");
-  assertContains(source, "FROM clinic_public_search\n      ${whereSql}");
+  assertContains(source, "FROM ${sourceSql}\n      ${whereSql}");
   assertContains(
     source,
-    "SELECT count(*)::int AS total\n      FROM clinic_public_search\n      ${whereSql}",
+    "SELECT count(*)::int AS total\n      FROM ${sourceSql}\n      ${whereSql}",
   );
 });
 

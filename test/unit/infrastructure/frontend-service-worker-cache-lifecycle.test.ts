@@ -53,7 +53,7 @@ const OFFLINE_FALLBACK_PATH = "/offline-fallback.html";
 const OFFLINE_FALLBACK_SOURCE_PATH = "frontend/public/offline-fallback.html";
 const OFFLINE_FALLBACK_BYTE_BUDGET = 16 * 1024;
 // The worker version that published the current bytes of the fallback.
-const OFFLINE_FALLBACK_RELEASE = "2026-10-11-offline-fallback-v4:4d91742ad634ea44";
+const OFFLINE_FALLBACK_RELEASE = "2026-12-30-push-notifications-v5:4d91742ad634ea44";
 const HERO_PATH = "/images/hero-microscope-vetneb.webp";
 const ICON_PATH = "/icons/icon-192x192.png";
 const OPTIONAL_PRECACHE_PATHS = [

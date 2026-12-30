@@ -25,12 +25,17 @@ Metrics vocabulary:          DOCUMENTED_ONLY
 SLIs/SLOs:                   DOCUMENTED_ONLY
 Runtime collectors:          NOT_IMPLEMENTED
 Metrics endpoint/store:      NOT_IMPLEMENTED
-Alerts/paging:               NOT_IMPLEMENTED
+Alerts/paging:               PARTIAL (correo de fallas y control de disponibilidad)
 Dashboards:                  NOT_IMPLEMENTED
 Alert test evidence:         NOT_RUN
 ```
 
-No introduce código, endpoints, dependencias, integraciones externas, alertas,
+Desde 2026-12-30 el código incluye dos alertas, descritas en
+[report-seals-push-alerts.md](../implementation/report-seals-push-alerts.md): correo ante
+respuestas 5xx y páginas rotas, y consulta cada 30 minutos del sitio y de `/health`.
+No miden SLOs. Sin evidencia en producción todavía.
+
+Este documento no introduce código, endpoints, dependencias, integraciones externas, alertas,
 dashboards ni cambios de schema. Ningún objetivo puede declararse cumplido sin
 telemetría observada.
 

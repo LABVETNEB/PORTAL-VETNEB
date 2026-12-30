@@ -5,6 +5,8 @@
 
 import type { Metadata } from "next";
 
+import { LAB } from "@/lib/lab-identity";
+
 // ─── Configuración base ───────────────────────────────────────────────────────
 
 export const SITE_NAME = "Portal VETNEB";
@@ -170,12 +172,24 @@ export function getOrganizationJsonLd() {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "Organization",
+        "@type": ["Organization", "LocalBusiness"],
         "@id": organizationId,
         name: "VETNEB",
+        alternateName: LAB.name,
         description:
           "Laboratorio patológico veterinario orientado a diagnóstico integral mediante estudio anatomopatológico, citológico y tinciones especiales para clínicas y profesionales.",
         url: SITE_URL,
+        logo: `${SITE_URL}/icons/icon-512x512.png`,
+        image: SITE_OG_IMAGE_URL,
+        email: LAB.email,
+        telephone: LAB.telephone,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: LAB.streetAddress,
+          addressLocality: LAB.city,
+          addressRegion: LAB.province,
+          addressCountry: "AR",
+        },
         areaServed: {
           "@type": "Country",
           name: "Argentina",
@@ -523,7 +537,7 @@ export function getProfessionalsPageJsonLd() {
           {
             "@type": "ListItem",
             position: 2,
-            name: "Profesionales",
+            name: "Veterinarias",
             item: pageUrl,
           },
         ],
@@ -532,9 +546,9 @@ export function getProfessionalsPageJsonLd() {
         "@type": ["WebPage", "SearchResultsPage"],
         "@id": searchPageId,
         url: pageUrl,
-        name: "Clínicas y Profesionales Verificados VETNEB",
+        name: "Guía de Clínicas Veterinarias Verificadas",
         description:
-          "Clínicas y profesionales verificados que trabajan con VETNEB dentro de una red vinculada al laboratorio.",
+          "Clínicas veterinarias verificadas de Argentina, por ciudad, cercanía o especialidad.",
         inLanguage: "es-AR",
         isPartOf: {
           "@id": websiteId,
@@ -546,10 +560,10 @@ export function getProfessionalsPageJsonLd() {
           "@id": breadcrumbId,
         },
         about: [
-          "profesionales veterinarios",
           "clínicas veterinarias",
-          "laboratorio patológico veterinario",
-          "diagnóstico veterinario",
+          "guardia veterinaria",
+          "urgencias veterinarias",
+          "especialistas veterinarios",
         ],
         potentialAction: {
           "@type": "SearchAction",

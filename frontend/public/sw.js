@@ -13,7 +13,7 @@
  *   - cualquier otro     → la red, sin intervención del worker.
  */
 
-const SW_VERSION = "2026-10-11-offline-fallback-v4";
+const SW_VERSION = "2026-12-30-push-notifications-v5";
 const CACHE_PREFIX = "portal-vetneb-";
 const PRECACHE = `${CACHE_PREFIX}precache-${SW_VERSION}`;
 // Las entradas versionadas no dependen de la versión del worker: una URL con
@@ -45,6 +45,9 @@ const PUBLIC_NAVIGATION_ALLOWLIST = new Set([
   "/contacto",
   "/precios",
   "/login",
+  "/privacidad",
+  "/terminos",
+  "/verificar",
   "/offline",
 ]);
 
@@ -425,4 +428,50 @@ self.addEventListener("fetch", (event) => {
   if (precachedKey(url)) {
     event.respondWith(respondWithStableAsset(event, url));
   }
+});
+
+// El servidor sólo dice qué clase de aviso es. El texto y el destino están acá:
+// un mensaje no puede traer nombres, resultados ni enlaces.
+const PUSH_NOTICES = {
+  "report-clinic": { body: "Hay un informe nuevo para su clínica.", url: "/dashboard/informes" },
+  "report-particular": { body: "El informe de su mascota ya está disponible.", url: "/particulares" },
+};
+const PUSH_DEFAULT_NOTICE = { body: "Hay novedades en el portal.", url: "/" };
+
+function readPushNotice(event) {
+  try {
+    const { kind } = event.data.json();
+
+    return Object.hasOwn(PUSH_NOTICES, kind) ? PUSH_NOTICES[kind] : PUSH_DEFAULT_NOTICE;
+  } catch {
+    return PUSH_DEFAULT_NOTICE;
+  }
+}
+
+async function openNotice(url) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const open = windows.find((client) => new URL(client.url).pathname === url);
+
+  return open ? open.focus() : self.clients.openWindow(url);
+}
+
+self.addEventListener("push", (event) => {
+  const { body, url } = readPushNotice(event);
+
+  event.waitUntil(
+    self.registration.showNotification("Portal VETNEB", {
+      body,
+      lang: "es-AR",
+      // Varios avisos de lo mismo quedan en uno solo.
+      tag: url,
+      icon: "/icons/icon-192x192.png",
+      badge: "/icons/maskable-icon-192x192.png",
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openNotice(event.notification.data.url));
 });

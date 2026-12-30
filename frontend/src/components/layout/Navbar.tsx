@@ -8,7 +8,7 @@ import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";
 
 const navLinks = [
   { label: "Servicios", href: ROUTES.servicios },
-  { label: "Profesionales", href: ROUTES.profesionales },
+  { label: "Veterinarias", href: ROUTES.profesionales },
   { label: "Clínicas", href: ROUTES.clinicas },
   { label: "Particulares", href: ROUTES.particulares },
   { label: "Contacto", href: ROUTES.contacto },

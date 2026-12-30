@@ -1,5 +1,6 @@
 import type {
   Clinic,
+  ClinicPublicAttention,
   ClinicPublicProfile,
 } from "../../../../drizzle/schema.ts";
 
@@ -80,8 +81,9 @@ function getDisplayName(clinic: ClinicLike, profile?: ClinicPublicProfile | null
 export function evaluateClinicPublicProfilePublication(params: {
   clinic: ClinicLike;
   profile?: Partial<UpsertClinicPublicProfileInput> | ClinicPublicProfile | null;
+  attention?: ClinicPublicAttention | null;
 }) {
-  const { clinic, profile } = params;
+  const { clinic, profile, attention } = params;
 
   const displayName = getDisplayName(clinic, profile as ClinicPublicProfile | null);
   const avatarStoragePath = normalizeNullableText(profile?.avatarStoragePath ?? null);
@@ -228,6 +230,10 @@ export function evaluateClinicPublicProfilePublication(params: {
     phone,
     publicAddress,
     aboutText,
+    attention?.province,
+    attention?.isOpen24h ? "guardia 24 horas" : null,
+    attention?.isOpen24h || attention?.handlesEmergencies ? "urgencias emergencias" : null,
+    ...(attention?.staff ?? []).flatMap(({ name, specialty }) => [name, specialty]),
   ]);
 
   return {
@@ -257,9 +263,10 @@ export function evaluateClinicPublicProfilePublication(params: {
 export function buildClinicPublicProfileResponse(params: {
   clinic: ClinicLike;
   profile?: ClinicPublicProfile | null;
+  attention?: ClinicPublicAttention | null;
   avatarUrl?: string | null;
 }) {
-  const { clinic, profile, avatarUrl = null } = params;
+  const { clinic, profile, attention, avatarUrl = null } = params;
   const publication = evaluateClinicPublicProfilePublication({
     clinic,
     profile,
@@ -281,6 +288,14 @@ export function buildClinicPublicProfileResponse(params: {
     locality: publication.locality,
     country: publication.country,
     isPublic: publication.isPublic,
+    attention: {
+      province: attention?.province ?? null,
+      openingHours: attention?.openingHours ?? [],
+      handlesEmergencies: attention?.handlesEmergencies ?? false,
+      isOpen24h: attention?.isOpen24h ?? false,
+      emergencyPhone: attention?.emergencyPhone ?? null,
+      staff: attention?.staff ?? [],
+    },
     createdAt: profile?.createdAt ?? null,
     updatedAt: profile?.updatedAt ?? null,
     publication: {

@@ -32,6 +32,7 @@ const expectedFeatures = [
   "particular-access",
   "pricing",
   "public-professionals",
+  "push-notifications",
   "report-access",
   "reports",
   "study-tracking",
@@ -47,13 +48,15 @@ const expectedMatrix: Record<string, string[]> = {
   "particular-access": ["reports", "study-tracking"],
   pricing: [],
   "public-professionals": [],
+  "push-notifications": [],
   "report-access": ["reports"],
-  reports: ["particular-access", "study-tracking"],
+  reports: ["particular-access", "push-notifications", "study-tracking"],
   "study-tracking": [],
   "users-roles": ["clinics"],
 };
 
 const expectedCrossFeatureReferenceKeys = [
+  "clinics->public-professionals|dynamic|runtime|server/features/clinics/admin-clinics-query-service.ts|server/features/public-professionals/index.ts",
   "clinics->public-professionals|dynamic|runtime|server/features/clinics/clinic-public-profile-command-service.ts|server/features/public-professionals/index.ts",
   "clinics->public-professionals|dynamic|runtime|server/features/clinics/clinic-public-profile-query-service.ts|server/features/public-professionals/index.ts",
   "clinics->public-professionals|static|type|server/features/clinics/clinic-public-profile-command-service.ts|server/features/public-professionals/index.ts",
@@ -67,6 +70,7 @@ const expectedCrossFeatureReferenceKeys = [
   "report-access->reports|static|runtime|server/features/report-access/report-access-token.ts|server/features/reports/index.ts",
   "reports->particular-access|dynamic|runtime|server/features/reports/composition/report-route-composition.ts|server/features/particular-access/index.ts",
   "reports->particular-access|dynamic|runtime|server/features/reports/composition/report-upload-persistence-composition.ts|server/features/particular-access/index.ts",
+  "reports->push-notifications|dynamic|runtime|server/features/reports/composition/report-route-composition.ts|server/features/push-notifications/index.ts",
   "reports->study-tracking|dynamic|runtime|server/features/reports/composition/report-route-composition.ts|server/features/study-tracking/index.ts",
   "reports->study-tracking|dynamic|runtime|server/features/reports/composition/report-upload-persistence-composition.ts|server/features/study-tracking/index.ts",
   "reports->study-tracking|static|runtime|server/features/reports/composition/report-upload-persistence-composition.ts|server/features/study-tracking/index.ts",
@@ -603,14 +607,16 @@ test("M45 auto-descubre el inventario canónico de features", () => {
   // +1 (SEC-09): reports/composition/report-upload-persistence-composition.ts.
   // +1 (SEC-09): particular-access/infrastructure/particular-access-transactional-repository.ts.
   // +3 (SEC-13, PR-SEC-19i-2): account-disable/{application,infrastructure,index}.ts.
-  assert.equal(census.sourceFileCount, 170);
+  // +4 (guía pública de clínicas): clinics/domain/clinic-attention-validation.ts y
+  // public-professionals/{domain/guide-metrics,infrastructure/public-guide-metrics-repository,public-guide-service}.ts.
+  assert.equal(census.sourceFileCount, 185);
 });
 
 test("M45 resuelve todos los imports relativos de features", () => {
   assert.deepEqual(census.unresolvedRelativeImports, []);
 });
 
-test("M45 congela las 18 referencias cross-feature exactas", () => {
+test("M45 congela las 20 referencias cross-feature exactas", () => {
   assert.deepEqual(
     census.crossFeatureReferences
       .map(referenceKey)
@@ -627,7 +633,7 @@ test("M45 exige barrels públicos para toda referencia cross-feature", () => {
   assert.deepEqual(census.crossFeatureInternalImports, []);
 });
 
-test("M45 congela la matriz de siete aristas dirigidas", () => {
+test("M45 congela la matriz de ocho aristas dirigidas", () => {
   assert.deepEqual(
     matrixFromAdjacency(
       census.features,

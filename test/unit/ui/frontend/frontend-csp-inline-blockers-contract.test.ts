@@ -246,7 +246,7 @@ test("serializeJsonLd has a single definition in lib/json-ld.ts and every consum
   }
   assert.deepEqual(definitions, ["frontend/src/lib/json-ld.ts"]);
   assert.deepEqual(badImports, []);
-  assert.equal(consumers, 10);
+  assert.equal(consumers, 12);
 });
 
 test("the JSON-LD sink guard rejects raw JSON.stringify and other synthetic unsafe sinks", () => {
@@ -310,7 +310,7 @@ test("every JSON-LD sink file serializes with serializeJsonLd and never with raw
     .map((file) => relative(process.cwd(), file).replaceAll("\\", "/"))
     .filter((path) => readSourceFile(path).includes("dangerouslySetInnerHTML"));
 
-  assert.equal(sinkFiles.length, 10);
+  assert.equal(sinkFiles.length, 12);
   for (const path of sinkFiles) {
     const source = readSourceFile(path);
     assert.match(source, /__html:\s*serializeJsonLd\(/, `${path} must serialize JSON-LD with serializeJsonLd`);

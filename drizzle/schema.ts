@@ -3,11 +3,13 @@ import {
   type AnyPgColumn,
   boolean,
   check,
+  date,
   index,
   uniqueIndex,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   serial,
   text,
@@ -860,6 +862,73 @@ export const clinicPublicSearch = pgTable(
   }),
 );
 
+export type ClinicOpeningSlot = { day: number; open: string; close: string };
+export type ClinicStaffMember = { name: string; specialty: string };
+
+export const clinicPublicAttention = pgTable("clinic_public_attention", {
+  clinicId: integer("clinic_id")
+    .primaryKey()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  province: varchar("province", { length: 60 }),
+  openingHours: jsonb("opening_hours").$type<ClinicOpeningSlot[]>().default([]).notNull(),
+  handlesEmergencies: boolean("handles_emergencies").default(false).notNull(),
+  isOpen24h: boolean("is_open_24h").default(false).notNull(),
+  emergencyPhone: varchar("emergency_phone", { length: 50 }),
+  staff: jsonb("staff").$type<ClinicStaffMember[]>().default([]).notNull(),
+});
+
+export const publicGuideDailyMetrics = pgTable(
+  "public_guide_daily_metrics",
+  {
+    day: date("day").notNull(),
+    event: varchar("event", { length: 24 }).notNull(),
+    subject: varchar("subject", { length: 160 }).default("").notNull(),
+    count: integer("count").default(0).notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({
+      name: "public_guide_daily_metrics_pk",
+      columns: [table.day, table.event, table.subject],
+    }),
+  }),
+);
+
+export const reportSeals = pgTable("report_seals", {
+  reportId: integer("report_id")
+    .primaryKey()
+    .references(() => reports.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  sha256: varchar("sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
+});
+
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    endpoint: varchar("endpoint", { length: 1000 }).notNull().unique(),
+    p256dh: varchar("p256dh", { length: 120 }).notNull(),
+    auth: varchar("auth", { length: 40 }).notNull(),
+    clinicUserId: integer("clinic_user_id").references(() => clinicUsers.id, {
+      onDelete: "cascade",
+    }),
+    particularTokenId: integer("particular_token_id").references(() => particularTokens.id, {
+      onDelete: "cascade",
+    }),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    singleOwner: check(
+      "push_subscriptions_single_owner_chk",
+      sql`num_nonnulls(${table.clinicUserId}, ${table.particularTokenId}) = 1`,
+    ),
+    clinicUserIdIdx: index("push_subscriptions_clinic_user_id_idx").on(table.clinicUserId),
+    particularTokenIdIdx: index("push_subscriptions_particular_token_id_idx").on(
+      table.particularTokenId,
+    ),
+  }),
+);
+
 export const studyTrackingCases = pgTable(
   "study_tracking_cases",
   {
@@ -1374,6 +1443,9 @@ export type NewClinicPublicProfile = InferInsertModel<typeof clinicPublicProfile
 
 export type ClinicPublicSearch = InferSelectModel<typeof clinicPublicSearch>;
 export type NewClinicPublicSearch = InferInsertModel<typeof clinicPublicSearch>;
+
+export type ClinicPublicAttention = InferSelectModel<typeof clinicPublicAttention>;
+export type NewClinicPublicAttention = InferInsertModel<typeof clinicPublicAttention>;
 
 export type StudyTrackingCase = InferSelectModel<typeof studyTrackingCases>;
 export type NewStudyTrackingCase = InferInsertModel<typeof studyTrackingCases>;

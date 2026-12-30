@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { ArrowDown, ArrowUp, ArrowUpDown, Eye, EyeOff, Loader2, Pencil, Plus, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminGuideMetricsDialog } from "@/components/dashboard/AdminGuideMetricsDialog";
 import { ModuleDialog } from "@/components/dashboard/ModuleDialog";
 import {
   Card,
@@ -559,20 +560,25 @@ export function AdminClinicsManagementCard() {
             {isPending ? "Actualizando..." : "Actualizar"}
           </Button>
         </div>
-        <div className="relative max-w-xs shrink-0 md:hidden" role="search" aria-label="Buscar clínicas">
-          <Search
-            className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            data-dashboard-filter-field="true"
-            className="h-8 pl-8 text-sm"
-            placeholder="Buscar clínica..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            disabled={isBusy}
-            aria-label="Buscar clínicas"
-          />
+        {/* Not with the actions above: "Actualizando..." would wrap that row and
+            the shorter list would go back to its first page. */}
+        <div className="flex items-center gap-2 md:hidden">
+          <div className="relative min-w-0 max-w-xs flex-1" role="search" aria-label="Buscar clínicas">
+            <Search
+              className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              data-dashboard-filter-field="true"
+              className="h-8 pl-8 text-sm"
+              placeholder="Buscar clínica..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              disabled={isBusy}
+              aria-label="Buscar clínicas"
+            />
+          </div>
+          <AdminGuideMetricsDialog />
         </div>
       </CardHeader>
 
@@ -748,6 +754,7 @@ export function AdminClinicsManagementCard() {
             {isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
             {isPending ? "Actualizando..." : "Actualizar"}
           </Button>
+          <AdminGuideMetricsDialog />
           <CollectionViewToggle label="clínicas" view={collectionView.preferred} onViewChange={collectionView.setView} />
         </div>
 

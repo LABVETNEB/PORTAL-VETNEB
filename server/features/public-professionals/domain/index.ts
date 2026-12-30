@@ -10,5 +10,8 @@
 // - M21 · `professional-bank-eligibility.ts` (ventana rolling UTC de 90 días,
 //          semántica de histopatología, selección de última entrega admin;
 //          cero imports, sólo cálculo puro).
+// - Guía pública · `guide-metrics.ts` (qué eventos anónimos se cuentan y con qué
+//          asunto; cero imports).
 
 export * from "./professional-bank-eligibility.ts";
+export * from "./guide-metrics.ts";

@@ -149,7 +149,7 @@ const CONTAINER_ANCHORS: ReadonlyArray<{
   },
   {
     path: ADMIN_CLINICS_TSX,
-    anchor: 'className="relative max-w-xs shrink-0 md:hidden"',
+    anchor: 'className="relative min-w-0 max-w-xs flex-1"',
     role: "DIRECT",
     why: "S4 mobile search wrapper (already transparent pre-B05; header-hosted below md since pre-C05)",
   },
@@ -647,7 +647,7 @@ const BUG03_SEARCH_SURFACES = [
   ["S2 Tokens admin", "frontend/src/app/dashboard/admin/AdminParticularTokensCard.tsx", "FilterBar", undefined],
   ["S2 Tokens admin mobile", "frontend/src/app/dashboard/admin/AdminParticularTokensCard.tsx", "form", "flex w-full min-w-0 items-center gap-1 md:hidden"],
   ["S3 Informes admin", "frontend/src/app/dashboard/admin/AdminReportsCard.tsx", "FilterBar", undefined],
-  ["S4 Clínicas admin mobile", ADMIN_CLINICS_TSX, "div", "relative max-w-xs shrink-0 md:hidden"],
+  ["S4 Clínicas admin mobile", ADMIN_CLINICS_TSX, "div", "relative min-w-0 max-w-xs flex-1"],
   ["S4 Clínicas admin desktop", ADMIN_CLINICS_TSX, "div", "relative min-w-0 max-w-md flex-1"],
   ["S5 Usuarios y roles desktop", ADMIN_USERS_ROLES_TSX, "div", "flex min-h-12 shrink-0 items-end gap-2 border-b"],
   ["S5 Usuarios y roles mobile", ADMIN_USERS_ROLES_TSX, "div", "shrink-0 border-b border-vetneb-line/70 px-2 py-1"],

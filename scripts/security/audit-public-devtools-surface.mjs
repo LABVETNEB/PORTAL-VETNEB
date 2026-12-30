@@ -20,6 +20,7 @@ const ROOT = process.cwd();
 const JSON_OUTPUT = process.argv.includes("--json");
 
 const FOOTER_PATH = "frontend/src/components/layout/Footer.tsx";
+const ROUTE_CONTROL_PATH = "frontend/src/components/public/PublicRouteControl.tsx";
 const KNOWN_SERVER_ONLY_FRONTEND_FILES = new Set(["frontend/src/middleware.ts", "frontend/src/proxy.ts"]);
 
 const SURFACE_TARGETS = [
@@ -458,7 +459,7 @@ function auditNavigationContract() {
     if (LINK_TAG_REGEX.test(content)) {
       linkTags.push(file);
     }
-    if (ANCHOR_TAG_REGEX.test(content)) {
+    if (file !== ROUTE_CONTROL_PATH && ANCHOR_TAG_REGEX.test(content)) {
       anchors.push(file);
     }
     if (IFRAME_TAG_REGEX.test(content)) {
@@ -488,7 +489,7 @@ function auditNavigationContract() {
     addFinding({
       rule: "anchor-tag-contract",
       file: "frontend/src",
-      message: `ANCHOR_HITS must stay 0. Found in: ${anchors.join(", ")}`,
+      message: `<a> belongs to ${ROUTE_CONTROL_PATH} only. Found in: ${anchors.join(", ")}`,
       publicExposure: true,
     });
   }

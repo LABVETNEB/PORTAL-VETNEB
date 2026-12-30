@@ -1,7 +1,8 @@
-const FRONTEND_URL = (process.env.PROD_FRONTEND_URL ?? "https://vetneb.com.ar").replace(/\/+$/, "");
+const FRONTEND_URL = (process.env.PROD_FRONTEND_URL ?? "https://www.vetneb.com.ar").replace(/\/+$/, "");
 const API_URL = (process.env.PROD_API_URL ?? "https://api.vetneb.com.ar").replace(/\/+$/, "");
 
-const TIMEOUT_MS = 15_000;
+// El frontend se duerme en el plan gratuito de Render y tarda en despertar.
+const TIMEOUT_MS = 90_000;
 
 function fail(message, error) {
   console.error("SMOKE PROD PUBLIC FALLO");
@@ -91,6 +92,31 @@ async function run() {
       .join(" ")}`
   );
   console.log("OK /favicon.ico");
+
+  for (const path of ["/profesionales", "/verificar", "/privacidad", "/terminos"]) {
+    const page = await fetchWithTimeout(`${FRONTEND_URL}${path}`);
+    assert(page.ok, `${path} HTTP ${page.status}`);
+    console.log(`OK ${path}`);
+  }
+
+  // Migración 0035: la guía lee las tablas nuevas.
+  const guideRes = await fetchWithTimeout(`${API_URL}/api/public/guide/directory`);
+  const guideJson = await readJson(guideRes);
+  assert(guideRes.ok && Array.isArray(guideJson.clinics), `GUÍA HTTP ${guideRes.status}`);
+  assert(
+    guideJson.clinics.every(({ clinicId }) => sitemapText.includes(`/profesionales/${clinicId}<`)),
+    "SITEMAP sin todas las fichas publicadas",
+  );
+  console.log(`OK guía (${guideJson.clinics.length} clínicas)`);
+
+  // Migración 0036: un código que no existe se busca en la tabla y no se encuentra.
+  const sealRes = await fetchWithTimeout(`${API_URL}/api/public/report-seals/${"0".repeat(20)}`);
+  const sealJson = await readJson(sealRes);
+  assert(
+    sealRes.status === 404 && sealJson?.error === "Código no encontrado",
+    `VERIFICACIÓN DE INFORMES HTTP ${sealRes.status}`,
+  );
+  console.log("OK verificación de informes");
 
   console.log("");
   console.log("SMOKE PROD PUBLIC COMPLETO OK");

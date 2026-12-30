@@ -28,6 +28,7 @@ export type ReportUploadScopeParts = {
   createOrEditReport: (
     input: Parameters<UploadScope["createOrEditReport"]>[0],
   ) => Promise<Report>;
+  registerReportSeal: UploadScope["registerReportSeal"];
   updateParticularTokenReport: UploadScope["updateParticularTokenReport"];
   getParticularStudyTrackingCase: UploadScope["getParticularStudyTrackingCase"];
   getStudyTrackingCaseByReportId: UploadScope["getStudyTrackingCaseByReportId"];
@@ -85,6 +86,7 @@ export function buildReportUploadScope(
   return {
     lockParticularToken: parts.lockParticularToken,
     createOrEditReport: parts.createOrEditReport,
+    registerReportSeal: parts.registerReportSeal,
     updateParticularTokenReport: parts.updateParticularTokenReport,
     getParticularStudyTrackingCase: parts.getParticularStudyTrackingCase,
     getStudyTrackingCaseByReportId: parts.getStudyTrackingCaseByReportId,
@@ -195,6 +197,8 @@ export async function loadReportUploadTransactionalParts() {
             operationTimestamp,
           );
         },
+        registerReportSeal: (reportId, seal) =>
+          reportInfrastructure.insertReportSealWithinTransaction(tx, reportId, seal),
         updateParticularTokenReport: tokens.updateParticularTokenReport,
         getParticularStudyTrackingCase: tracking.getParticularStudyTrackingCase,
         getStudyTrackingCaseByReportId: tracking.getStudyTrackingCaseByReportId,

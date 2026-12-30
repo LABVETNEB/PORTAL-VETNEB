@@ -247,12 +247,13 @@ test("el perfil público leído por el servidor consume el cupo de cada visitant
   }
 });
 
-test("el proxy firma la lectura del perfil con la ruta que pide getPublicProfessional", () => {
+test("el proxy firma las lecturas de la ficha y del listado con la ruta que pide cada una", () => {
   const proxy = readSourceFile("frontend/src/proxy.ts");
   const api = readSourceFile("frontend/src/lib/api.ts");
-  const path = "`/api/public/professionals/${clinicId}`";
 
-  assert.ok(proxy.includes(`signClientIpFor(request, "GET", ${path})`));
-  assert.ok(api.includes(path));
-  assert.ok(proxy.includes("applyClientIpHeaders(request.headers, signPublicProfileRead(request))"));
+  assert.ok(proxy.includes('signClientIpFor(request, "GET", `/api/public/professionals/${read}`)'));
+  assert.ok(proxy.includes('? "search"'));
+  assert.ok(api.includes("`/api/public/professionals/${clinicId}`"));
+  assert.ok(api.includes("`/api/public/professionals/search${"));
+  assert.ok(proxy.includes("applyClientIpHeaders(request.headers, signPublicProfessionalsRead(request))"));
 });

@@ -1,3 +1,4 @@
+
 type VerifiedDocumentMime = "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
 
 function reportStoragePathMatchesClinic(storagePath: string, clinicId: number): boolean {
@@ -148,6 +149,8 @@ export type ReportUploadPersistenceScope<
     storagePath: string;
     createdByAdminUserId: number;
   }) => Promise<TReport>;
+  /** Codigo impreso en el archivo. Falla cerrado: un QR sin registrar no verifica nada. */
+  registerReportSeal: (reportId: number, seal: { code: string; sha256: string }) => Promise<void>;
   updateParticularTokenReport: (
     tokenId: number,
     reportId: number | null,
@@ -251,6 +254,12 @@ export type ReportRouteServiceDependencies<
     clinicId: number;
     mimeType: string;
   }) => Promise<string>;
+  /** Agrega el QR de autenticidad; `null` si el archivo se entrega tal como llego. */
+  sealReport: (input: {
+    file: Buffer;
+    mimeType: string;
+    now: Date;
+  }) => Promise<{ file: Buffer; seal: { code: string; sha256: string } } | null>;
   getParticularTokenById: (
     tokenId: number,
   ) => Promise<TToken | null | undefined>;
@@ -265,6 +274,8 @@ export type ReportRouteServiceDependencies<
     storagePath: string,
   ) => Promise<TReport | null | undefined>;
   logReportStorageCompensation: (input: ReportStorageCompensationLog) => void;
+  /** Aviso posterior a la entrega; no se espera y nunca la hace fallar. */
+  announceReport: (input: { clinicId: number; reportId: number }) => void;
   createStudyTrackingNotification: (input: {
     studyTrackingCaseId: number;
     clinicId: number;
@@ -533,9 +544,14 @@ export function createReportRouteService<
     const studyType = dependencies.parseReportStudyType(input.studyType);
     const uploadDate = dependencies.parseOptionalDate(input.uploadDate);
     const file = input.file;
+    const sealed = await dependencies.sealReport({
+      file: file.buffer,
+      mimeType: file.mimeType,
+      now: input.now,
+    });
 
     const storagePath = await dependencies.uploadReport({
-      file: file.buffer,
+      file: sealed?.file ?? file.buffer,
       fileName: file.fileName,
       clinicId: input.clinicId,
       mimeType: file.mimeType,
@@ -566,6 +582,10 @@ export function createReportRouteService<
           storagePath,
           createdByAdminUserId: input.adminUserId,
         });
+
+        if (sealed) {
+          await scope.registerReportSeal(createdReport.id, sealed.seal);
+        }
 
         let trackingCase: TTracking | null = null;
         let previousTrackingCase: TTracking | null = null;
@@ -677,6 +697,7 @@ export function createReportRouteService<
       );
 
       if (confirmed) {
+        dependencies.announceReport({ clinicId: input.clinicId, reportId: confirmed.id });
         return { type: "uploaded", report: confirmed };
       }
 
@@ -690,6 +711,8 @@ export function createReportRouteService<
 
       throw error;
     }
+
+    dependencies.announceReport({ clinicId: input.clinicId, reportId: persisted.report.id });
 
     return { type: "uploaded", report: persisted.report };
   }

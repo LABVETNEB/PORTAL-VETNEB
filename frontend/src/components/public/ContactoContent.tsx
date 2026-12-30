@@ -467,6 +467,18 @@ export function ContactoContent() {
                   </p>
                 ) : null}
 
+                <p className="public-form-note">
+                  Usamos estos datos sólo para responderle. Lea la{" "}
+                  <PublicRouteControl
+                    href={ROUTES.privacidad}
+                    variant="bare"
+                    className="public-text-link"
+                  >
+                    Política de privacidad
+                  </PublicRouteControl>
+                  .
+                </p>
+
                 <button
                   type="submit"
                   className="public-pill"

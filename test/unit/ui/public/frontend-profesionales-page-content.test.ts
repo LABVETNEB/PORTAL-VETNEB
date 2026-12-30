@@ -20,27 +20,26 @@ test("profesionales page defines metadata and delegates to search content", () =
   assert.ok(source.includes('import { ProfesionalesSearchContent } from "@/components/public/ProfesionalesSearchContent";'));
   assert.ok(source.includes('import { createPageMetadata, getProfessionalsPageJsonLd } from "@/lib/seo";'));
   assert.ok(source.includes("export const metadata: Metadata = createPageMetadata("));
-  assert.ok(source.includes('"Clínicas y Profesionales Verificados VETNEB"'));
-  assert.ok(source.includes('"Clínicas y profesionales verificados que trabajan con VETNEB'));
+  assert.ok(source.includes('"Veterinarias cerca de usted: horarios, guardia y especialistas"'));
+  assert.ok(source.includes('"Guía de clínicas veterinarias verificadas en Argentina.'));
   assert.ok(source.includes('"/profesionales"'));
-  assert.ok(source.includes("<Suspense fallback={null}>"));
-  assert.ok(source.includes("<ProfesionalesSearchContent />"));
+  assert.equal(source.includes("Suspense"), false, "the clinics must be readable without JavaScript");
+  assert.ok(source.includes("<ProfesionalesSearchContent initialListing={initialListing} cities={cities} />"));
 });
 
-test("profesionales search content renders verified network framing", () => {
+test("profesionales search content is framed as a guide for pet owners", () => {
   const source = read(PROFESIONALES_SEARCH_CONTENT_PATH);
 
   assert.ok(source.includes('"use client";'));
   assert.ok(source.includes('import { PublicLayout } from "@/components/layout/PublicLayout";'));
-  assert.ok(source.includes("<PublicLayout>"));
-  assert.ok(source.includes("Clínicas y profesionales verificados que trabajan con VETNEB."));
-  assert.ok(source.includes("Cada ficha fue revisada y confirmada por el laboratorio."));
-  assert.ok(source.includes("Consultar la red verificada"));
-  assert.ok(source.includes("Ingrese texto libre, incluso una sola letra"));
-  assert.ok(source.includes("para ubicar perfiles"));
-  assert.ok(source.includes("institucionales dentro de la red VETNEB"));
-  assert.ok(source.includes("Nombre, especialidad, localidad o dato operativo de la red"));
-  assert.ok(source.includes('aria-label="Consulta de la red profesional"'));
+  assert.ok(source.includes("<PublicLayout showFaq={false}>"));
+  assert.ok(source.includes("Encuentre una veterinaria cerca de usted."));
+  assert.ok(source.includes("Clínicas y especialistas verificados, con horarios, guardia y contacto directo."));
+  assert.ok(source.includes("¿Qué necesita su mascota?"));
+  assert.ok(source.includes("VETNEB verifica cada clínica que aparece en esta guía."));
+  assert.ok(source.includes('placeholder="Ciudad, especialidad o nombre"'));
+  assert.ok(source.includes('aria-label="Buscar una clínica veterinaria"'));
+  assert.equal(source.includes("laboratorio"), false);
   assert.ok(source.includes('type="search"'));
   assert.equal(source.includes("minLength"), false);
   assert.equal(source.includes("minlength"), false);
@@ -93,7 +92,8 @@ test("profesionales search content uses free text query and approximate backend 
   assert.ok(source.includes("query: currentQuery"));
   assert.ok(source.includes("limit: PUBLIC_PROFESSIONALS_PAGE_SIZE"));
   assert.ok(source.includes('{ cache: "no-store" }'));
-  assert.ok(source.includes("coincidencias por nombre"));
+  assert.ok(source.includes("openNow,"));
+  assert.ok(source.includes("emergencies,"));
   assert.ok(source.includes("router.push(`${ROUTES.profesionales}${params.size ? `?${params}` : \"\"}`)"));
   assert.ok(apiSource.includes("export async function searchPublicProfessionals("));
   assert.ok(apiSource.includes("export async function getPublicProfessional("));
@@ -110,11 +110,19 @@ test("TEST-GLOBAL-08 G06-P07 kills M-P07 when a later spread clears the typed se
     assert.ok(call, "searchPublicProfessionals must be called");
     return evaluate(call.arguments[0], {
       currentQuery: "Cardiología",
+      nearbyPoint: null,
+      citySlug: "rosario-santa-fe",
+      openNow: true,
+      emergencies: false,
+      offset: 0,
       PUBLIC_PROFESSIONALS_PAGE_SIZE: 12,
     });
   };
 
+  const conditions = { near: null, city: "rosario-santa-fe", openNow: true, emergencies: false };
+
   assert.deepEqual(request(source), {
+    ...conditions,
     query: "Cardiología",
     limit: 12,
     offset: 0,
@@ -125,6 +133,7 @@ test("TEST-GLOBAL-08 G06-P07 kills M-P07 when a later spread clears the typed se
   );
   assert.notEqual(mutant, source, "M-P07 must be applicable");
   assert.deepEqual(request(mutant), {
+    ...conditions,
     query: "",
     limit: 12,
     offset: 0,
@@ -143,7 +152,7 @@ test("profesionales search content renders compact professional result cards", (
   assert.ok(source.includes("isVerifiedPublicProfessional(professional)"));
   assert.ok(source.includes("buildProfessionalDetailHref("));
   assert.ok(source.includes("professional.clinicId"));
-  assert.ok(source.includes("Abrir detalle del perfil"));
+  assert.ok(source.includes("Ver la ficha de"));
   assert.equal(/<a\b/.test(source), false);
   assert.equal(source.includes("professional.aboutText"), false);
   assert.equal(source.includes("professional.email"), false);
@@ -164,7 +173,7 @@ test("profesionales detail route renders selected professional data", () => {
 
   assert.ok(pageSource.includes("ProfesionalDetailContent"));
   assert.ok(pageSource.includes("initialProfessional={professional}"));
-  assert.ok(pageSource.includes("headers: pickClientIpHeaders(await headers())"));
+  assert.ok(read("frontend/src/lib/public-guide-server.ts").includes("headers: pickClientIpHeaders(await headers())"));
   assert.ok(pageSource.includes("/profesionales/${encodeURIComponent(clinicId)}"));
   assert.ok(detailSource.includes("parsePublicProfessionalClinicId(clinicId)"));
   assert.ok(detailSource.includes("getPublicProfessional(parsedClinicId"));
@@ -172,8 +181,10 @@ test("profesionales detail route renders selected professional data", () => {
   assert.ok(detailSource.includes("professional.aboutText"));
   assert.ok(detailSource.includes("professional.specialtyText"));
   assert.ok(detailSource.includes("professional.servicesText"));
-  assert.ok(detailSource.includes("Relación con VETNEB"));
-  assert.ok(detailSource.includes("Esta clínica trabaja con VETNEB para estudios de anatomía patológica veterinaria."));
+  assert.ok(detailSource.includes("Trabaja con VETNEB, el laboratorio de patología veterinaria que verifica las"));
+  for (const section of ["Horarios", "Equipo", "Urgencias", "En feriados, confirme el horario con la clínica."]) {
+    assert.ok(detailSource.includes(section), section);
+  }
   assert.ok(detailSource.includes("professional.publicAddress"));
   assert.ok(detailSource.includes("professional.mapLink"));
   assert.ok(detailSource.includes("mailto:${professional.email}"));

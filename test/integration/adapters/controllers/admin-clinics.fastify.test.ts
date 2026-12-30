@@ -1065,3 +1065,38 @@ test("C04 sort clínicas: orden global antes de paginar, total y estable con emp
   const legacy = pageBySql(syntheticClinics, { limit, offset: 0 });
   assert.deepEqual(legacy.page.map((row) => row.id), [1, 6, 3]);
 });
+
+test("admin clinics entrega la actividad de la guía pública sólo con sesión admin", async () => {
+  let reads = 0;
+  const getGuideMetricsSummary = async () => {
+    reads += 1;
+    return { days: 30, events: [] };
+  };
+  const anonymousApp = Fastify();
+  const adminApp = Fastify();
+
+  await anonymousApp.register(
+    adminClinicsNativeRoutes,
+    buildDeps({ getAdminSessionWithUser: async () => null, getGuideMetricsSummary }),
+  );
+  await adminApp.register(adminClinicsNativeRoutes, buildDeps({ getGuideMetricsSummary }));
+
+  try {
+    const request = {
+      method: "GET",
+      url: "/guide-metrics",
+      headers: { cookie: `${ENV.adminCookieName}=admin-token` },
+    } as const;
+
+    assert.equal((await anonymousApp.inject(request)).statusCode, 401);
+    assert.equal(reads, 0);
+
+    const response = await adminApp.inject(request);
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(JSON.parse(response.body), { success: true, metrics: { days: 30, events: [] } });
+  } finally {
+    await anonymousApp.close();
+    await adminApp.close();
+  }
+});

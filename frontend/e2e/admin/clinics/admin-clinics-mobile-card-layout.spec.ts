@@ -328,3 +328,32 @@ test("admin clinics mobile pagination advances through adaptive pages", async ({
   await expect(list.getByText("Clínica Mobile 1", { exact: true })).toHaveCount(0);
   await expect(pager.getByText(`Pág. 2 / ${pageCount}`)).toBeVisible();
 });
+
+test("the admin sees what people look for in the public guide", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await setAdminSession(page, "default");
+  await mockAdminClinics(page);
+  await page.route("**/api/admin/clinics/guide-metrics", (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        metrics: {
+          days: 30,
+          events: [
+            { event: "profile_view", total: 12, subjects: [{ subject: "1", clinicName: "Clínica Mobile 1", total: 12 }] },
+            { event: "search_empty", total: 3, subjects: [{ subject: "oftalmologia", clinicName: null, total: 3 }] },
+          ],
+        },
+      },
+    }),
+  );
+
+  await page.goto("/dashboard/admin?module=admin-clinics");
+  await page.getByRole("button", { name: "Ver la actividad de la guía pública" }).click();
+
+  const activity = page.getByRole("dialog", { name: "Guía pública" });
+  await expect(activity.getByText("Visitas a fichas")).toContainText("12");
+  await expect(activity.getByText("Clínica Mobile 1", { exact: true })).toBeVisible();
+  await expect(activity.getByText("oftalmologia", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Contactos por WhatsApp")).toContainText("0");
+});

@@ -1579,3 +1579,32 @@ test(
     }
   },
 );
+
+test("GET /metrics exige sesión y sólo lee los contadores de la clínica de la sesión", async () => {
+  const requested: number[] = [];
+  const app = await createTestApp({
+    getClinicGuideMetrics: async (clinicId: number) => {
+      requested.push(clinicId);
+      return { days: 30, profile_view: 4 };
+    },
+  });
+
+  try {
+    const anonymous = await app.inject({ method: "GET", url: "/api/clinic/profile/metrics" });
+
+    assert.equal(anonymous.statusCode, 401);
+    assert.deepEqual(requested, []);
+
+    const own = await app.inject({
+      method: "GET",
+      url: "/api/clinic/profile/metrics?clinicId=99",
+      headers: { cookie: `${ENV.cookieName}=session-token` },
+    });
+
+    assert.equal(own.statusCode, 200);
+    assert.deepEqual(JSON.parse(own.body), { success: true, metrics: { days: 30, profile_view: 4 } });
+    assert.deepEqual(requested, [3]);
+  } finally {
+    await app.close();
+  }
+});

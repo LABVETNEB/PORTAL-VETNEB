@@ -190,10 +190,10 @@ test("journal de migraciones conserva 0026 y 0029 antes de metadata login", () =
   );
   assert.equal(
     last?.tag,
-    "0034_account_disable_schema",
-    "la última entrada del journal debe ser 0034_account_disable_schema",
+    "0036_report_seals_push_subscriptions",
+    "la última entrada del journal debe ser 0036_report_seals_push_subscriptions",
   );
-  assert.equal(last?.idx, 34, "idx de la última migración debe ser 34");
+  assert.equal(last?.idx, 36, "idx de la última migración debe ser 36");
   assert.ok(
     journal.entries.some(
       (entry) => entry.idx === 30 && entry.tag === "0030_login_rate_limits_metadata",

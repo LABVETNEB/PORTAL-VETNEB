@@ -145,8 +145,9 @@ test("TEST-GLOBAL-08 G06-P16 kills M-P04 when a later prop spread clears aria-cu
       {
         react: { useCallback: (callback: unknown) => callback, useEffect: () => undefined },
         "next/navigation": { usePathname: () => "/profesionales", useRouter: () => ({}) },
-        "@/components/ui/button": { Button: () => null },
+        "@/components/ui/button": { buttonVariants: () => "" },
         "@/lib/public-page-sequence": { publicPagePath: (href: string) => href },
+        "@/lib/routes": { isDashboardRoute: () => false, ROUTES: {} },
         "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
       },
       { React: { createElement: (type: unknown, props: Record<string, unknown>) => ({ type, props }) } },
@@ -176,27 +177,77 @@ test("PublicRouteControl active route logic: root exact-only, nested prefix-awar
   assert.ok(source.includes('pathname === href || pathname.startsWith(href + "/")'));
 });
 
-test("a public page with a hash keeps the pre-hydration fallback and every control stays a button", () => {
+type RenderedControl = { type: unknown; props: Record<string, unknown> };
+
+/** Runs the real control and returns the native element it ends up rendering. */
+function renderRouteControl(props: Record<string, unknown>, pathname = "/", pushed: string[] = []): RenderedControl {
   const { publicPagePath } = runModule(
     parseTsx(read("frontend/src/lib/public-page-sequence.ts"), "public-page-sequence.ts"),
+    {},
+  );
+  const { isDashboardRoute, PUBLIC_STANDALONE_ROUTES, ROUTES } = runModule(
+    parseTsx(read("frontend/src/lib/routes.ts"), "routes.ts"),
     {},
   );
   const PublicRouteControl = runModule(
     parseTsx(read(PUBLIC_ROUTE_CONTROL_PATH), PUBLIC_ROUTE_CONTROL_PATH),
     {
       react: { useCallback: (callback: unknown) => callback, useEffect: () => undefined },
-      "next/navigation": { usePathname: () => "/", useRouter: () => ({}) },
-      "@/components/ui/button": { Button: () => null },
+      "next/navigation": { usePathname: () => pathname, useRouter: () => ({ push: (href: string) => pushed.push(href) }) },
+      "@/components/ui/button": { buttonVariants: () => "" },
       "@/lib/public-page-sequence": { publicPagePath },
+      "@/lib/routes": { isDashboardRoute, PUBLIC_STANDALONE_ROUTES, ROUTES },
       "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
     },
-    { URL, React: { createElement: (type: unknown, props: Record<string, unknown>) => ({ type, props }) } },
-  ).PublicRouteControl as (props: Record<string, unknown>) => { type: unknown; props: Record<string, unknown> };
-  const fallbackHref = (href: string) => {
-    const control = PublicRouteControl({ href, children: "x", variant: "bare" });
-    assert.equal(control.type, "button", href);
-    return control.props["data-public-route-href"];
+    { URL, React: { createElement: (type: unknown, elementProps: Record<string, unknown>) => ({ type, props: elementProps }) } },
+  ).PublicRouteControl as (props: Record<string, unknown>) => RenderedControl;
+  const control = PublicRouteControl({ children: "x", variant: "bare", ...props });
+
+  return (control.type as (elementProps: Record<string, unknown>) => RenderedControl)(control.props);
+}
+
+test("public destinations are links on the public site and buttons everywhere else", () => {
+  for (const variant of ["bare", "textLink", "primaryLight"]) {
+    for (const href of ["/", "/contacto", "/contacto#contact-form", "/profesionales/23", "/login", "/privacidad", "/verificar"]) {
+      const link = renderRouteControl({ href, variant });
+      assert.equal(link.type, "a", href);
+      assert.equal(link.props.href, href);
+
+      const inDashboard = renderRouteControl({ href, variant }, "/dashboard/informes");
+      assert.equal(inDashboard.type, "button", href);
+      assert.equal(inDashboard.props.type, "button");
+      assert.equal(inDashboard.props.href, undefined);
+    }
+    for (const href of ["#contact-form", "/dashboard", "//attacker.example", "javascript:alert(1)"]) {
+      assert.equal(renderRouteControl({ href, variant }).type, "button", href);
+    }
+    assert.equal(renderRouteControl({ href: "/contacto", variant, disabled: true }).type, "button");
+  }
+});
+
+test("a plain click navigates in place and a modified click is left to the browser", () => {
+  const click = (modifiers: Record<string, boolean>) => {
+    const pushed: string[] = [];
+    let prevented = false;
+    const link = renderRouteControl({ href: "/contacto" }, "/", pushed);
+    (link.props.onClick as (event: unknown) => void)({
+      ...modifiers,
+      defaultPrevented: false,
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+    return { prevented, pushed };
   };
+
+  assert.deepEqual(click({}), { prevented: true, pushed: ["/contacto"] });
+  for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {
+    assert.deepEqual(click({ [key]: true }), { prevented: false, pushed: [] }, key);
+  }
+});
+
+test("a public page with a hash keeps the pre-hydration fallback", () => {
+  const fallbackHref = (href: string) => renderRouteControl({ href }).props["data-public-route-href"];
 
   for (const href of ["/contacto", "/contacto#contact-form", "/dashboard"]) {
     assert.equal(fallbackHref(href), href);

@@ -101,8 +101,8 @@ hasta que exista evidencia formal. No cerrar ninguno sin evidencia sanitizada.
 
 | ID | Criterio | Estado | Evidencia requerida | Responsable | Criterio de cierre |
 |---|---|---|---|---|---|
-| LC-001 | Términos de uso y política de privacidad disponibles públicamente o exclusión aprobada para lanzamiento inicial | Abierto | URL pública o acta de exclusión con motivo y responsable | Negocio / Legal | Texto publicado y accesible o exclusión formal registrada |
-| LC-002 | Tratamiento de datos personales documentado: qué datos, finalidad, responsable y canal de contacto | Abierto | Documento interno sanitizado con los cuatro campos | Legal / DPO | Documento aprobado por responsable legal o equivalente |
+| LC-001 | Términos de uso y política de privacidad disponibles públicamente o exclusión aprobada para lanzamiento inicial | Abierto | URL pública o acta de exclusión con motivo y responsable. Textos en `/privacidad` y `/terminos`, sin desplegar ni aprobar por Legal | Negocio / Legal | Texto publicado y accesible o exclusión formal registrada |
+| LC-002 | Tratamiento de datos personales documentado: qué datos, finalidad, responsable y canal de contacto | Abierto | Documento interno sanitizado con los cuatro campos. `/privacidad` declara los cuatro; falta la aprobación | Legal / DPO | Documento aprobado por responsable legal o equivalente |
 | LC-003 | Formulario de contacto probado E2E en staging o excluido formalmente del release | Abierto | Log sanitizado de smoke E2E (status 200 + confirmación de recepción sin datos sensibles) o acta de exclusión | Técnico / Negocio | Smoke E2E verde o exclusión registrada con motivo |
 | LC-004 | Destinatario de contacto (`CONTACT_TO`) aprobado por negocio | Abierto | Confirmación de que el destinatario es correcto; sin revelar el email real en evidencia | Negocio | Aprobación registrada con fecha |
 | LC-005 | Claims comerciales en landing y páginas públicas revisados y aprobados | Abierto | Revisión documentada por negocio con fecha; claims no aprobados retirados | Negocio | Sin claims no aprobados en producción |

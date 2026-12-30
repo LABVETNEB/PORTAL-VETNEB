@@ -294,7 +294,7 @@ test("frontend public components avoid explicit secret markers and non-public AP
   assert.deepEqual(violations, [], `Sensitive markers detected in frontend src: ${violations.join(", ")}`);
 });
 
-test("public navigation hardening contract remains intact (no next/link, no <a>, one iframe in footer)", () => {
+test("public navigation hardening contract remains intact (no next/link, <a> only in the route control, one iframe in footer)", () => {
   const files = collectFiles(FRONTEND_SRC_ROOT).filter(isFrontendCodeFile);
   const nextLinkImports = files.filter((file) => NEXT_LINK_IMPORT_REGEX.test(read(file)));
   const linkTags = files.filter((file) => LINK_TAG_REGEX.test(read(file)));
@@ -303,7 +303,11 @@ test("public navigation hardening contract remains intact (no next/link, no <a>,
 
   assert.deepEqual(nextLinkImports, [], `NEXT_LINK_IMPORTS must be 0: ${nextLinkImports.join(", ")}`);
   assert.deepEqual(linkTags, [], `LINK_TAGS must be 0: ${linkTags.join(", ")}`);
-  assert.deepEqual(anchors, [], `ANCHOR_HITS must be 0: ${anchors.join(", ")}`);
+  assert.deepEqual(
+    anchors,
+    ["frontend/src/components/public/PublicRouteControl.tsx"],
+    `ANCHOR_HITS must be 1 at the route control only: ${anchors.join(", ")}`,
+  );
   assert.deepEqual(iframes, [FOOTER_PATH], `IFRAME_HITS must be 1 at footer only: ${iframes.join(", ")}`);
 
   const footer = read(FOOTER_PATH);
@@ -314,6 +318,21 @@ test("public navigation hardening contract remains intact (no next/link, no <a>,
   assert.ok(footer.includes("<PublicExternalControl"));
   assert.equal(/<a\b/.test(footer), false);
   assert.equal(/<Link\b/.test(footer), false);
+});
+
+test("public devtools auditor accepts an anchor in the route control only", () => {
+  for (const [file, isAllowed] of [
+    ["frontend/src/components/public/PublicRouteControl.tsx", true],
+    ["frontend/src/components/public/OtherControl.tsx", false],
+  ] as const) {
+    withTempWorkspace((root) => {
+      createMinimalPublicWorkspace(root);
+      mkdirSync(resolve(root, "frontend/src/components/public"), { recursive: true });
+      writeFileSync(resolve(root, file), 'export const Control = () => <a href="/">Inicio</a>;\n');
+      const isFlagged = runAuditor(root).findings.some((finding) => finding.rule === "anchor-tag-contract");
+      assert.equal(isFlagged, !isAllowed, file);
+    });
+  }
 });
 
 test("public devtools auditor script passes with no exposure findings", () => {

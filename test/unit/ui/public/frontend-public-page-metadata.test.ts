@@ -25,8 +25,8 @@ test("profesionales public page defines SEO metadata", () => {
   assert.ok(source.includes('import type { Metadata } from "next";'));
   assert.ok(source.includes('import { createPageMetadata, getProfessionalsPageJsonLd } from "@/lib/seo";'));
   assert.ok(source.includes("export const metadata: Metadata = createPageMetadata("));
-  assert.ok(source.includes('"Clínicas y Profesionales Verificados VETNEB"'));
-  assert.ok(source.includes('"Clínicas y profesionales verificados que trabajan con VETNEB'));
+  assert.ok(source.includes('"Veterinarias cerca de usted: horarios, guardia y especialistas"'));
+  assert.ok(source.includes('"Guía de clínicas veterinarias verificadas en Argentina.'));
   assert.ok(source.includes('"/profesionales"'));
 });
 

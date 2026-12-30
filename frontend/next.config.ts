@@ -55,7 +55,7 @@ export function buildSecurityHeaders(
     {
       key: "Permissions-Policy",
       value:
-        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=()",
+        "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), bluetooth=(), serial=(), hid=()",
     },
     ...(isProduction
       ? [
@@ -96,6 +96,9 @@ export const PUBLIC_DOCUMENT_PATHS = [
   "/clinicas",
   "/contacto",
   "/precios",
+  "/privacidad",
+  "/terminos",
+  "/verificar",
   "/offline",
   "/citologia-veterinaria",
   "/histopatologia-veterinaria",

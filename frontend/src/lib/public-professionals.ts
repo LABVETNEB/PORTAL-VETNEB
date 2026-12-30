@@ -1,3 +1,5 @@
+import type { ClinicAttention } from "./clinic-attention";
+
 const PUBLIC_PROFESSIONALS_BASE_ROUTE = "/profesionales";
 const PROFESSIONAL_SUMMARY_MAX_LENGTH = 170;
 
@@ -9,6 +11,7 @@ export type PublicProfessionalDirectoryEntry = {
   servicesText: string | null;
   locality: string | null;
   country: string | null;
+  attention?: ClinicAttention;
   profileQualityScore: number | null;
 };
 
@@ -41,17 +44,46 @@ export function summarizePublicProfessional(
   return summary ? truncateSummary(summary) : null;
 }
 
-export function getPublicProfessionalLocation(
-  professional: Pick<PublicProfessionalDirectoryEntry, "locality" | "country">,
-) {
-  const location = [
-    normalizeOptionalText(professional.locality),
-    normalizeOptionalText(professional.country),
-  ]
-    .filter(Boolean)
-    .join(", ");
+export function buildCityHref(slug: string) {
+  return `${PUBLIC_PROFESSIONALS_BASE_ROUTE}/ciudad/${slug}`;
+}
 
-  return location || null;
+const SMALL_WORDS = new Set(["de", "del", "la", "las", "los", "y"]);
+
+/** Many clinics type their town in capitals: "VILLA DEL ROSARIO" reads "Villa del Rosario". */
+export function formatPlaceName(value: string) {
+  const name = normalizeOptionalText(value);
+
+  if (name.length <= 4 || name !== name.toLocaleUpperCase("es")) return name;
+
+  return name
+    .toLocaleLowerCase("es")
+    .split(" ")
+    .map((word, index) =>
+      index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toLocaleUpperCase("es") + word.slice(1),
+    )
+    .join(" ");
+}
+
+const isArgentina = (country: string) => /^(ar|arg|argentina)$/i.test(country);
+
+/** Town, province and, only abroad, the country. */
+export function getPublicProfessionalLocation(
+  professional: Pick<PublicProfessionalDirectoryEntry, "locality" | "country" | "attention">,
+) {
+  const country = normalizeOptionalText(professional.country);
+  const parts = [
+    ...normalizeOptionalText(professional.locality).split(","),
+    professional.attention?.province ?? "",
+    isArgentina(country) ? "" : country,
+  ]
+    .map(formatPlaceName)
+    .filter(Boolean);
+
+  // "Rosario, santa fe" with its province loaded does not say it twice.
+  const keys = parts.map((part) => part.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase());
+
+  return parts.filter((_, index) => !keys.includes(keys[index], index + 1)).join(", ") || null;
 }
 
 export function isVerifiedPublicProfessional(

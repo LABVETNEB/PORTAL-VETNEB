@@ -1,0 +1,43 @@
+name: Uptime Monitor
+
+# Si el portal no responde, esta corrida falla y GitHub se lo avisa por email a quien
+# modificó por última vez el horario. Cada media hora: una consulta despierta al
+# frontend, que en el plan gratuito de Render consume horas mientras está despierto.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  uptime:
+    name: uptime
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Sitio web
+            url: https://www.vetneb.com.ar/
+            expected: VETNEB
+          - target: Servidor y base de datos
+            url: https://api.vetneb.com.ar/health
+            expected: '"success":true'
+
+    steps:
+      - name: ${{ matrix.target }}
+        env:
+          URL: ${{ matrix.url }}
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --max-time 90 --retry 4 --retry-delay 30 --retry-all-errors \
+            --output response.txt "$URL"
+          grep --quiet --fixed-strings -- "$EXPECTED" response.txt

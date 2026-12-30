@@ -142,7 +142,7 @@ test("search mantiene limit con fallback 20, máximo 50 y offset con fallback 0"
 
   assert.ok(
     searchRoute.includes(
-      "const result = await searchPublicProfessionalsDirectory(\n        {\n          query,\n          locality,\n          country,\n          limit,\n          offset,\n        },\n        queryDeps,\n      );",
+      "const result = await searchPublicProfessionalsDirectory(\n        {\n          query,\n          locality,\n          country,\n          ...(near ? { near } : {}),\n          ...(city ? { city } : {}),\n          ...(request.query.open === \"1\" ? { openNow: true } : {}),\n          ...(request.query.emergencies === \"1\" ? { emergencies: true } : {}),\n          limit,\n          offset,\n        },\n        queryDeps,\n      );",
     ),
     "search debe pasar query/locality/country/limit/offset ya normalizados al helper público",
   );

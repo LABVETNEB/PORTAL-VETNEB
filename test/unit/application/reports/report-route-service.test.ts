@@ -89,6 +89,7 @@ type Overrides = Partial<Dependencies> & Partial<Scope>;
 const SCOPE_KEYS: readonly string[] = [
   "lockParticularToken",
   "createOrEditReport",
+  "registerReportSeal",
   "updateParticularTokenReport",
   "getParticularStudyTrackingCase",
   "getStudyTrackingCaseByReportId",
@@ -102,6 +103,7 @@ function defaultScope(): Scope {
   return {
     lockParticularToken: async () => token,
     createOrEditReport: async () => report,
+    registerReportSeal: async () => undefined,
     updateParticularTokenReport: async () => token,
     getParticularStudyTrackingCase: async () => null,
     getStudyTrackingCaseByReportId: async () => null,
@@ -161,6 +163,8 @@ function dependencies(
     getClinicById: async (clinicId) => ({ id: clinicId }),
     getReportById: async () => report,
     uploadReport: async () => report.storagePath,
+    sealReport: async () => null,
+    announceReport: () => undefined,
     getParticularTokenById: async () => token,
     runReportPersistence: orchestrationRunner(scope),
     deleteStorageObject: async () => undefined,

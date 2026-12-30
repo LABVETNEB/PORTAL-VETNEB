@@ -11,6 +11,8 @@
 //          helpers internos privados, cero imports).
 // - M28 · `clinic-public-profile-validation.ts` (normalización del PATCH,
 //          URLs de mapa y validación real de avatares; cero imports).
+// - Guía pública · `clinic-attention-validation.ts` (provincia, horarios, guardia,
+//          urgencias y equipo; cero imports).
 
 export type {
   ClinicUserRole,
@@ -46,3 +48,11 @@ export {
   isClinicPublicAvatarMimeType,
   validateClinicPublicAvatar,
 } from "./clinic-public-profile-validation.ts";
+
+export type {
+  ClinicAttentionPatch,
+  ClinicOpeningSlot,
+  ClinicStaffMember,
+} from "./clinic-attention-validation.ts";
+
+export { parseClinicAttentionPatch } from "./clinic-attention-validation.ts";

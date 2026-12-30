@@ -97,6 +97,28 @@ async function expectClinicMobileNav(
   ).toHaveCount(0);
 }
 
+const GEOREF_POINT = { lat: -32.4159112927102, lon: -63.2393152167554 };
+const BLANK_TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** The map images and the address service are external: the test never reaches them. */
+async function mockMapServices(page: Page) {
+  const searches: Array<Record<string, string>> = [];
+  await page.route(/^https:\/\/tile\.openstreetmap\.org\//, (route) =>
+    route.fulfill({ contentType: "image/png", body: BLANK_TILE }),
+  );
+  await page.route(/^https:\/\/apis\.datos\.gob\.ar\//, (route) => {
+    searches.push(Object.fromEntries(new URL(route.request().url()).searchParams));
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { direcciones: [{ nomenclatura: "SAN MARTIN 500, Córdoba", ubicacion: GEOREF_POINT }] },
+    });
+  });
+  return searches;
+}
+
 async function mockClinicProfile(page: Page) {
   await page.route("**/api/clinic/profile**", async (route) => {
     if (route.request().method() !== "GET") return route.continue();
@@ -269,6 +291,7 @@ for (const viewport of VIEWPORTS) {
     });
     await setClinicSession(page, "default");
     await mockClinicProfile(page);
+    const georefSearches = await mockMapServices(page);
 
     await page.goto("/dashboard?module=perfil");
     const workspace = page.locator('[data-dashboard-module-workspace="perfil"]');
@@ -373,6 +396,51 @@ for (const viewport of VIEWPORTS) {
       viewport.height + TOLERANCE,
     );
 
+    await editor.getByRole("button", { name: "Marcar en el mapa" }).click();
+    const dialog = page.getByRole("dialog", { name: "Marcar la clínica en el mapa" });
+    const confirmPoint = dialog.getByRole("button", { name: "Usar este punto" });
+    const locationMap = dialog.locator('[data-clinic-location-map="true"]');
+    for (const control of [confirmPoint, locationMap, dialog.getByRole("button", { name: "Buscar dirección" })]) {
+      await expectLocatorInsideViewport(control, viewport, `${viewport.name}: selector de mapa`);
+    }
+    // The whole country is on screen: nothing to confirm yet.
+    await expect(confirmPoint).toBeDisabled();
+
+    // The locality travels in its own field; inside the address Georef ignores it.
+    await dialog.getByRole("textbox", { name: "Localidad" }).fill("Villa María, Córdoba");
+    await dialog.getByRole("button", { name: "Buscar dirección" }).click();
+    await expect(locationMap).toHaveAttribute("data-map-zoom", "18");
+    expect(georefSearches).toEqual([
+      { direccion: "Avenida Veterinaria 1234", localidad: "Villa María", provincia: "Córdoba", max: "5" },
+    ]);
+
+    // Dragging the map 100 px left and up moves the point east and south.
+    const mapBox = (await locationMap.boundingBox())!;
+    const middle = { x: mapBox.x + mapBox.width / 2, y: mapBox.y + mapBox.height / 2 };
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.down();
+    await page.mouse.move(middle.x - 100, middle.y - 100, { steps: 5 });
+    await page.mouse.up();
+    await confirmPoint.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(mapLink).toHaveValue(/^https:\/\/www\.google\.com\/maps\?q=-32\.41\d{4},-63\.23\d{4}$/);
+    const [lat, lng] = (await mapLink.inputValue()).split("q=")[1].split(",").map(Number);
+    expect(lng - GEOREF_POINT.lon).toBeCloseTo((100 / (256 * 2 ** 18)) * 360, 5);
+    expect(lat).toBeLessThan(GEOREF_POINT.lat);
+
+    // A rough device position only brings the map closer; a precise one is ready to use.
+    await page.context().grantPermissions(["geolocation"]);
+    await page.context().setGeolocation({ latitude: -31.4201, longitude: -64.1888, accuracy: 5_000 });
+    await editor.getByRole("button", { name: "Marcar en el mapa" }).click();
+    await dialog.getByRole("button", { name: "Mi ubicación" }).click();
+    await expect(dialog.getByRole("status")).toContainText("aproximada");
+    await expect(confirmPoint).toBeDisabled();
+    await page.context().setGeolocation({ latitude: -31.4201, longitude: -64.1888, accuracy: 10 });
+    await dialog.getByRole("button", { name: "Mi ubicación" }).click();
+    await confirmPoint.click();
+    await expect(mapLink).toHaveValue("https://www.google.com/maps?q=-31.420100,-64.188800");
+    await expectNoGlobalDashboardScroll(page, `${viewport.name}: punto cargado`);
+
     const saveButton = page.getByRole("button", {
       name: "Guardar perfil público",
       exact: true,
@@ -476,6 +544,149 @@ test.describe("C25 F-T6 · Perfil chips disclose Cambiar contraseña", () => {
     });
   }
 });
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 720 },
+]) {
+  test(`the clinic loads its hours, guard and team at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    const profile = {
+      clinicId: 1,
+      displayName: "Clinica Horarios E2E",
+      specialtyText: "Cardiologia",
+      servicesText: "Consultas",
+      aboutText: "Perfil de prueba",
+      email: null,
+      phone: "3534123456",
+      publicAddress: "San Martin 500",
+      mapLink: null,
+      locality: "Villa Maria",
+      country: "Argentina",
+      avatarUrl: null,
+      isPublic: true,
+      publication: {
+        isSearchEligible: true,
+        qualityScore: 95,
+        minimumQualityScore: 75,
+        hasRequiredPublicFields: true,
+        missingRequiredFields: [],
+        missingRecommendedFields: [],
+        publicationErrors: [],
+      },
+    };
+    const saved: Array<Record<string, unknown>> = [];
+
+    await setClinicSession(page, "default");
+    await page.setViewportSize(viewport);
+    await page.route("**/api/clinic/profile", (route) => {
+      const body = route.request().postDataJSON() as { attention: object } | null;
+      if (body) saved.push(body as Record<string, unknown>);
+      return route.fulfill({
+        json: {
+          success: true,
+          message: "Perfil actualizado",
+          profile: {
+            ...profile,
+            attention: {
+              province: null,
+              openingHours: [],
+              handlesEmergencies: false,
+              isOpen24h: false,
+              emergencyPhone: null,
+              staff: [],
+              ...body?.attention,
+            },
+          },
+        },
+      });
+    });
+    await page.route("**/api/clinic/profile/metrics", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          metrics: {
+            days: 30,
+            profile_view: 41,
+            contact_whatsapp: 5,
+            contact_phone: 1,
+            contact_email: 0,
+            contact_map: 2,
+          },
+        },
+      }),
+    );
+    await page.goto("/dashboard?module=perfil");
+
+    const editor = page.locator('[data-clinic-profile-editor="true"]');
+    await expect(editor.getByText("Últimos 30 días: 41 visitas y 8 contactos desde su ficha.").filter({ visible: true })).toBeInViewport({ ratio: 1 });
+    const open = editor.getByRole("button", { name: "Horarios, guardia y equipo" });
+    await expect(open).toBeInViewport({ ratio: 1 });
+    await open.click();
+
+    const dialog = page.getByRole("dialog", { name: "Horarios, guardia y equipo" });
+    await dialog.getByRole("checkbox", { name: "Lunes" }).check();
+    await dialog.getByLabel("Lunes: abre, turno 1").fill("08:00");
+    await dialog.getByLabel("Lunes: cierra, turno 1").fill("12:00");
+    await dialog.getByRole("button", { name: "Lunes: agregar un segundo turno" }).click();
+    await dialog.getByLabel("Lunes: abre, turno 2").fill("16:00");
+    await dialog.getByLabel("Lunes: cierra, turno 2").fill("20:00");
+    // The next day starts with the same hours.
+    await dialog.getByRole("checkbox", { name: "Martes" }).check();
+    await expect(dialog.getByLabel("Martes: cierra, turno 2")).toHaveValue("20:00");
+    await dialog.getByRole("checkbox", { name: "Guardia las 24 horas" }).check();
+    await expect(dialog.getByRole("checkbox", { name: "Atiende urgencias" })).toBeChecked();
+    await dialog.getByLabel("Teléfono de urgencias").fill("341 555 0000");
+    await dialog.getByRole("button", { name: "Agregar integrante" }).click();
+    await dialog.getByLabel("Nombre del integrante 1").fill("Ana Prueba");
+    await dialog.getByLabel("Especialidad del integrante 1").fill("Cardiología");
+    await dialog.getByRole("button", { name: "Agregar integrante" }).click();
+
+    const save = dialog.getByRole("button", { name: "Guardar", exact: true });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect(await seriousAxe(page, '[data-module-dialog="true"]')).toEqual([]);
+    expect(
+      await dialog.locator('[data-module-dialog-body="true"]').evaluate((body) => body.scrollWidth - body.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
+    // The previous server, still up during a release, ignores the hours: not a success.
+    await page.route(
+      "**/api/clinic/profile",
+      (route) => route.fulfill({ json: { success: true, message: "Perfil actualizado", profile } }),
+      { times: 1 },
+    );
+    await save.click();
+    await expect(dialog.getByRole("alert")).toContainText("El portal se está actualizando");
+    await expect(dialog.getByLabel("Lunes: cierra, turno 2")).toHaveValue("20:00");
+
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+
+    const slots = (day: number) => [
+      { day, open: "08:00", close: "12:00" },
+      { day, open: "16:00", close: "20:00" },
+    ];
+    expect(saved).toEqual([
+      {
+        attention: {
+          openingHours: [...slots(1), ...slots(2)],
+          handlesEmergencies: true,
+          isOpen24h: true,
+          emergencyPhone: "341 555 0000",
+          staff: [{ name: "Ana Prueba", specialty: "Cardiología" }],
+        },
+      },
+    ]);
+    await expectNoGlobalDashboardScroll(page, `${viewport.width}: hours`);
+
+    // The province goes with the rest of the profile.
+    if (viewport.width < 768) await editor.getByRole("tab", { name: "Datos" }).click();
+    else await editor.locator('[data-clinic-profile-section-toggle="datos"]').click();
+    await editor.getByLabel("Provincia").selectOption("Córdoba");
+    await expectNoProfileInternalScroll(page, `${viewport.width}: Datos`);
+    await editor.getByRole("button", { name: "Guardar perfil público" }).click();
+    await expect.poll(() => saved.at(-1)?.attention).toEqual({ province: "Córdoba" });
+  });
+}
 
 // Serious/critical axe violations inside `selector`, after any enter animation
 // of an open dialog has finished (a mid-fade frame reads as low contrast).

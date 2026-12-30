@@ -6,6 +6,7 @@ import {
   PublicExternalControl,
   PublicRouteControl,
 } from "@/components/public/PublicRouteControl";
+import { LAB } from "@/lib/lab-identity";
 import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";
 
 const faqItems = [
@@ -42,7 +43,7 @@ const labInfo = [
 
 const footerLinks = [
   { label: "Servicios", href: ROUTES.servicios },
-  { label: "Profesionales", href: ROUTES.profesionales },
+  { label: "Veterinarias", href: ROUTES.profesionales },
   { label: "Clínicas", href: ROUTES.clinicas },
   { label: "Particulares", href: ROUTES.particulares },
   { label: "Contacto", href: ROUTES.contacto },
@@ -53,6 +54,12 @@ const accessLinks = [
   { label: "Iniciar sesión", href: ROUTES.login },
   { label: "Acceso particulares", href: ROUTES.particulares },
   { label: "Solicitar acceso", href: ACCESS_REQUEST_HREF },
+  { label: "Verificar un informe", href: ROUTES.verificar },
+];
+
+const legalLinks = [
+  { label: "Política de privacidad", href: ROUTES.privacidad },
+  { label: "Términos y condiciones", href: ROUTES.terminos },
 ];
 
 const mapsLocationUrl =
@@ -214,9 +221,26 @@ export function Footer() {
         </div>
       </div>
 
-      <p className="public-footer-legal">
-        &copy; {year} VETNEB. Todos los derechos reservados.
-      </p>
+      <div className="public-footer-legal">
+        <p>
+          &copy; {year} {LAB.trademark}. Todos los derechos reservados. {LAB.trademarkNotice}
+        </p>
+        <nav aria-label="Información legal">
+          <ul>
+            {legalLinks.map((link) => (
+              <li key={link.href}>
+                <PublicRouteControl
+                  href={link.href}
+                  variant="bare"
+                  className="public-footer-inline"
+                >
+                  {link.label}
+                </PublicRouteControl>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
     </footer>
   );
 }

@@ -370,6 +370,7 @@ function createEnvironment(seed: Partial<World> = {}) {
         await env.afterLock?.(txId, tokenId);
         return tx.tokens.find((candidate) => candidate.id === tokenId);
       },
+      registerReportSeal: async () => undefined,
       createOrEditReport: async (input) => {
         env.reportInserts += 1;
         failIf("report_insert", tx);
@@ -473,6 +474,8 @@ function createEnvironment(seed: Partial<World> = {}) {
       env.storage.add(storagePath);
       return storagePath;
     },
+    sealReport: async () => null,
+    announceReport: () => undefined,
     getParticularTokenById: async (tokenId) =>
       env.committed.tokens.find((row) => row.id === tokenId),
     runReportPersistence,

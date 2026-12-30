@@ -35,7 +35,10 @@ const expectedInfrastructure = [
   `${infrastructure}/index.ts`,
   `${infrastructure}/db-report-workflow.ts`,
   `${infrastructure}/report-command-repository.ts`,
+  `${infrastructure}/report-pdf-seal.ts`,
   `${infrastructure}/report-query-repository.ts`,
+  `${infrastructure}/report-seal-code.ts`,
+  `${infrastructure}/report-seal-repository.ts`,
   `${infrastructure}/report-workflow-data-adapter.ts`,
   `${infrastructure}/report-workflow-notification-adapter.ts`,
 ] as const;
@@ -45,6 +48,7 @@ const expectedComposition = [
   `${composition}/report-command-composition.ts`,
   `${composition}/report-query-composition.ts`,
   `${composition}/report-route-composition.ts`,
+  `${composition}/report-seal-composition.ts`,
   `${composition}/report-upload-persistence-composition.ts`,
   `${composition}/report-workflow-communication-composition.ts`,
 ] as const;
@@ -463,11 +467,15 @@ test("best effort catch y logging seguro permanecen en los owners autorizados", 
   const catches = walk(feature)
     .filter((path) => path.endsWith(".ts"))
     .filter((path) => /\bcatch\b/.test(read(path)));
+  // El sello es un agregado: si falta la tabla o el PDF no admite cambios, el
+  // informe se entrega igual y la composition lo registra.
   assert.deepEqual(catches, [
     `${application}/report-route-service.ts`,
+    `${composition}/report-seal-composition.ts`,
     `${composition}/report-upload-persistence-composition.ts`,
     `${infrastructure}/db-report-workflow.ts`,
     `${infrastructure}/report-command-repository.ts`,
+    `${infrastructure}/report-pdf-seal.ts`,
   ]);
   // 3 de la compensacion de Storage (verificacion, borrado y captura del fallo
   // de persistencia); la notificacion best-effort vive ahora en la composition.

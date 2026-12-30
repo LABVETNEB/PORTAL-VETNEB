@@ -1,10 +1,14 @@
 "use client";
 
+import { useReportPageError } from "@/lib/report-page-error";
+
 // D-01: a failure in the root layout itself. It replaces the whole document,
 // so it carries its own document and inline styles (globals.css does not
 // reach it). The copy is fixed: neither the error's message nor its digest
 // reaches the DOM.
 export default function GlobalError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  useReportPageError();
+
   return (
     <html lang="es">
       <body

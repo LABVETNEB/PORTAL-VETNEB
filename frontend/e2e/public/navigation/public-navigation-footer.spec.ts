@@ -2,7 +2,7 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 
 const primaryDestinations = [
   "Servicios",
-  "Profesionales",
+  "Veterinarias",
   "Clínicas",
   "Precios",
   "Particulares",
@@ -42,16 +42,16 @@ test("desktop navbar and footer preserve the public information architecture", a
 
   for (const destination of primaryDestinations) {
     await expect(
-      desktopNav.getByRole("button", { name: destination, exact: true }),
+      desktopNav.getByRole("link", { name: destination, exact: true }),
     ).toBeVisible();
   }
 
   const header = page.getByRole("banner");
   await expect(
-    header.getByRole("button", { name: "Iniciar sesión", exact: true }),
+    header.getByRole("link", { name: "Iniciar sesión", exact: true }),
   ).toBeVisible();
   await expect(
-    header.getByRole("button", { name: "Solicitar acceso", exact: true }),
+    header.getByRole("link", { name: "Solicitar acceso", exact: true }),
   ).toBeVisible();
 
   const footer = page.getByRole("contentinfo");
@@ -89,12 +89,12 @@ test("mobile navigation opens closes and retains public links", async ({
 
   for (const destination of primaryDestinations) {
     await expect(
-      mobileNav.getByRole("button", { name: destination, exact: true }),
+      mobileNav.getByRole("link", { name: destination, exact: true }),
     ).toBeVisible();
   }
 
   await expect(
-    page.getByRole("banner").getByRole("button", {
+    page.getByRole("banner").getByRole("link", {
       name: "Iniciar sesión",
       exact: true,
     }),
@@ -130,9 +130,9 @@ test("the full-screen menu closes with Escape or a choice and locks the page beh
   await expect
     .poll(() => mobileNav.evaluate((panel) => Math.round(panel.getBoundingClientRect().bottom)))
     .toBe(812);
-  await expect(mobileNav.getByRole("button", { name: "Solicitar acceso" })).toBeInViewport({ ratio: 1 });
+  await expect(mobileNav.getByRole("link", { name: "Solicitar acceso" })).toBeInViewport({ ratio: 1 });
 
-  await mobileNav.getByRole("button", { name: "Servicios", exact: true }).click();
+  await mobileNav.getByRole("link", { name: "Servicios", exact: true }).click();
   await expect(mobileNav).toBeHidden();
   await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden");
 });
@@ -261,17 +261,17 @@ test("VETNEB badge position across desktop viewports", async ({ page }) => {
 
     await expect(nav).toBeVisible();
 
-    const clinics = nav.getByRole("button", {
+    const clinics = nav.getByRole("link", {
       name: "Clínicas",
       exact: true,
     });
 
-    const logo = nav.getByRole("button", {
+    const logo = nav.getByRole("link", {
       name: "VETNEB",
       exact: true,
     });
 
-    const particulars = nav.getByRole("button", {
+    const particulars = nav.getByRole("link", {
       name: "Particulares",
       exact: true,
     });
@@ -280,7 +280,7 @@ test("VETNEB badge position across desktop viewports", async ({ page }) => {
     await expect(logo).toBeVisible();
     await expect(particulars).toBeVisible();
 
-    const labels = (await nav.getByRole("button").allTextContents())
+    const labels = (await nav.getByRole("link").allTextContents())
       .map((value) => value.trim());
 
     const clinicIndex = labels.indexOf("Clínicas");
@@ -314,9 +314,9 @@ test("VETNEB badge position across desktop viewports", async ({ page }) => {
     const geometry = await page.evaluate(() => {
       const header = document.querySelector("header");
       const controls = Array.from(
-        header?.querySelectorAll("button") ?? [],
-      ).filter((button) => {
-        const rect = button.getBoundingClientRect();
+        header?.querySelectorAll("a, button") ?? [],
+      ).filter((control) => {
+        const rect = control.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;
       });
 
@@ -379,14 +379,14 @@ test("VETNEB navigation remains responsive", async ({ page }) => {
     await expect(mobileNav).toBeVisible();
 
     await expect(
-      mobileNav.getByRole("button", {
+      mobileNav.getByRole("link", {
         name: "Clínicas",
         exact: true,
       }),
     ).toBeVisible();
 
     await expect(
-      mobileNav.getByRole("button", {
+      mobileNav.getByRole("link", {
         name: "Particulares",
         exact: true,
       }),
@@ -412,7 +412,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
 
   const expectedOrder = [
     "Servicios",
-    "Profesionales",
+    "Veterinarias",
     "Clínicas",
     "VETNEB",
     "Particulares",
@@ -430,7 +430,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
 
     await expect(nav).toBeVisible();
 
-    const labels = (await nav.getByRole("button").allTextContents()).map(
+    const labels = (await nav.getByRole("link").allTextContents()).map(
       (value) => value.trim(),
     );
 
@@ -489,7 +489,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
     expect(m.overflow, `overflow at ${width}px`).toBeLessThanOrEqual(0);
 
     await expect(
-      nav.getByRole("button", { name: "VETNEB", exact: true }),
+      nav.getByRole("link", { name: "VETNEB", exact: true }),
     ).toBeInViewport({ ratio: 1 });
   }
 });
@@ -512,7 +512,7 @@ test("access CTA visibility follows the 1280 and 1536 breakpoints", async ({
 
     const cta = page
       .getByRole("banner")
-      .getByRole("button", { name: "Solicitar acceso", exact: true });
+      .getByRole("link", { name: "Solicitar acceso", exact: true });
 
     if (visible) {
       await expect(cta, `CTA at ${width}px`).toBeVisible();
@@ -532,7 +532,7 @@ test("access CTA visibility follows the 1280 and 1536 breakpoints", async ({
     const contact = page
       .getByRole("banner")
       .getByRole("navigation", { name: "Navegación principal" })
-      .getByRole("button", { name: "Contacto", exact: true });
+      .getByRole("link", { name: "Contacto", exact: true });
 
     if (width >= 1280) {
       await expect(contact, `Contacto at ${width}px`).toBeVisible();
@@ -563,7 +563,7 @@ for (const { width, height, isMenu } of [
     const heading = page.locator("#contact-form-heading");
     const requestAccess = async () => {
       if (isMenu) await header.locator("summary").first().click();
-      await header.getByRole("button", { name: "Solicitar acceso", exact: true }).click();
+      await header.getByRole("link", { name: "Solicitar acceso", exact: true }).click();
     };
 
     await requestAccess();
@@ -585,7 +585,7 @@ test("the two laboratory studies lead to their own block", async ({ page }) => {
     ["Diagnóstico Integral", "diagnostico-integral"],
   ] as const) {
     await page.goto("/");
-    await page.getByRole("button", { name: `Ver ${name}` }).click();
+    await page.getByRole("link", { name: `Ver ${name}` }).click();
     await expect(page).toHaveURL(`/laboratorio-patologico-veterinario#${anchor}`);
     await expectBelowHeader(page, page.locator(`#${anchor}`).getByRole("heading"));
   }
@@ -595,7 +595,7 @@ test("the footer also leads to Precios", async ({ page }) => {
   await page.goto("/");
   await page
     .getByRole("navigation", { name: "Navegación secundaria" })
-    .getByRole("button", { name: "Precios", exact: true })
+    .getByRole("link", { name: "Precios", exact: true })
     .click();
   await expect(page).toHaveURL("/precios");
 });

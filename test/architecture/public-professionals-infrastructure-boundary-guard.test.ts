@@ -287,8 +287,9 @@ test("El barrel de infrastructure re-exporta el mapping y el repository", () => 
     [
       'export * from "./public-professionals-mapping.ts";',
       'export * from "./public-professionals-repository.ts";',
+      'export * from "./public-guide-metrics-repository.ts";',
     ],
-    "el barrel debe ser sólo dos re-exports, sin lógica adicional",
+    "el barrel debe ser sólo re-exports, sin lógica adicional",
   );
 });
 

@@ -55,7 +55,7 @@ test.describe("offline public page", () => {
     await expect(page.locator('section[aria-labelledby="offline-heading"]')).toBeVisible();
 
     const retry = page.getByRole("button", { name: /reintentar/i });
-    const home = page.getByRole("button", { name: /volver al inicio/i });
+    const home = page.getByRole("link", { name: /volver al inicio/i });
 
     await expect(retry).toBeVisible();
     await expect(retry).toBeEnabled();

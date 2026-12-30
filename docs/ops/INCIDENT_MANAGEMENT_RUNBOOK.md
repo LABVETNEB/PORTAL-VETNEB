@@ -96,6 +96,16 @@ connection strings, dumps ni datos clínicos.
 4. Asignar Incident Commander y roles.
 5. Abrir timeline.
 
+Señales automáticas:
+
+- Correo «El portal tuvo N errores»: trae rutas, cantidad y `requestId`. Buscar ese
+  `requestId` en los registros del backend.
+- Correo de GitHub «Uptime Monitor failed»: el sitio o `/health` no respondió en
+  cinco intentos. Abrir la corrida para ver cuál.
+
+La falta de correos no prueba que todo funcione: ver los límites en
+[report-seals-push-alerts.md](../implementation/report-seals-push-alerts.md).
+
 ### 6.2 Contener
 
 Acciones posibles según autorización:

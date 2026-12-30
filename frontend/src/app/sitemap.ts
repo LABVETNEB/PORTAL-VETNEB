@@ -1,7 +1,16 @@
 import type { MetadataRoute } from "next";
+import { buildCityHref, buildProfessionalDetailHref } from "@/lib/public-professionals";
+import { readPublicDirectory } from "@/lib/public-guide-server";
 import { SITE_URL } from "@/lib/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+/**
+ * Without the directory it fails on purpose: search engines keep the previous
+ * sitemap, while one without clinics would tell them the profiles are gone.
+ */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { cities, clinics } = await readPublicDirectory();
   const now = new Date();
 
   return [
@@ -65,5 +74,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.65,
     },
+    ...["/verificar", "/privacidad", "/terminos"].map((path) => ({
+      url: `${SITE_URL}${path}`,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
+    ...cities.map(({ slug }) => ({
+      url: `${SITE_URL}${buildCityHref(slug)}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
+    })),
+    ...clinics.map(({ clinicId, updatedAt }) => ({
+      url: `${SITE_URL}${buildProfessionalDetailHref(clinicId)}`,
+      lastModified: new Date(updatedAt),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
   ];
 }

@@ -40,6 +40,7 @@ const API_PATH_PREFIX = "/api/";
 const DASHBOARD_PATH_PREFIX = "/dashboard";
 const CSP_HEADER = "Content-Security-Policy";
 const PUBLIC_PROFILE_PATH = /^\/profesionales\/([1-9]\d*)$/;
+const PUBLIC_LISTING_PATH = /^\/profesionales(?:\/ciudad\/[a-z0-9-]+)?$/;
 
 function signClientIpFor(request: NextRequest, method: string, path: string) {
   return buildSignedClientIpHeaders({
@@ -64,15 +65,17 @@ function forwardApiRequestWithSignedClientIp(request: NextRequest) {
   });
 }
 
-// The public profile page reads its profile on the server. That read is signed here,
+// The public profile page reads its profile on the server, and the listing pages read
+// their first clinics. That read is signed here,
 // for its exact method and path, so it counts against the visitor's own quota and not
 // against one shared by everybody. Any other document only loses forged values.
-function signPublicProfileRead(request: NextRequest) {
-  const clinicId = PUBLIC_PROFILE_PATH.exec(request.nextUrl.pathname)?.[1];
+function signPublicProfessionalsRead(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const read = PUBLIC_LISTING_PATH.test(pathname)
+    ? "search"
+    : PUBLIC_PROFILE_PATH.exec(pathname)?.[1];
 
-  return clinicId
-    ? signClientIpFor(request, "GET", `/api/public/professionals/${clinicId}`)
-    : null;
+  return read ? signClientIpFor(request, "GET", `/api/public/professionals/${read}`) : null;
 }
 
 // Next reads the nonce from the request header and stamps its own scripts; the
@@ -85,7 +88,7 @@ function forwardDocumentWithNonce(request: NextRequest) {
     reportTo: buildCspReportingEndpointConfig(process.env.NEXT_PUBLIC_SITE_URL)
       ?.reportToGroup,
   });
-  const headers = applyClientIpHeaders(request.headers, signPublicProfileRead(request));
+  const headers = applyClientIpHeaders(request.headers, signPublicProfessionalsRead(request));
   headers.set(CSP_HEADER, policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set(CSP_HEADER, policy);

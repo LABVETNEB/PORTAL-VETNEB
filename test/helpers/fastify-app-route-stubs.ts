@@ -752,6 +752,11 @@ export function buildFastifyDispatchRouteStubs() {
     particularStudyTrackingRoutes: buildParticularStudyTrackingRouteStubs(),
     particularTokensRoutes: buildParticularTokensRouteStubs(),
     publicProfessionalsRoutes: buildPublicProfessionalsRouteStubs(),
+    publicGuideRoutes: {
+      eventsRateLimitStore: createMemoryRateLimitStore(),
+      listPublicDirectory: async () => [],
+      recordGuideEvent: async () => undefined,
+    },
     publicPricingRoutes: {
       listPublicPricingItems: async () => [],
     },

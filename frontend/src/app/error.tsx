@@ -5,10 +5,13 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { PublicRouteControl } from "@/components/public/PublicRouteControl";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
+import { useReportPageError } from "@/lib/report-page-error";
 
 // D-01: a render or payload failure below the root layout. The copy is fixed:
 // neither the error's message nor its digest reaches the DOM.
 export default function AppError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  useReportPageError();
+
   return (
     <main className="flex min-h-[62vh] items-center justify-center px-4 py-16">
       <section

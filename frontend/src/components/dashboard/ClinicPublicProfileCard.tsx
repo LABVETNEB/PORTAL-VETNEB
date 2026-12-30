@@ -24,13 +24,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  getClinicGuideMetrics,
   getClinicPublicProfile,
   updateClinicPublicProfile,
   uploadClinicPublicProfileAvatar,
   deleteClinicPublicProfileAvatar,
+  type ClinicGuideMetrics,
   type ClinicPublicProfile,
   type ClinicPublicProfileUpdatePayload,
 } from "@/lib/api";
+import { buildMapLink, getMapPoint, type GeoPoint } from "@/lib/geolocation";
+import { PROVINCES } from "@/lib/clinic-attention";
+import { ClinicAttentionDialog } from "@/components/dashboard/ClinicAttentionDialog";
+import { ClinicLocationDialog } from "@/components/dashboard/ClinicLocationDialog";
 import { ModuleCardSections } from "@/components/dashboard/ModuleCard";
 import { PasswordChangePanel } from "@/components/dashboard/PasswordChangePanel";
 import { cn } from "@/lib/utils";
@@ -45,6 +51,7 @@ type ProfileFormState = {
   publicAddress: string;
   mapLink: string;
   locality: string;
+  province: string;
   country: string;
   isPublic: boolean;
 };
@@ -59,6 +66,7 @@ const INITIAL_FORM_STATE: ProfileFormState = {
   publicAddress: "",
   mapLink: "",
   locality: "",
+  province: "",
   country: "",
   isPublic: false,
 };
@@ -74,6 +82,8 @@ const ALLOWED_AVATAR_MIME_TYPES = new Set([
   "image/webp",
 ]);
 const PROFILE_FORM_ID = "clinic-public-profile-form";
+const MISSING_MAP_POINT_HINT =
+  "El enlace a mapa no trae el punto exacto: use “Marcar en el mapa” en Contacto para aparecer en “Cerca de mí”.";
 const STATUS_TAB_ID = "estado";
 const PASSWORD_TAB_ID = "cambiar-contrasena";
 
@@ -247,6 +257,7 @@ function toFormState(profile: ClinicPublicProfile): ProfileFormState {
     publicAddress: profile.publicAddress ?? "",
     mapLink: profile.mapLink ?? "",
     locality: profile.locality ?? "",
+    province: profile.attention?.province ?? "",
     country: profile.country ?? "",
     isPublic: profile.isPublic,
   };
@@ -265,6 +276,7 @@ function buildPayload(formState: ProfileFormState): ClinicPublicProfileUpdatePay
     locality: normalizeOptionalText(formState.locality),
     country: normalizeOptionalText(formState.country),
     isPublic: formState.isPublic,
+    attention: { province: normalizeOptionalText(formState.province) },
   };
 }
 
@@ -296,6 +308,9 @@ export function ClinicPublicProfileCard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
   const [isAvatarDeleting, setIsAvatarDeleting] = useState(false);
+  const [isPickingPoint, setIsPickingPoint] = useState(false);
+  const [isEditingAttention, setIsEditingAttention] = useState(false);
+  const [guideMetrics, setGuideMetrics] = useState<ClinicGuideMetrics | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [profileLoadErrorMessage, setProfileLoadErrorMessage] = useState<
@@ -346,6 +361,8 @@ export function ClinicPublicProfileCard() {
 
   useEffect(() => {
     void loadProfile();
+    // Only informative: without it the line does not show.
+    getClinicGuideMetrics().then(setGuideMetrics, () => undefined);
 
     return () => {
       clearAvatarObjectUrl();
@@ -473,7 +490,12 @@ export function ClinicPublicProfileCard() {
 
       setProfile(response.profile);
       setFormState(toFormState(response.profile));
-      setStatusMessage(response.message);
+      const savedMapLink = response.profile.mapLink;
+      setStatusMessage(
+        savedMapLink && !getMapPoint(savedMapLink)
+          ? `${response.message} ${MISSING_MAP_POINT_HINT}`
+          : response.message,
+      );
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -483,6 +505,13 @@ export function ClinicPublicProfileCard() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function handleSelectPoint(point: GeoPoint) {
+    updateField("mapLink", buildMapLink(point));
+    setIsPickingPoint(false);
+    setErrorMessage(null);
+    setStatusMessage("Punto cargado. Guarde el perfil para publicarlo.");
   }
 
   const publication = profile?.publication;
@@ -517,6 +546,36 @@ export function ClinicPublicProfileCard() {
   const completionSummary = completionSummaryParts.length
     ? completionSummaryParts.join(" · ")
     : "Todos los campos de publicación están completos.";
+
+  const guideContacts = guideMetrics
+    ? guideMetrics.contact_whatsapp +
+      guideMetrics.contact_phone +
+      guideMetrics.contact_email +
+      guideMetrics.contact_map
+    : 0;
+  // Rendered twice and shown once: under the logo on phones and next to
+  // Guardar from 768px up.
+  const guideControls = (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="md:h-10"
+        aria-haspopup="dialog"
+        onClick={() => setIsEditingAttention(true)}
+        disabled={isWorking || !profile}
+      >
+        Horarios, guardia y equipo
+      </Button>
+      {guideMetrics ? (
+        <p className="text-xs text-muted-foreground">
+          Últimos {guideMetrics.days} días: {guideMetrics.profile_view} visitas y {guideContacts}{" "}
+          contactos desde su ficha.
+        </p>
+      ) : null}
+    </>
+  );
 
   const isStatusTabActive = activeTabId === STATUS_TAB_ID;
 
@@ -660,6 +719,7 @@ export function ClinicPublicProfileCard() {
           </div>
         </div>
       </div>
+      <div className="flex flex-wrap items-center gap-2 px-1 md:hidden">{guideControls}</div>
     </div>
   );
 
@@ -743,19 +803,41 @@ export function ClinicPublicProfileCard() {
           />
         </div>
 
-        <div>
-          <label htmlFor="clinic-profile-country" className="field-label">
-            País
-          </label>
-          <Input
-            id="clinic-profile-country"
-            name="country"
-            type="text"
-            required
-            value={formState.country}
-            onChange={(event) => updateField("country", event.target.value)}
-            disabled={isWorking}
-          />
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label htmlFor="clinic-profile-province" className="field-label">
+              Provincia
+            </label>
+            <select
+              id="clinic-profile-province"
+              name="province"
+              className="field-select"
+              value={formState.province}
+              onChange={(event) => updateField("province", event.target.value)}
+              disabled={isWorking}
+            >
+              <option value="">Sin indicar</option>
+              {PROVINCES.map((province) => (
+                <option key={province} value={province}>
+                  {province}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="clinic-profile-country" className="field-label">
+              País
+            </label>
+            <Input
+              id="clinic-profile-country"
+              name="country"
+              type="text"
+              required
+              value={formState.country}
+              onChange={(event) => updateField("country", event.target.value)}
+              disabled={isWorking}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -812,9 +894,29 @@ export function ClinicPublicProfileCard() {
         </div>
 
         <div>
-          <label htmlFor="clinic-profile-map-link" className="field-label">
-            Enlace a mapa
-          </label>
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor="clinic-profile-map-link" className="field-label">
+              Enlace a mapa
+            </label>
+            <button
+              type="button"
+              onClick={() => setIsPickingPoint(true)}
+              disabled={isWorking}
+              aria-haspopup="dialog"
+              className="-my-1 rounded py-1 text-xs font-semibold text-vetneb-teal underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55"
+            >
+              Marcar en el mapa
+            </button>
+          </div>
+          {isPickingPoint ? (
+            <ClinicLocationDialog
+              initialPoint={getMapPoint(formState.mapLink)}
+              address={formState.publicAddress}
+              locality={formState.locality}
+              onSelect={handleSelectPoint}
+              onClose={() => setIsPickingPoint(false)}
+            />
+          ) : null}
           <Input
             id="clinic-profile-map-link"
             name="mapLink"
@@ -1119,9 +1221,25 @@ export function ClinicPublicProfileCard() {
           data-clinic-profile-desktop-actions="true"
           className="hidden md:mt-auto md:flex md:min-h-12 md:shrink-0 md:items-center md:justify-end md:gap-2 md:border-t md:border-vetneb-line/70 md:pt-2"
         >
+          {isPasswordTabActive ? null : (
+            <div className="mr-auto flex min-w-0 items-center gap-3">{guideControls}</div>
+          )}
           {saveProfileButton}
         </div>
       </div>
+      {isEditingAttention && profile ? (
+        <ClinicAttentionDialog
+          profile={profile}
+          onSaved={(saved, message) => {
+            // The form keeps what is still unsaved in it.
+            setProfile(saved);
+            setIsEditingAttention(false);
+            setErrorMessage(null);
+            setStatusMessage(message);
+          }}
+          onClose={() => setIsEditingAttention(false)}
+        />
+      ) : null}
     </div>
   );
 

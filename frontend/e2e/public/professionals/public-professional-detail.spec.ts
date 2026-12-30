@@ -9,9 +9,10 @@ const FAILING_DETAIL_PATH = "/profesionales/500";
 const DETAIL_API_PATH = `/api/public/professionals/${CLINIC_ID}`;
 const FAILING_DETAIL_API_PATH = "/api/public/professionals/500";
 const APP_VERSION_API_PATH = "/api/app-version";
+const EVENTS_API_PATH = "/api/public/guide/events";
 const ALLOWED_API_PATHS = new Set([DETAIL_API_PATH, FAILING_DETAIL_API_PATH, APP_VERSION_API_PATH]);
-const DETAIL_TITLE = "Perfil profesional veterinario | Portal VETNEB";
-const ERROR_COPY = "No se pudo cargar el perfil profesional solicitado.";
+const DETAIL_TITLE = "Clínica Pública E2E — Veterinaria en Rosario, Santa Fe | Portal VETNEB";
+const ERROR_COPY = "No se pudo cargar la ficha de la clínica.";
 
 // Only a profile the server could not read is requested by the browser. next dev
 // runs React StrictMode, which mounts the fetch effect twice (the
@@ -37,11 +38,17 @@ function trackApiRequests(page: Page) {
       requests
         .map(pathnameOf)
         .filter((pathname) => pathname.startsWith("/api/public/professionals")),
-    // Allow only GETs to the professional detail endpoint plus the public
-    // production AppVersionGate request; every other /api/ call fails closed.
+    events: () =>
+      requests.filter((request) => pathnameOf(request) === EVENTS_API_PATH).map((request) => request.postDataJSON()),
+    // Allow only GETs to the professional detail endpoint, the anonymous counters
+    // and the public production AppVersionGate request; every other call fails closed.
     unexpectedApiCalls: () =>
       requests
-        .filter((request) => !ALLOWED_API_PATHS.has(pathnameOf(request)) || request.method() !== "GET")
+        .filter((request) =>
+          pathnameOf(request) === EVENTS_API_PATH
+            ? request.method() !== "POST"
+            : !ALLOWED_API_PATHS.has(pathnameOf(request)) || request.method() !== "GET",
+        )
         .map((request) => `${request.method()} ${pathnameOf(request)}`),
   };
 }
@@ -91,30 +98,40 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     expect(response?.ok(), `${DETAIL_PATH} should return a successful response`).toBeTruthy();
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Perfil profesional", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Clínica Pública E2E", exact: true }),
     ).toBeVisible();
     await expectDetailMetadata(page, DETAIL_PATH);
 
     const profile = page.getByRole("article");
+    for (const chip of ["Guardia 24 h", "Atiende urgencias", "Clínica verificada"]) {
+      await expect(profile.getByText(chip, { exact: true })).toBeVisible();
+    }
+    await expect(profile.getByText("Rosario, Santa Fe", { exact: true })).toBeVisible();
+    await expect(profile.getByText("08:00 a 12:00 y 16:00 a 20:00", { exact: true })).toBeVisible();
+    await expect(profile.getByText("Martes a domingo", { exact: true })).toBeVisible();
+    await expect(profile.getByRole("heading", { name: "Equipo" })).toBeVisible();
+    await expect(profile.getByText("Ana Prueba", { exact: true })).toBeVisible();
     await expect(
-      profile.getByRole("heading", { name: "Clínica Pública E2E", exact: true }),
-    ).toBeVisible();
-    await expect(profile.getByText("Perfil verificado", { exact: true })).toBeVisible();
-    await expect(profile.getByText("Rosario, AR", { exact: true }).first()).toBeVisible();
+      profile.getByRole("button", { name: "Llamar a las urgencias de Clínica Pública E2E" }),
+    ).toHaveText("341 555 0000");
+    await expect(profile.getByRole("link", { name: "Más veterinarias en Rosario, Santa Fe" })).toHaveAttribute(
+      "href",
+      "/profesionales/ciudad/rosario-santa-fe",
+    );
     await expect(profile.getByText("Histopatología", { exact: true })).toBeVisible();
     await expect(profile.getByText("Biopsias", { exact: true })).toBeVisible();
     await expect(
       profile.getByText("Perfil público controlado para validación E2E.", { exact: true }),
     ).toBeVisible();
     await expect(profile.getByText("Dirección pública E2E 123", { exact: true })).toBeVisible();
-    await expect(profile.getByRole("heading", { name: "Relación con VETNEB" })).toBeVisible();
+    await expect(profile.getByText("Trabaja con VETNEB, el laboratorio")).toBeVisible();
 
     const email = profile.getByRole("button", { name: "Enviar email a Clínica Pública E2E" });
     await expect(email).toBeVisible();
     await expect(email).toHaveText("public-profile@example.com");
 
     const phone = profile.getByRole("button", {
-      name: "Contactar por teléfono a Clínica Pública E2E",
+      name: "Escribir por WhatsApp a Clínica Pública E2E",
     });
     await expect(phone).toBeVisible();
     await expect(phone).toHaveText("3411234567");
@@ -131,12 +148,20 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     ]);
     expect(new URL(page.url()).pathname).toBe(DETAIL_PATH);
 
-    const back = page.getByRole("button", { name: "Volver a la búsqueda" });
+    const back = page.getByRole("link", { name: "Volver a la búsqueda" });
     await expect(back).toBeVisible();
-    await expect(back).toHaveAttribute("data-public-route-href", "/profesionales");
+    await expect(back).toHaveAttribute("href", "/profesionales");
 
     expect(api.detailRequests(), "the server already read this profile").toEqual([]);
     expect(api.unexpectedApiCalls()).toEqual([]);
+    // Only what happened and on which clinic.
+    expect(new Set(api.events().map((event) => JSON.stringify(event)))).toEqual(
+      new Set(
+        ["profile_view", "contact_whatsapp", "contact_map"].map((event) =>
+          JSON.stringify({ event, clinicId: CLINIC_ID }),
+        ),
+      ),
+    );
   });
 
   test("renders the public error state when the detail endpoint fails", async ({ page }) => {
@@ -145,7 +170,7 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
     expect(response?.ok(), `${FAILING_DETAIL_PATH} should return a successful response`).toBeTruthy();
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Perfil profesional", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Clínica veterinaria", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(ERROR_COPY)).toBeVisible();
     await expect(page.getByText("Clínica Pública E2E")).toHaveCount(0);

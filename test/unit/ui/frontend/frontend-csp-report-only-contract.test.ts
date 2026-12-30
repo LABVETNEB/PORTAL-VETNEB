@@ -62,8 +62,8 @@ test("CSP Report-Only: preserves browser security headers from PR 745", () => {
   );
   assert.match(
     nextConfigSrc,
-    /camera=\(\)\s*,\s*microphone=\(\)\s*,\s*geolocation=\(\)\s*,\s*payment=\(\)\s*,\s*usb=\(\)\s*,\s*bluetooth=\(\)\s*,\s*serial=\(\)\s*,\s*hid=\(\)/,
-    "Permissions-Policy must remain exactly aligned with PR 745",
+    /camera=\(\)\s*,\s*microphone=\(\)\s*,\s*geolocation=\(self\)\s*,\s*payment=\(\)\s*,\s*usb=\(\)\s*,\s*bluetooth=\(\)\s*,\s*serial=\(\)\s*,\s*hid=\(\)/,
+    "Permissions-Policy must only allow geolocation, and only for this site",
   );
   assert.match(
     nextConfigSrc,

@@ -34,6 +34,7 @@ const expectedMigratedConsumers = [
   "server/routes/particular-audit.fastify.ts",
   "server/routes/particular-auth.fastify.ts",
   "server/routes/particular-study-tracking.fastify.ts",
+  "server/routes/push-subscriptions.fastify.ts",
   "server/routes/study-tracking.fastify.ts",
 ].sort();
 
@@ -222,7 +223,7 @@ test("report-access-token permanece módulo real y no shim", () => {
   }
 });
 
-test("los siete consumidores migrados apuntan al barrel Particular Access", () => {
+test("los ocho consumidores migrados apuntan al barrel Particular Access", () => {
   const canonicalConsumers = walkTsFiles("server")
     .filter((file) =>
       executableImportTargets(file).includes(particularInfrastructureIndex),

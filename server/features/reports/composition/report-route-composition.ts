@@ -12,6 +12,8 @@ import {
   parseOptionalDate,
   parseReportStudyType,
 } from "../domain/index.ts";
+import type { ReportSeal } from "../infrastructure/report-seal-code.ts";
+import type { SealedReportFile } from "./report-seal-composition.ts";
 import {
   createReportRouteService,
   type ReportRouteAuditInput,
@@ -72,6 +74,13 @@ export type AdminReportsRouteCompositionOptions = {
   getClinicById?: (clinicId: number) => Promise<ClinicRecord | null>;
   getReportById?: (reportId: number) => Promise<Report | null>;
   uploadReport?: (input: ReportUploadInput) => Promise<string>;
+  announceReport?: (input: { clinicId: number; reportId: number }) => void;
+  sealReport?: (input: {
+    file: Buffer;
+    mimeType: string;
+    now: Date;
+  }) => Promise<SealedReportFile | null>;
+  registerReportSeal?: (reportId: number, seal: ReportSeal) => Promise<void>;
   upsertReport?: (input: UpsertReportInput) => Promise<Report>;
   getParticularTokenById?: (
     tokenId: number,
@@ -228,6 +237,8 @@ async function loadDefaultAdminReportsDependencies() {
         studyTracking,
         reportCommands,
         uploadPersistence,
+        reportSeals,
+        push,
       ] = await Promise.all([
         import("../../../db.ts"),
         import("../../../lib/auth-security.ts"),
@@ -245,6 +256,8 @@ async function loadDefaultAdminReportsDependencies() {
         import("./report-upload-persistence-composition.ts").then(
           ({ loadReportUploadPersistence }) => loadReportUploadPersistence(),
         ),
+        import("./report-seal-composition.ts"),
+        import("../../push-notifications/index.ts"),
       ]);
 
       return {
@@ -262,6 +275,9 @@ async function loadDefaultAdminReportsDependencies() {
         getClinicById: db.getClinicById,
         getReportById: reportCommands.getReportById,
         uploadReport: storage.uploadReport,
+        announceReport: push.announceReport,
+        sealReport: reportSeals.sealUploadedReport,
+        registerReportSeal: reportSeals.registerReportSeal,
         upsertReport: reportCommands.createOrEditReport,
         getParticularTokenById: particular.getParticularTokenById,
         updateParticularTokenReport: particular.updateParticularTokenReport,
@@ -364,6 +380,15 @@ async function resolveAdminReportsDependencies(
     getClinicById: options.getClinicById ?? defaults!.getClinicById,
     getReportById: options.getReportById ?? defaults!.getReportById,
     uploadReport: options.uploadReport ?? defaults!.uploadReport,
+    announceReport:
+      options.announceReport ??
+      (legacyPersistenceInjected || !defaults ? () => undefined : defaults.announceReport),
+    // Con escrituras inyectadas no hay donde registrar el codigo: no se sella.
+    sealReport:
+      options.sealReport ??
+      (legacyPersistenceInjected || !defaults ? async () => null : defaults.sealReport),
+    registerReportSeal:
+      options.registerReportSeal ?? defaults?.registerReportSeal ?? unavailable,
     upsertReport: options.upsertReport ?? defaults!.upsertReport,
     getParticularTokenById:
       options.getParticularTokenById ?? defaults!.getParticularTokenById,
@@ -519,6 +544,8 @@ export async function createAdminReportWorkflowRouteComposition(
     getClinicById: async () => null,
     getReportById: async () => null,
     uploadReport: async () => "",
+    sealReport: async () => null,
+    announceReport: () => undefined,
     getParticularTokenById: async () => null,
     runReportPersistence: async () => {
       throw new Error("report upload unavailable");
