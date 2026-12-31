@@ -86,6 +86,7 @@ async function createTestApp(overrides: Record<string, unknown> = {}) {
       storagePath: string,
       fileName?: string,
     ) => `download:${storagePath}:${fileName ?? ""}`,
+    writeAuditLog: async () => {},
     now: () => new Date("2026-04-24T00:00:00.000Z").getTime(),
     ...overrides,
   });
@@ -780,5 +781,33 @@ test("reportsNativeRoutes GET /search countSearchReports recibe los mismos filtr
     assert.deepEqual(countCalls, [{ clinicId: 3, query: "Felix", studyType: undefined, currentStatus: "ready" }]);
   } finally {
     await app.close();
+  }
+});
+
+test("reportsNativeRoutes audita cada URL firmada que entrega y ninguna que rechaza", async () => {
+  const audits: Array<{ context: any; input: any }> = [];
+  const writeAuditLog = async (context: unknown, input: unknown) => {
+    audits.push({ context, input });
+  };
+  const app = await createTestApp({ writeAuditLog });
+  const missing = await createTestApp({ writeAuditLog, getReportById: async () => null });
+  const get = (target: typeof app, url: string) =>
+    target.inject({ method: "GET", url, headers: { cookie: `${ENV.cookieName}=session-token` } });
+
+  try {
+    for (const disposition of ["preview", "download"]) {
+      const url = `/api/reports/55/${disposition}-url`;
+      const response = await get(app, url);
+
+      assert.equal(response.statusCode, 200);
+      assert.equal((await get(missing, url)).statusCode, 404);
+
+      assert.deepEqual(audits.splice(0).map(({ context, input }) => [context.auth.clinicId, input]), [
+        [3, { event: "report.url_issued", clinicId: 3, reportId: 55, metadata: { disposition } }],
+      ]);
+    }
+  } finally {
+    await app.close();
+    await missing.close();
   }
 });

@@ -10,6 +10,7 @@ import type {
   StudyTrackingCase,
   StudyTrackingNotification,
 } from "../../drizzle/schema.ts";
+import { AUDIT_EVENTS, type AuditWriteInput } from "../lib/audit.ts";
 import { ENV } from "../lib/env.ts";
 import {
   getAllowedOrigins,
@@ -147,6 +148,7 @@ export type AdminParticularTokensNativeRoutesOptions = {
     isRead: boolean;
     readAt: Date | null;
   }) => Promise<StudyTrackingNotification>;
+  writeAuditLog?: (req: unknown, input: AuditWriteInput) => Promise<void>;
   now?: () => number;
 };
 
@@ -173,6 +175,7 @@ type NativeAdminParticularTokensDeps = Required<
     | "revokeParticularToken"
     | "deleteParticularToken"
     | "sendParticularTokenEmail"
+    | "writeAuditLog"
     | "getParticularStudyTrackingCase"
     | "getStudyTrackingCaseByReportId"
     | "createStudyTrackingCase"
@@ -213,6 +216,20 @@ function getSafeErrorName(error: unknown) {
     : "unknown_error";
 }
 
+function createAuditRequestLike(
+  request: FastifyRequest,
+  admin: Pick<AuthenticatedAdminUser, "id" | "username">,
+) {
+  return {
+    method: request.method,
+    originalUrl: request.url,
+    ip: request.ip,
+    headers: request.headers,
+    requestId: request.id,
+    adminAuth: { id: admin.id, username: admin.username },
+  };
+}
+
 async function authenticateAdminUser(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -248,6 +265,7 @@ export const adminParticularTokensNativeRoutes: FastifyPluginAsync<
     !!options.revokeParticularToken &&
     !!options.deleteParticularToken &&
     !!options.sendParticularTokenEmail &&
+    !!options.writeAuditLog &&
     !!options.getParticularStudyTrackingCase &&
     !!options.getStudyTrackingCaseByReportId &&
     !!options.createStudyTrackingCase &&
@@ -288,6 +306,7 @@ export const adminParticularTokensNativeRoutes: FastifyPluginAsync<
     sendParticularTokenEmail:
       options.sendParticularTokenEmail ??
       defaultDeps!.sendParticularTokenEmail,
+    writeAuditLog: options.writeAuditLog ?? defaultDeps!.writeAuditLog,
     getParticularStudyTrackingCase:
       options.getParticularStudyTrackingCase ??
       defaultDeps!.getParticularStudyTrackingCase,
@@ -465,6 +484,23 @@ export const adminParticularTokensNativeRoutes: FastifyPluginAsync<
       return reply.code(400).send({
         success: false,
         error: "El informe no pertenece a la clínica indicada",
+      });
+    }
+
+    // El alta se registra aunque falle el envío: el token llegó a existir.
+    if ("tokenId" in result || result.kind === "success") {
+      const sent = result.kind === "success";
+
+      await deps.writeAuditLog(createAuditRequestLike(request, admin), {
+        event: AUDIT_EVENTS.PARTICULAR_TOKEN_CREATED,
+        clinicId: parsed.data.clinicId,
+        reportId: parsed.data.reportId ?? null,
+        metadata: {
+          particularTokenId: sent ? result.particularToken.id : result.tokenId,
+          tokenLast4: sent ? result.particularToken.tokenLast4 : undefined,
+          emailSent: sent,
+          revoked: !sent && result.cleanupError === undefined,
+        },
       });
     }
 
@@ -648,6 +684,19 @@ export const adminParticularTokensNativeRoutes: FastifyPluginAsync<
 
     logApplicationIssues(result.issues);
 
+    if (result.updated) {
+      await deps.writeAuditLog(createAuditRequestLike(request, admin), {
+        event: AUDIT_EVENTS.PARTICULAR_TOKEN_REPORT_CHANGED,
+        clinicId: result.updated.clinicId,
+        reportId: result.updated.reportId,
+        metadata: {
+          particularTokenId: tokenId,
+          tokenLast4: result.updated.tokenLast4,
+          previousReportId: result.previousReportId,
+        },
+      });
+    }
+
     return reply.code(200).send({
       success: true,
       message:
@@ -693,6 +742,13 @@ export const adminParticularTokensNativeRoutes: FastifyPluginAsync<
       });
     }
 
+    await deps.writeAuditLog(createAuditRequestLike(request, admin), {
+      event: AUDIT_EVENTS.PARTICULAR_TOKEN_DELETED,
+      clinicId: result.clinicId,
+      reportId: result.reportId,
+      metadata: { particularTokenId: result.deletedTokenId },
+    });
+
     return reply.code(200).send({
       success: true,
       message: "Token particular eliminado correctamente",
@@ -732,6 +788,13 @@ export const adminParticularTokensNativeRoutes: FastifyPluginAsync<
         error: "Token particular no encontrado",
       });
     }
+
+    await deps.writeAuditLog(createAuditRequestLike(request, admin), {
+      event: AUDIT_EVENTS.PARTICULAR_TOKEN_DELETED,
+      clinicId: result.clinicId,
+      reportId: result.reportId,
+      metadata: { particularTokenId: result.deletedTokenId },
+    });
 
     return reply.code(200).send({
       success: true,

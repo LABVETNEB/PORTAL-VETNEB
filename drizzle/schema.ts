@@ -182,8 +182,12 @@ export const AUDIT_EVENTS = [
   "study_tracking.notification.created",
   "report_access_token.created",
   "report_access_token.revoked",
+  "particular_token.created",
+  "particular_token.report_changed",
+  "particular_token.deleted",
   "report.public_accessed",
   "report.particular_url_issued",
+  "report.url_issued",
   "logistics.route_plan.lifecycle_changed",
   "logistics.route_event.created",
 ] as const;

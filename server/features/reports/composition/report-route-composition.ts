@@ -157,6 +157,7 @@ const auditEventNames = {
   reportUploaded: "report.uploaded",
   workflowStageChanged: "report.workflow_stage.changed",
   specialStainChanged: "report.special_stain.changed",
+  urlIssued: "report.url_issued",
 } as const;
 
 type ResolvedAdminReportsDependencies = Required<
@@ -508,6 +509,16 @@ export async function createAdminReportsRouteComposition(
       hashSessionToken: dependencies.hashSessionToken,
     },
     service,
+    auditUrlIssued: (
+      context: unknown,
+      input: { clinicId: number; reportId: number; disposition: "preview" | "download" },
+    ) =>
+      dependencies.writeAuditLog(context, {
+        event: auditEventNames.urlIssued,
+        clinicId: input.clinicId,
+        reportId: input.reportId,
+        metadata: { disposition: input.disposition },
+      }),
   };
 }
 

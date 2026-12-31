@@ -79,6 +79,7 @@ async function createClinicApp(overrides: Record<string, unknown> = {}) {
     getReportStatusHistory: async () => [],
     createSignedReportUrl: async (path: string) => `preview:${path}`,
     createSignedReportDownloadUrl: async (path: string) => `download:${path}`,
+    writeAuditLog: async () => {},
     now: () => new Date("2026-04-24T00:00:00.000Z").getTime(),
     ...overrides,
   });

@@ -46,6 +46,17 @@ export function normalizeLoginRateLimitIdentifier(identifier: string): string {
   );
 }
 
+// Un token pegado como usuario, entero o cortado, no se registra: es una credencial.
+const TOKEN_LIKE_IDENTIFIER_RE = /[0-9a-f]{32,}/i;
+
+export function loginIdentifierForLog(
+  identifier: string | null | undefined,
+): string | null {
+  const trimmed = identifier?.trim();
+
+  return trimmed && !TOKEN_LIKE_IDENTIFIER_RE.test(trimmed) ? trimmed : null;
+}
+
 export function normalizeLoginRateLimitIpAddress(
   ipAddress?: string | null,
 ): string {

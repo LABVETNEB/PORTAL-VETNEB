@@ -402,6 +402,13 @@ function parseRoutePlanStatus(
   return { error: "status invalido" };
 }
 
+// Los estados siguientes sólo se alcanzan por las acciones del ciclo de vida, que
+// validan la transición y la auditan.
+const INITIAL_ROUTE_PLAN_STATUSES: readonly RoutePlanStatus[] = [
+  "draft",
+  "planned",
+];
+
 function parseRoutePlanningMode(
   value: unknown,
 ): { value?: RoutePlanningMode; error?: string } {
@@ -483,6 +490,10 @@ function buildCreateRoutePlanInput(
     return { error: status.error };
   }
 
+  if (status.value && !INITIAL_ROUTE_PLAN_STATUSES.includes(status.value)) {
+    return { error: "status inicial debe ser draft o planned" };
+  }
+
   const planningMode = parseRoutePlanningMode(body.planningMode);
 
   if (planningMode.error) {
@@ -548,13 +559,7 @@ function buildUpdateRoutePlanInput(
   }
 
   if ("status" in body) {
-    const status = parseRoutePlanStatus(body.status);
-
-    if (status.error) {
-      return { error: status.error };
-    }
-
-    input.status = status.value;
+    return { error: "status se cambia con release, start, complete o cancel" };
   }
 
   if ("planningMode" in body) {

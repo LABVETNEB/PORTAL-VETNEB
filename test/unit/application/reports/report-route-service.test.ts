@@ -247,6 +247,7 @@ test("signed preview y download respetan success, not_found y fileName", async (
 
   assert.deepEqual(await service.getSignedPreviewUrl(88), {
     type: "signed",
+    clinicId: report.clinicId,
     previewUrl: "preview-url",
   });
   assert.deepEqual(await service.getSignedPreviewUrl(404), {
@@ -254,6 +255,7 @@ test("signed preview y download respetan success, not_found y fileName", async (
   });
   assert.deepEqual(await service.getSignedDownloadUrl(88), {
     type: "signed",
+    clinicId: report.clinicId,
     downloadUrl: "download-url",
   });
   assert.deepEqual(await service.getSignedDownloadUrl(404), {

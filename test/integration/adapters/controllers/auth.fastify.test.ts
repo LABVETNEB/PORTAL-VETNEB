@@ -527,8 +527,13 @@ test(
           role: "clinic_staff",
         };
       },
-      verifyPassword: async (password: string, passwordHash: string) => {
+      verifyPassword: async (password: string, passwordHash: string | null) => {
         assert.equal(password, "secret");
+
+        if (passwordHash === null) {
+          return { valid: false, needsRehash: false };
+        }
+
         assert.equal(passwordHash, "clinic-hash");
 
         return {
@@ -611,8 +616,13 @@ test(
           role: "clinic_owner",
         };
       },
-      verifyPassword: async (password: string, passwordHash: string) => {
+      verifyPassword: async (password: string, passwordHash: string | null) => {
         assert.equal(password, "secret");
+
+        if (passwordHash === null) {
+          return { valid: false, needsRehash: false };
+        }
+
         assert.equal(passwordHash, "clinic-hash");
 
         return {
@@ -2335,3 +2345,92 @@ test(
     }
   },
 );
+
+test("el login unificado no registra un token de particular usado como identificador", async () => {
+  const attempts: Array<Record<string, unknown>> = [];
+  const token = "0123456789abcdef".repeat(4);
+  const app = await createTestApp({
+    loginRateLimitMaxAttempts: 2,
+    getAdminUserByUsername: async () => null,
+    getClinicUserByUsername: async () => null,
+    getParticularTokenByTokenHash: async () => null,
+    recordLoginFailedAttempt: async (input: Record<string, unknown>) => {
+      attempts.push(input);
+    },
+  });
+  const login = (identifier: string) =>
+    app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { origin: "http://localhost:3000" },
+      payload: { identifier, password: "otra-clave" },
+    });
+
+  try {
+    const statuses = [];
+
+    for (let index = 0; index < 3; index += 1) {
+      statuses.push((await login(token)).statusCode);
+    }
+
+    // Copiado incompleto o con texto alrededor sigue siendo parte del token.
+    await login(`token: ${token.slice(0, 40)}`);
+    await login("clinica@vetneb");
+
+    assert.deepEqual(statuses, [401, 401, 429]);
+    assert.deepEqual(
+      attempts.map(({ username, reason }) => ({ username, reason })),
+      [
+        { username: null, reason: "invalid_credentials" },
+        { username: null, reason: "invalid_credentials" },
+        { username: null, reason: "rate_limited" },
+        { username: null, reason: "invalid_credentials" },
+        { username: "clinica@vetneb", reason: "invalid_credentials" },
+      ],
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+test("el login unificado verifica lo mismo exista o no la cuenta", async () => {
+  const admin = { id: 1, username: "cuenta", passwordHash: "admin-hash" };
+  const clinicUser = {
+    id: 9,
+    clinicId: 3,
+    username: "cuenta",
+    passwordHash: "clinic-hash",
+    authProId: null,
+    role: "clinic_owner",
+  };
+
+  for (const [hasAdmin, hasClinic] of [[false, false], [true, false], [false, true], [true, true]]) {
+    const hashes: Array<string | null> = [];
+    const app = await createTestApp({
+      getAdminUserByUsername: async () => (hasAdmin ? admin : null),
+      getClinicUserByUsername: async () => (hasClinic ? clinicUser : null),
+      verifyPassword: async (_password: string, hash: string | null) => {
+        hashes.push(hash);
+        // Ni siquiera un verificador que acepta todo autentica sin cuenta.
+        return { valid: hash === null, needsRehash: false };
+      },
+    });
+
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        headers: { origin: "http://localhost:3000" },
+        payload: { identifier: "cuenta", password: "otra-clave" },
+      });
+
+      assert.equal(response.statusCode, 401);
+      assert.deepEqual(hashes, [
+        hasAdmin ? "admin-hash" : null,
+        hasClinic ? "clinic-hash" : null,
+      ]);
+    } finally {
+      await app.close();
+    }
+  }
+});

@@ -174,6 +174,7 @@ async function createIntegrationApp() {
       storagePath: string,
       fileName?: string,
     ) => `download:${storagePath}:${fileName ?? ""}`,
+    writeAuditLog: async () => {},
   });
 
   return {

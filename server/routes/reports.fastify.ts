@@ -5,6 +5,7 @@ import type {
 } from "fastify";
 
 import type { Report, ReportStatus } from "../../drizzle/schema.ts";
+import type { AuditWriteInput } from "../lib/audit.ts";
 import {
   getAllowedOrigins,
   getAllowedOriginForCors,
@@ -86,6 +87,7 @@ export type ReportsNativeRoutesOptions = {
     storagePath: string,
     fileName?: string,
   ) => Promise<string>;
+  writeAuditLog?: (req: unknown, input: AuditWriteInput) => Promise<void>;
   now?: () => number;
 };
 
@@ -109,6 +111,20 @@ function applyCorsHeaders(
   reply.header("vary", "Origin");
   reply.header("access-control-allow-origin", allowedOrigin);
   reply.header("access-control-allow-credentials", "true");
+}
+
+function createAuditRequestLike(
+  request: FastifyRequest,
+  auth: { id: number; clinicId: number; username: string },
+) {
+  return {
+    method: request.method,
+    originalUrl: request.url,
+    ip: request.ip,
+    headers: request.headers,
+    requestId: request.id,
+    auth: { id: auth.id, clinicId: auth.clinicId, username: auth.username },
+  };
 }
 
 function validateStatusQuery(status: unknown, currentStatus: ReportStatus | undefined) {
@@ -468,6 +484,12 @@ export const reportsNativeRoutes: FastifyPluginAsync<ReportsNativeRoutesOptions>
         });
       }
 
+      await composition.auditUrlIssued(createAuditRequestLike(request, auth), {
+        clinicId: auth.clinicId,
+        reportId,
+        disposition: "preview",
+      });
+
       return reply.code(200).send({
         success: true,
         previewUrl: result.previewUrl,
@@ -511,6 +533,12 @@ export const reportsNativeRoutes: FastifyPluginAsync<ReportsNativeRoutesOptions>
           error: "Informe no encontrado",
         });
       }
+
+      await composition.auditUrlIssued(createAuditRequestLike(request, auth), {
+        clinicId: auth.clinicId,
+        reportId,
+        disposition: "download",
+      });
 
       return reply.code(200).send({
         success: true,

@@ -112,7 +112,7 @@ const LEGACY_ATTRIBUTION_MARKERS: Readonly<Record<string, readonly LegacyMarker[
     ['createdVia: "admin"', "admin report access token audit metadata"],
     ['revokedVia: "admin"', "admin report access token audit metadata"],
   ],
-  [ADMIN_PARTICULAR_ROUTE]: [],
+  [ADMIN_PARTICULAR_ROUTE]: [["createAuditRequestLike(request, admin)", "admin particular token audit actor"]],
   [ADMIN_PARTICULAR_APPLICATION]: [
     ["createdByAdminId: adminId", "admin particular token create attribution"],
     ["createdByClinicUserId: null", "admin particular token create attribution"],
@@ -132,7 +132,7 @@ const LEGACY_ATTRIBUTION_MARKERS: Readonly<Record<string, readonly LegacyMarker[
     ['createdVia: "clinic"', "clinic report access token audit metadata"],
     ['revokedVia: "clinic"', "clinic report access token audit metadata"],
   ],
-  [CLINIC_PARTICULAR_ROUTE]: [],
+  [CLINIC_PARTICULAR_ROUTE]: [["createAuditRequestLike(request, auth)", "clinic particular token audit actor"]],
   [CLINIC_PARTICULAR_APPLICATION]: [
     ["createdByAdminId: null", "clinic particular token create attribution"],
     ["createdByClinicUserId: actor.clinicUserId", "clinic particular token create attribution"],
@@ -1779,6 +1779,7 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
     file: ADMIN_PARTICULAR_ROUTE,
     optionsType: "AdminParticularTokensNativeRoutesOptions",
     principals: ADMIN_PRINCIPALS,
+    auditRequestLike: "admin",
     calls: [
       { callee: "adminOperations.createToken", sink: "operation-write", args: [PARTICULAR_TOKEN_DATA_ARGUMENT, "admin.id"] },
       // Listing, detail and relinking backfill a tracking case attributed to the admin.
@@ -1787,6 +1788,8 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
       { callee: "adminOperations.updateTokenReport", sink: "operation-write", args: ["tokenId", "parsed.data.reportId", "admin.id"] },
       // Deleting persists no actor column.
       { callee: "adminOperations.deleteToken", sink: "operation-write", args: ["tokenId"], count: 2 },
+      // Create, relink and both delete routes.
+      { callee: "deps.writeAuditLog", sink: "audit", args: ["createAuditRequestLike(request, admin)", { fields: {} }], count: 4 },
     ],
     compositions: [{ callee: "createAdminParticularAccessOperations", args: [PARTICULAR_COMPOSITION] }],
     containers: LOADER_CONTAINERS,
@@ -1811,6 +1814,7 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
         "updateParticularTokenReportSchema",
       ],
       "../features/particular-access/particular-access-route-composition.ts": ["loadAdminParticularAccessRouteDeps"],
+      "../lib/audit.ts": ["AUDIT_EVENTS"],
       "../lib/cors-headers.ts": CORS_IMPORTS,
       "../lib/email.ts": ["getSafeEmailTransportErrorMetadata"],
       "../lib/env.ts": ["ENV"],
@@ -1823,6 +1827,7 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
     file: CLINIC_PARTICULAR_ROUTE,
     optionsType: "ParticularTokensNativeRoutesOptions",
     principals: clinicPrincipals("getParticularTokensAuthorization", "deps"),
+    auditRequestLike: "clinic",
     authorization: "getParticularTokensAuthorization",
     calls: [
       { callee: "clinicOperations.createToken", sink: "operation-write", args: [PARTICULAR_TOKEN_DATA_ARGUMENT, CLINIC_ACTOR_ARGUMENT] },
@@ -1830,6 +1835,8 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
       { callee: "clinicOperations.getToken", sink: "operation-read", args: ["tokenId", "auth.clinicId"] },
       // Relinking persists no actor column; the clinic scope comes from the principal.
       { callee: "clinicOperations.updateTokenReport", sink: "operation-write", args: ["tokenId", "parsed.data.reportId", "auth.clinicId"] },
+      // Create and relink.
+      { callee: "deps.writeAuditLog", sink: "audit", args: ["createAuditRequestLike(request, auth)", { fields: {} }], count: 2 },
       CLINIC_REPORT_FALLBACK_SITE,
     ],
     compositions: [{ callee: "createClinicParticularAccessOperations", args: [PARTICULAR_COMPOSITION] }],
@@ -1857,6 +1864,7 @@ const ROUTE_SURFACES: readonly RouteSurface[] = [
         "updateParticularTokenReportSchema",
       ],
       "../features/particular-access/particular-access-route-composition.ts": ["loadClinicParticularAccessRouteDeps"],
+      "../lib/audit.ts": ["AUDIT_EVENTS"],
       "../lib/cors-headers.ts": CORS_IMPORTS,
       "../lib/email.ts": ["getSafeEmailTransportErrorMetadata"],
       "../lib/fastify-clinic-auth.ts": ["authenticateFastifyClinicUser"],

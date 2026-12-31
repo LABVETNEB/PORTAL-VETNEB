@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { AUDIT_EVENTS as SCHEMA_AUDIT_EVENTS } from "../../../../drizzle/schema.ts";
+import { AUDIT_EVENTS as WRITABLE_AUDIT_EVENTS } from "../../../../server/lib/audit.ts";
 import {
   ADMIN_AUDIT_ACTOR_TYPES,
   ADMIN_AUDIT_EVENTS,
@@ -56,4 +58,13 @@ test("constantes de auditoría mantienen cardinalidades coherentes", () => {
   assert.equal(ADMIN_AUDIT_ACTOR_TYPES.length >= 2, true);
   assert.equal(ADMIN_AUDIT_EVENTS.length >= ADMIN_AUDIT_ACTOR_TYPES.length, true);
   assert.equal(AUDIT_LOG_CSV_HEADERS.length >= 5, true);
+});
+
+test("todo evento que se escribe existe en el esquema y se puede filtrar", () => {
+  const sorted = (events: readonly string[]) => [...events].sort();
+
+  assert.deepEqual(sorted(ADMIN_AUDIT_EVENTS), sorted(SCHEMA_AUDIT_EVENTS));
+  for (const event of Object.values(WRITABLE_AUDIT_EVENTS)) {
+    assert.ok(SCHEMA_AUDIT_EVENTS.includes(event), event);
+  }
 });

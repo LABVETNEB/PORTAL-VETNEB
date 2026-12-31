@@ -22,6 +22,7 @@ import {
   buildLoginSourceKey,
   buildMissingCredentialsLoginRateLimitKey,
   getLoginRateLimitKeyMetadata,
+  loginIdentifierForLog,
   LOGIN_RATE_LIMIT_EXPOSED_HEADERS,
   LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
   LOGIN_RATE_LIMIT_UNAVAILABLE_RETRY_SECONDS,
@@ -221,7 +222,7 @@ type AuthNativeRoutesFields = {
   hashSessionToken?: (token: string) => string;
   verifyPassword?: (
     password: string,
-    passwordHash: string,
+    passwordHash: string | null,
   ) => Promise<VerifyPasswordResult>;
   createAdminSession?: (input: {
     adminUserId: number;
@@ -600,15 +601,16 @@ async function authenticateAdminCandidate(
 ): Promise<AuthenticatedAdminCandidate | null> {
   const admin = await deps.getAdminUserByIdentifier(input.identifier);
 
-  if (!admin) {
-    return null;
+  if (admin) {
+    input.onAccountMatched();
   }
 
-  input.onAccountMatched();
+  const valid = await deps.verifyPassword(
+    input.password,
+    admin?.passwordHash ?? null,
+  );
 
-  const valid = await deps.verifyPassword(input.password, admin.passwordHash);
-
-  if (!valid.valid) {
+  if (!admin || !valid.valid) {
     return null;
   }
 
@@ -671,16 +673,12 @@ async function authenticateClinicCandidate(
 ): Promise<AuthenticatedClinicCandidate | null> {
   const clinicUser = await deps.getClinicUserByIdentifier(input.identifier);
 
-  if (!clinicUser) {
-    return null;
-  }
-
   const passwordCheck = await deps.verifyPassword(
     input.password,
-    clinicUser.passwordHash,
+    clinicUser?.passwordHash ?? null,
   );
 
-  if (!passwordCheck.valid) {
+  if (!clinicUser || !passwordCheck.valid) {
     return null;
   }
 
@@ -999,7 +997,7 @@ export const clinicAuthNativeRoutes: FastifyPluginAsync<
       try {
         await deps.recordLoginFailedAttempt({
           surface,
-          username: input.username?.trim() || null,
+          username: loginIdentifierForLog(input.username),
           reason: input.reason,
           ipAddress: request.ip || null,
           userAgent: getUserAgent(request),

@@ -25,8 +25,8 @@ const PROTECTED: ReadonlyArray<{ method: string; pattern: RegExp }> = [
 
 export const STEP_UP_REQUIRED_CODE = "mfa_step_up_required";
 
-export function isStepUpProtectedRequest(method: string, url: string): boolean {
-  const path = url.split("?")[0].replace(/\/+$/, "");
+export function isStepUpProtectedRequest(method: string, routeTemplate = ""): boolean {
+  const path = routeTemplate.replace(/\/+$/, "");
 
   return PROTECTED.some(
     (rule) => rule.method === method.toUpperCase() && rule.pattern.test(path),
@@ -54,7 +54,7 @@ export function createAdminStepUpGate(deps: AdminStepUpGateDeps) {
     request: FastifyRequest,
     reply: FastifyReply,
   ) {
-    if (!isStepUpProtectedRequest(request.method, request.url)) {
+    if (!isStepUpProtectedRequest(request.method, request.routeOptions.url)) {
       return;
     }
 

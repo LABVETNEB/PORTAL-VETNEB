@@ -38,7 +38,11 @@ export const AUDIT_EVENTS = {
   STUDY_TRACKING_NOTIFICATION_CREATED: "study_tracking.notification.created",
   REPORT_ACCESS_TOKEN_CREATED: "report_access_token.created",
   REPORT_ACCESS_TOKEN_REVOKED: "report_access_token.revoked",
+  PARTICULAR_TOKEN_CREATED: "particular_token.created",
+  PARTICULAR_TOKEN_REPORT_CHANGED: "particular_token.report_changed",
+  PARTICULAR_TOKEN_DELETED: "particular_token.deleted",
   REPORT_PUBLIC_ACCESSED: "report.public_accessed",
+  REPORT_URL_ISSUED: "report.url_issued",
   REPORT_PARTICULAR_URL_ISSUED: "report.particular_url_issued",
   LOGISTICS_ROUTE_PLAN_LIFECYCLE_CHANGED:
     "logistics.route_plan.lifecycle_changed",

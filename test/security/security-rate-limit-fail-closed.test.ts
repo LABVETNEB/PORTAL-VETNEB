@@ -173,7 +173,7 @@ function clinicOptions(store: RateLimitStore, probe = createProbe()) {
       generateSessionToken: () => SECRET_SESSION_TOKEN,
       hashPassword: async (password: string) => `argon:${password}`,
       hashSessionToken: (token: string) => `hash:${token}`,
-      verifyPassword: async (password: string, hash: string) => {
+      verifyPassword: async (password: string, hash: string | null) => {
         probe.credentialChecks += 1;
         return { valid: hash === "argon:clinic" && password === SECRET_PASSWORD, needsRehash: false };
       },
@@ -220,7 +220,7 @@ function adminOptions(store: RateLimitStore, probe = createProbe()) {
       generateSessionToken: () => SECRET_SESSION_TOKEN,
       hashPassword: async (password: string) => `argon:${password}`,
       hashSessionToken: (token: string) => `hash:${token}`,
-      verifyPassword: async (password: string, hash: string) => {
+      verifyPassword: async (password: string, hash: string | null) => {
         probe.credentialChecks += 1;
         return { valid: hash === "argon:admin" && password === SECRET_PASSWORD, needsRehash: false };
       },

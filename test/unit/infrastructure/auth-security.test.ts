@@ -69,3 +69,13 @@ test("verifyPassword rechaza password inválida contra hash argon2", async () =>
     needsRehash: false,
   });
 });
+
+test("verifyPassword sin hash guardado verifica un señuelo argon2 y rechaza", async () => {
+  // Si el señuelo no fuera un hash argon2 bien formado, argon2 lanzaría.
+  for (const password of ["", "clave", "x".repeat(200)]) {
+    assert.deepEqual(await verifyPassword(password, null), {
+      valid: false,
+      needsRehash: false,
+    });
+  }
+});
