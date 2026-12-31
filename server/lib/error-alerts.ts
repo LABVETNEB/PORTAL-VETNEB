@@ -26,9 +26,20 @@ export type ErrorAlertsDependencies = {
 
 /**
  * Junta los errores y manda un resumen por email: el primero, un minuto después de
- * que empieza el problema; los siguientes, como mucho uno por hora.
+ * que empieza el problema; los siguientes, como mucho uno por hora. El servidor y las
+ * páginas van en correos separados: cualquiera puede reportar una página, y eso no
+ * debe demorar ni desplazar un error del servidor.
  */
 export function createErrorAlerts(dependencies: ErrorAlertsDependencies): ErrorAlerts {
+  const queues = {
+    api: createAlertQueue(dependencies, 1),
+    page: createAlertQueue(dependencies, MIN_PAGE_ERRORS),
+  };
+
+  return { record: (error) => queues[error.source].record(error) };
+}
+
+function createAlertQueue(dependencies: ErrorAlertsDependencies, minErrors: number): ErrorAlerts {
   let lines = new Map<string, ErrorAlertLine>();
   let since = 0;
   let lastSentAt = Number.NEGATIVE_INFINITY;
@@ -39,11 +50,7 @@ export function createErrorAlerts(dependencies: ErrorAlertsDependencies): ErrorA
     lines = new Map();
     isScheduled = false;
 
-    const pageErrors = alert.lines
-      .filter(({ source }) => source === "page")
-      .reduce((total, { count }) => total + count, 0);
-
-    if (alert.lines.every(({ source }) => source === "page") && pageErrors < MIN_PAGE_ERRORS) return;
+    if (alert.lines.reduce((total, { count }) => total + count, 0) < minErrors) return;
 
     lastSentAt = dependencies.now();
 
@@ -56,14 +63,13 @@ export function createErrorAlerts(dependencies: ErrorAlertsDependencies): ErrorA
 
   return {
     record(error) {
-      const key = `${error.source} ${error.where}`;
-      const line = lines.get(key);
+      const line = lines.get(error.where);
 
       if (line) {
         line.count += 1;
         if (error.requestId) line.requestId = error.requestId;
       } else if (lines.size < MAX_DISTINCT_ERRORS) {
-        lines.set(key, { ...error, count: 1 });
+        lines.set(error.where, { ...error, count: 1 });
       }
 
       if (isScheduled) return;
