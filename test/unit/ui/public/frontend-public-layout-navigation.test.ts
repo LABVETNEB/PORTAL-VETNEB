@@ -33,7 +33,7 @@ test("navbar uses centralized public routes for primary navigation", () => {
   assert.ok(source.includes('import { ACCESS_REQUEST_HREF, ROUTES } from "@/lib/routes";'));
   assert.ok(source.includes('const mobileNavLinks = [{ label: "Inicio", href: ROUTES.home }, ...navLinks];'));
   assert.ok(source.includes('{ label: "Servicios", href: ROUTES.servicios }'));
-  assert.ok(source.includes('{ label: "Veterinarias", href: ROUTES.profesionales }'));
+  assert.ok(source.includes('{ label: "Buscar veterinaria", href: ROUTES.profesionales }'));
   assert.ok(source.includes('{ label: "Clínicas", href: ROUTES.clinicas }'));
   assert.ok(source.includes('{ label: "Particulares", href: ROUTES.particulares }'));
   assert.ok(source.includes('{ label: "Contacto", href: ROUTES.contacto }'));
@@ -63,7 +63,7 @@ test("navbar keeps full navigation desktop-only and exposes mobile dropdown", ()
   assert.ok(source.includes("{mobileNavLinks.map((link) => ("));
   assert.equal(source.includes('className="public-cta-outline lg:hidden"'), false);
   assert.equal(source.includes("<Link href={ROUTES.profesionales}>Profesionales</Link>"), false);
-  assert.ok(source.includes('{ label: "Veterinarias", href: ROUTES.profesionales }'));
+  assert.ok(source.includes('{ label: "Buscar veterinaria", href: ROUTES.profesionales }'));
 });
 
 test("navbar mobile dropdown includes expected public links", () => {
@@ -71,7 +71,7 @@ test("navbar mobile dropdown includes expected public links", () => {
 
   assert.ok(source.includes('const mobileNavLinks = [{ label: "Inicio", href: ROUTES.home }, ...navLinks];'));
   assert.ok(source.includes('{ label: "Servicios", href: ROUTES.servicios }'));
-  assert.ok(source.includes('{ label: "Veterinarias", href: ROUTES.profesionales }'));
+  assert.ok(source.includes('{ label: "Buscar veterinaria", href: ROUTES.profesionales }'));
   assert.ok(source.includes('{ label: "Clínicas", href: ROUTES.clinicas }'));
   assert.ok(source.includes('{ label: "Particulares", href: ROUTES.particulares }'));
   assert.ok(source.includes('{ label: "Contacto", href: ROUTES.contacto }'));
@@ -82,7 +82,7 @@ test("navbar keeps expected public link order including precios", () => {
   const source = read(NAVBAR_PATH);
 
   const serviciosIndex = source.indexOf('{ label: "Servicios", href: ROUTES.servicios }');
-  const profesionalesIndex = source.indexOf('{ label: "Veterinarias", href: ROUTES.profesionales }');
+  const profesionalesIndex = source.indexOf('{ label: "Buscar veterinaria", href: ROUTES.profesionales }');
   const clinicasIndex = source.indexOf('{ label: "Clínicas", href: ROUTES.clinicas }');
   const particularesIndex = source.indexOf('{ label: "Particulares", href: ROUTES.particulares }');
   const contactoIndex = source.indexOf('{ label: "Contacto", href: ROUTES.contacto }');
@@ -130,7 +130,7 @@ test("footer uses centralized public routes and contentinfo landmark", () => {
   assert.ok(source.includes('role="contentinfo"'));
   assert.ok(source.includes('const footerLinks = ['));
   assert.ok(source.includes('{ label: "Servicios", href: ROUTES.servicios }'));
-  assert.ok(source.includes('{ label: "Veterinarias", href: ROUTES.profesionales }'));
+  assert.ok(source.includes('{ label: "Buscar veterinaria", href: ROUTES.profesionales }'));
   assert.ok(source.includes('{ label: "Clínicas", href: ROUTES.clinicas }'));
   assert.ok(source.includes('{ label: "Contacto", href: ROUTES.contacto }'));
   assert.ok(source.includes('{ label: "Precios", href: ROUTES.precios }'));

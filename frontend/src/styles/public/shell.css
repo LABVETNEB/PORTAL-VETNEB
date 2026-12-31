@@ -317,11 +317,17 @@ html[data-particular-operational-viewport="true"] .public-header-bar {
   .public-header-tools { grid-column: 3; justify-self: end; }
 }
 
+/* Tighter links where the row is narrowest, so the menu stays centred. */
+@media (min-width: 1280px) and (max-width: 1339px) {
+  .public-header-nav { gap: 14px; }
+  .public-header-brand { margin-inline: 4px; }
+}
+
 /* Both actions show from 1536px: tighter here so the links stay centred. */
-@media (min-width: 1536px) and (max-width: 1759px) {
+@media (min-width: 1536px) and (max-width: 1799px) {
   .public-header-nav { gap: 14px; }
   .public-header-brand { margin-inline: 2px; }
-  .public-header-tools .public-pill { padding-inline: 18px; }
+  .public-header-tools .public-pill { padding-inline: 16px; }
   .public-header-tools .public-pill-icon { display: none; }
 }
 
