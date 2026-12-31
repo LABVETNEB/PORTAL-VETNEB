@@ -1,102 +1,216 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
 import test from "node:test";
 import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts";
+import { parseTsx } from "../dashboard/dashboard-source-oracle.ts";
+import { functionNamed, runSource } from "../admin/source-function-runner.ts";
 
-const UPLOAD_MODAL_PATH = "frontend/src/components/dashboard/UploadReportModal.tsx";
+const UPLOAD_PANEL_PATH = "frontend/src/app/dashboard/admin/AdminReportsUploadPanel.tsx";
 const INFORMES_PAGE_PATH = "frontend/src/app/dashboard/informes/page.tsx";
 const ADMIN_PAGE_PATH = "frontend/src/app/dashboard/admin/page.tsx";
 const ADMIN_CARD_PATH =
   "frontend/src/app/dashboard/admin/AdminParticularTokensCard.tsx";
 
-test("frontend upload report modal remains available as admin-only implementation", () => {
-  assert.equal(existsSync(resolve(process.cwd(), UPLOAD_MODAL_PATH)), true);
+type UploadScenario = {
+  file?: string;
+  clinicId?: number;
+  tokenId?: string;
+  patientName?: string;
+  uploadDate?: string;
+  isSubmitting?: boolean;
+  failure?: unknown;
+};
 
-  const source = read(UPLOAD_MODAL_PATH);
-
-  assert.ok(source.includes('"use client";'));
-  assert.ok(source.includes("uploadAdminReport"));
-  assert.ok(source.includes("getAdminUsersRoles"));
-  assert.ok(source.includes("getAdminParticularTokens"));
-  assert.ok(
-    source.includes(
-      'formData.append("particularTokenId", String(selectedParticularToken.id));',
-    ),
+// Runs the panel's own submit handler and returns, in order, what it did.
+async function submitUpload(source: string, scenario: UploadScenario) {
+  const log: string[] = [];
+  const sent: Array<[string, unknown]> = [];
+  const handleUpload = runSource<(event: unknown) => Promise<void>>(
+    functionNamed(parseTsx(source, UPLOAD_PANEL_PATH), "handleUpload"),
+    {
+      selectedClinic: scenario.clinicId === undefined ? null : { clinicId: scenario.clinicId },
+      isSubmitting: scenario.isSubmitting ?? false,
+      fileInputRef: { current: { files: scenario.file ? [scenario.file] : [] } },
+      patientName: scenario.patientName ?? "",
+      studyType: "citologia",
+      uploadDate: scenario.uploadDate ?? "",
+      particularTokenId: scenario.tokenId ?? "",
+      FormData: class {
+        append(name: string, value: unknown) {
+          sent.push([name, value]);
+        }
+      },
+      Error,
+      setErrorMessage: (message: string | null) => log.push(`error: ${message}`),
+      setIsSubmitting: (busy: boolean) => log.push(`busy: ${busy}`),
+      uploadAdminReport: async () => {
+        log.push("upload");
+        if (scenario.failure !== undefined) throw scenario.failure;
+        return { message: "Informe subido." };
+      },
+      resetForm: () => log.push("reset"),
+      onOpenChange: (open: boolean) => log.push(`open: ${open}`),
+      onUploaded: (message: string) => log.push(`uploaded: ${message}`),
+    },
   );
-  assert.ok(source.includes("uploadAdminReport"));
+
+  await handleUpload({ preventDefault: () => log.push("prevented") });
+  return { log, sent };
+}
+
+test("report upload sends the clinic, the file and the study type, and closes on success", async () => {
+  const { log, sent } = await submitUpload(read(UPLOAD_PANEL_PATH), { file: "informe.pdf", clinicId: 42 });
+
+  assert.deepEqual(sent, [
+    ["clinicId", "42"],
+    ["file", "informe.pdf"],
+    ["studyType", "citologia"],
+  ]);
+  assert.deepEqual(log, [
+    "prevented",
+    "busy: true",
+    "error: null",
+    "upload",
+    "reset",
+    "open: false",
+    "uploaded: Informe subido.",
+    "busy: false",
+  ]);
 });
 
-test("frontend upload report modal keeps file picker fully localized", () => {
-  const source = read(UPLOAD_MODAL_PATH);
+test("report upload sends the optional fields only when they are filled in", async () => {
+  const source = read(UPLOAD_PANEL_PATH);
+  const { sent } = await submitUpload(source, {
+    file: "informe.pdf",
+    clinicId: 42,
+    tokenId: "7",
+    patientName: "  Luna  ",
+    uploadDate: "2026-12-31",
+  });
+
+  assert.deepEqual(sent, [
+    ["clinicId", "42"],
+    ["file", "informe.pdf"],
+    ["patientName", "Luna"],
+    ["studyType", "citologia"],
+    ["uploadDate", "2026-12-31"],
+    ["particularTokenId", "7"],
+  ]);
+
+  // Mutation: a token field sent without a selected token must be noticed.
+  const ungated = source.replace("if (particularTokenId) {", () => "if (true) {");
+  assert.notEqual(ungated, source);
+  const mutated = await submitUpload(ungated, { file: "informe.pdf", clinicId: 42 });
+  assert.deepEqual(mutated.sent.at(-1), ["particularTokenId", ""]);
+});
+
+test("report upload sends nothing without a clinic, without a file or while another upload runs", async () => {
+  const source = read(UPLOAD_PANEL_PATH);
+
+  assert.deepEqual((await submitUpload(source, { file: "informe.pdf" })).log, ["prevented"]);
+  assert.deepEqual(
+    (await submitUpload(source, { file: "informe.pdf", clinicId: 42, isSubmitting: true })).log,
+    ["prevented"],
+  );
+  assert.deepEqual((await submitUpload(source, { clinicId: 42 })).log, [
+    "prevented",
+    "error: Seleccione un archivo PDF para subir.",
+  ]);
+});
+
+test("a failed report upload keeps the form open, explains the error and unlocks the form", async () => {
+  const source = read(UPLOAD_PANEL_PATH);
+  const failed = await submitUpload(source, {
+    file: "informe.pdf",
+    clinicId: 42,
+    failure: "sin detalle",
+  });
+
+  assert.deepEqual(failed.log.slice(3), [
+    "upload",
+    "error: No se pudo subir el informe. Intente nuevamente.",
+    "busy: false",
+  ]);
+});
+
+test("report upload ignores a clinic search that a newer one replaced", async () => {
+  const handler = functionNamed(parseTsx(read(UPLOAD_PANEL_PATH), UPLOAD_PANEL_PATH), "handleClinicSearch");
+
+  for (const superseded of [false, true]) {
+    const shown: unknown[] = [];
+    const clinicRequestId = { current: 0 };
+    const search = runSource<(event: unknown) => Promise<void>>(handler, {
+      clinicQuery: " norte ",
+      clinicRequestId,
+      CLINIC_RESULT_LIMIT: 9,
+      Error,
+      setClinics: (clinics: unknown) => shown.push(clinics),
+      setErrorMessage: () => undefined,
+      setIsSearchingClinics: () => undefined,
+      setSelectedClinic: () => undefined,
+      setParticularTokens: () => undefined,
+      setParticularTokenId: () => undefined,
+      getAdminClinics: async ({ search: query }: { search: string }) => {
+        if (superseded) clinicRequestId.current += 1;
+        return { clinics: [query] };
+      },
+    });
+
+    await search({ preventDefault: () => undefined });
+    assert.deepEqual(shown, superseded ? [] : [["norte"]]);
+  }
+});
+
+test("report upload keeps the file picker localized and restricted to PDF", () => {
+  const source = read(UPLOAD_PANEL_PATH);
 
   assert.ok(source.includes('className="sr-only"'));
-  assert.ok(source.includes("selectedFileName"));
-  assert.ok(source.includes("handleFileChange"));
-  assert.ok(source.includes("Seleccionar archivo"));
+  assert.ok(source.includes('accept="application/pdf"'));
+  assert.ok(source.includes('htmlFor="admin-report-file"'));
   assert.ok(source.includes("Sin archivo seleccionado"));
   assert.equal(source.includes("Choose File"), false);
   assert.equal(source.includes("No file chosen"), false);
 });
 
-test("frontend upload report modal keeps study type options without placeholder option", () => {
-  const source = read(UPLOAD_MODAL_PATH);
+test("report upload offers only the study types the backend accepts", () => {
+  const source = read(UPLOAD_PANEL_PATH);
 
-  // Backend accepts Spanish slugs only: citologia, histopatologia, hemoparasitos
-  assert.ok(source.includes('{ value: "histopatologia", label: "Histopatología" }'));
-  assert.ok(source.includes('{ value: "citologia", label: "Citología" }'));
-  assert.ok(source.includes('{ value: "hemoparasitos", label: "Hemoparásitos" }'));
-  // Legacy English slugs must NOT be present — backend rejects them with "Tipo de estudio inválido"
-  assert.equal(source.includes('"histopathology"'), false);
-  assert.equal(source.includes('"cytology"'), false);
-  assert.equal(source.includes('"immunohistochemistry"'), false);
-  assert.equal(source.includes('"special_stain"'), false);
-  // Default and reset still use the first option
-  assert.ok(source.includes("useState(STUDY_TYPE_OPTIONS[0].value)"));
+  // Legacy English slugs are rejected by the backend ("Tipo de estudio inválido").
+  for (const rejected of ['"histopathology"', '"cytology"', '"immunohistochemistry"', '"special_stain"']) {
+    assert.equal(source.includes(rejected), false, rejected);
+  }
+  assert.ok(source.includes("useState<string>(STUDY_TYPE_OPTIONS[0].value)"));
   assert.ok(source.includes("setStudyType(STUDY_TYPE_OPTIONS[0].value)"));
-  // No empty placeholder
   assert.equal(source.includes('{ value: "", label: "Tipo de estudio" }'), false);
 });
 
-test("frontend informes page does not expose admin upload modal in clinic dashboard", () => {
+test("report upload announces errors and never creates tracking cases", () => {
+  const source = read(UPLOAD_PANEL_PATH);
+
+  assert.equal(source.split('role="alert"').length - 1, 2, "both steps announce their error");
+  assert.ok(source.includes("aria-busy={isSubmitting}"));
+  assert.equal(source.includes("createAdminStudyTrackingCase"), false);
+});
+
+test("frontend informes page does not expose admin report upload in clinic dashboard", () => {
   const source = read(INFORMES_PAGE_PATH);
   const removedSourceCopy = "Lectura clinic-" + "scoped conectada a";
 
-  assert.equal(source.includes('import { UploadReportModal } from "@/components/dashboard/UploadReportModal"'), false);
-  assert.equal(source.includes("<UploadReportModal />"), false);
+  assert.equal(source.includes("AdminReportsUploadPanel"), false);
+  assert.equal(source.includes("uploadAdminReport"), false);
   assert.equal(source.includes(removedSourceCopy), false);
   assert.equal(source.includes("dashboard administrador"), false);
 });
 
-test("frontend admin token workspace does not mount upload report modal", () => {
+test("frontend admin token workspace does not mount report upload", () => {
   const page = read(ADMIN_PAGE_PATH);
   const card = read(ADMIN_CARD_PATH);
 
-  assert.equal(page.includes('import { UploadReportModal } from "@/components/dashboard/UploadReportModal";'), false);
   assert.ok(page.includes('id="admin-report-upload"'));
-  assert.equal(page.includes("<UploadReportModal />"), false);
   assert.ok(page.includes("<AdminReportsCard />"));
-  assert.equal(card.includes('import { UploadReportModal } from "@/components/dashboard/UploadReportModal";'), false);
+  assert.equal(card.includes("AdminReportsUploadPanel"), false);
+  assert.equal(card.includes("uploadAdminReport"), false);
   assert.equal(card.includes("triggerLabel={"), false);
   assert.equal(card.includes('"Subir informe para este token"'), false);
   assert.equal(card.includes('"Reemplazar informe"'), false);
   assert.equal(card.includes("presetParticularToken={token}"), false);
-});
-
-test("frontend upload report modal supports preset particular token uploads", () => {
-  const source = read(UPLOAD_MODAL_PATH);
-
-  assert.ok(source.includes("type UploadReportModalProps = {"));
-  assert.ok(source.includes("triggerLabel?: string;"));
-  assert.ok(source.includes("presetClinic?: PresetClinic;"));
-  assert.ok(source.includes("presetParticularToken?: AdminParticularTokenSummary;"));
-  assert.ok(source.includes("onUploaded?: () => void | Promise<void>;"));
-  assert.ok(source.includes("const isPresetMode = hasPresetClinic && hasPresetParticularToken;"));
-  assert.ok(source.includes("Carga preconfigurada"));
-  assert.ok(source.includes("Clínica: {presetClinic.name} (#{presetClinic.id})"));
-  assert.ok(source.includes("Token: ****{presetParticularToken.tokenLast4}"));
-  assert.ok(source.includes("buildPresetPatientName(presetParticularToken)"));
-  assert.ok(source.includes('formData.append("clinicId", String(presetClinic.id));'));
-  assert.ok(source.includes('formData.append("particularTokenId", String(presetParticularToken.id));'));
-  assert.ok(source.includes("await onUploaded?.();"));
 });

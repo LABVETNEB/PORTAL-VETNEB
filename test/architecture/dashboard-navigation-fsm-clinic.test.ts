@@ -521,9 +521,9 @@ test("adapter: the owner decides, and the full-route hand-over is retired (PR-NA
     );
   }
   assert.equal(
-    read("frontend/src/components/dashboard/UploadReportModal.tsx").split("router.refresh()").length - 1,
-    1,
-    "UploadReportModal keeps its own refresh, outside this cut",
+    read("frontend/src/app/dashboard/admin/AdminReportsUploadPanel.tsx").includes("router.refresh("),
+    false,
+    "the report upload reloads through its owner's callback, not through the router",
   );
 });
 

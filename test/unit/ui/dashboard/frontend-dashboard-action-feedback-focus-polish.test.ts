@@ -24,8 +24,6 @@ const ADMIN_PRICING_CARD_PATH =
   "frontend/src/app/dashboard/admin/AdminPricingEditorCard.tsx";
 const ADMIN_PARTICULAR_TOKENS_CARD_PATH =
   "frontend/src/app/dashboard/admin/AdminParticularTokensCard.tsx";
-const UPLOAD_REPORT_MODAL_PATH =
-  "frontend/src/components/dashboard/UploadReportModal.tsx";
 const PUBLIC_SEO_SCOPE_EXCEPTION = "frontend/src/lib/seo.ts";
 
 // ── Button base ──────────────────────────────────────────────────────────────
@@ -150,16 +148,6 @@ test("PR-4 AdminParticularTokensCard clinic option buttons use dashboard-option-
   assert.ok(
     source.includes("dashboard-option-row"),
     "AdminParticularTokensCard clinic option buttons must include dashboard-option-row class",
-  );
-  assert.ok(source.includes('role="option"'));
-  assert.ok(source.includes("aria-selected={"));
-});
-
-test("PR-4 UploadReportModal clinic option buttons use dashboard-option-row", () => {
-  const source = read(UPLOAD_REPORT_MODAL_PATH);
-  assert.ok(
-    source.includes("dashboard-option-row"),
-    "UploadReportModal clinic option buttons must include dashboard-option-row class",
   );
   assert.ok(source.includes('role="option"'));
   assert.ok(source.includes("aria-selected={"));

@@ -7,6 +7,28 @@ visuales, cero cambios funcionales.** Continúa el trabajo de
 dashboard quedan detrás de un único punto de entrada,
 `frontend/src/styles/dashboard/index.css`.
 
+## Carga por ruta (2026-12-31)
+
+`globals.css` ya **no** importa `dashboard/index.css`: lo importa solo
+`app/dashboard/layout.tsx`, así las páginas públicas no lo descargan. Donde el
+resto de este documento diga que `globals.css` lo importa, vale esta sección.
+
+- `globals.css` se carga primero y `dashboard/index.css` después. Antes era al
+  revés, así que una regla de dashboard con la misma capa y especificidad que
+  una de `globals.css` ahora gana.
+- Las reglas que también usa la web pública (`.surface-*`, ingreso,
+  `aria-busy`, foco del panel de avisos en `forced-colors`) viven en
+  `styles/shared/surfaces.css`, que `globals.css` importa antes de sus propias
+  reglas para conservar el orden anterior.
+- `index.css` abre con `@reference "../../app/globals.css"`, que resuelve
+  `@apply` sin volver a emitir el CSS global.
+- Guard: `frontend-public-performance-contract.test.ts`.
+
+| CSS compilado | Antes | Después |
+| --- | --- | --- |
+| Global (todas las rutas) | 245 017 B | 167 458 B |
+| Dashboard (solo `/dashboard/**`) | incluido en el global | 79 980 B |
+
 ## Objetivo
 
 Tras PR-CSS-1, `globals.css` importaba siete archivos de dashboard de forma

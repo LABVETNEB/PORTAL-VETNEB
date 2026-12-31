@@ -16,8 +16,6 @@ import {
   unwrap,
 } from "./dashboard-source-oracle.ts";
 
-const ADMIN_SECTION_TABS_PATH =
-  "frontend/src/app/dashboard/admin/AdminSectionTabs.tsx";
 const STICKY_ACTION_BAR_PATH =
   "frontend/src/components/dashboard/StickyActionBar.tsx";
 const STUDY_TIMELINE_PATH =
@@ -88,25 +86,6 @@ function assertNoForbiddenSurfaceImports(source: string, context: string): void 
     }
   }
 }
-
-test("PR-8 AdminSectionTabs keeps full tab ARIA and keyboard focus contract", () => {
-  const source = read(ADMIN_SECTION_TABS_PATH);
-
-  assert.ok(source.includes('role="tablist"'));
-  assert.ok(source.includes('role="tab"'));
-  assert.ok(source.includes('role="tabpanel"'));
-  assert.ok(source.includes("aria-selected={isActive}"));
-  assert.ok(source.includes("aria-controls={`admin-section-panel-${tab.id}`}"));
-  assert.ok(source.includes("aria-labelledby={`admin-section-tab-${tab.id}`}"));
-  assert.ok(source.includes('aria-orientation="horizontal"'));
-  assert.ok(source.includes('event.key === "ArrowRight"'));
-  assert.ok(source.includes('event.key === "ArrowLeft"'));
-  assert.ok(source.includes('event.key === "Home"'));
-  assert.ok(source.includes('event.key === "End"'));
-  assert.ok(source.includes("focus-visible:ring-2"));
-  assert.equal(source.includes("<a"), false);
-  assert.equal(source.includes("<Link"), false);
-});
 
 test("PR-8 StickyActionBar provides named regions and action groups", () => {
   const actionBarSource = read(STICKY_ACTION_BAR_PATH);

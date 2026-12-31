@@ -1,0 +1,72 @@
+/* surfaces.css — surfaces shared by the public site and the dashboard.
+ * app/globals.css imports this file BEFORE its own rules: several selectors are
+ * restated there and must keep winning. Dashboard-only rules belong in
+ * styles/dashboard, which only app/dashboard/layout.tsx loads. */
+
+@layer components {
+  .surface-note-info {
+    border-color: hsl(var(--vetneb-cyan) / 0.34);
+    background:
+      linear-gradient(135deg, hsl(var(--vetneb-cyan) / 0.10), hsl(var(--vetneb-teal) / 0.08));
+    box-shadow: 0 12px 34px rgba(15, 45, 62, 0.07);
+  }
+
+  .surface-soft,
+  .surface-empty {
+    border-color: hsl(var(--vetneb-line) / 0.88);
+    background:
+      linear-gradient(135deg, hsl(var(--card) / 0.94), hsl(var(--vetneb-surface-muted) / 0.88));
+    box-shadow: inset 0 1px 0 hsl(var(--card) / 0.9);
+  }
+
+  [data-auth-login-polish="true"] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  [data-auth-login-polish="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, hsl(var(--vetneb-teal) / 0.34), transparent);
+  }
+
+  [data-auth-login-card="true"] {
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 24px 80px rgba(8, 35, 50, 0.24);
+  }
+
+  button[aria-busy="true"],
+  [role="button"][aria-busy="true"] {
+    cursor: wait;
+  }
+
+  button[aria-busy="true"]:disabled,
+  [role="button"][aria-busy="true"]:disabled {
+    opacity: 0.72;
+  }
+}
+
+/* The notifications panel also opens from Particulares, outside the dashboard.
+   Same contract as dashboard-drv03-forced-colors-overlay-focus. */
+@media (forced-colors: active) {
+  :where([data-dashboard-notifications-mobile-panel="true"])
+    :where(
+      a[href],
+      button,
+      input,
+      select,
+      textarea,
+      summary,
+      [role="button"],
+      [role="tab"],
+      [role="checkbox"],
+      [tabindex]:not([tabindex="-1"])
+    ):focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+}

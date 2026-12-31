@@ -44,14 +44,20 @@ const RETIRED_COMPONENTS = [
   "AdminDashboardSidebar",
   "ClinicDashboardSidebar",
   "DashboardSidebar",
+  // Retired 2026-12-31: no route imported them. Report upload lives in
+  // AdminReportsUploadPanel, admin modules in AdminDashboardWorkspaceController.
+  "UploadReportModal",
+  "AdminReportWorkflowViewerCard",
+  "AdminSectionTabs",
 ] as const;
 
 // The exact paths the audit measured (17 456 B of CRLF working tree, 16 907 B
 // of LF blob). Pinned so a recreation under the original path is caught by
 // name, not only by the broader basename sweep below.
-const RETIRED_PATHS = RETIRED_COMPONENTS.map(
-  (component) => `${LEGACY_COMPONENT_ROOT}/${component}.tsx`,
-);
+const RETIRED_PATHS = [
+  ...RETIRED_COMPONENTS.map((component) => `${LEGACY_COMPONENT_ROOT}/${component}.tsx`),
+  "frontend/src/app/dashboard/admin/AdminSectionTabs.tsx",
+];
 
 function listSourceFiles(relativeDir: string): string[] {
   const rootDir = resolve(SOURCE_ROOT, relativeDir);
@@ -108,9 +114,9 @@ function retiredComponentFor(specifier: string): string | undefined {
   return RETIRED_COMPONENTS.find((component) => component === stem);
 }
 
-// -- 1 - The six files are physically gone -----------------------------------
+// -- 1 - The retired files are physically gone -----------------------------------
 
-test("B02 the six retired dashboard components no longer exist at their audited paths", () => {
+test("B02 the retired dashboard components no longer exist at their audited paths", () => {
   for (const path of RETIRED_PATHS) {
     assert.equal(
       existsSync(resolve(SOURCE_ROOT, path)),
@@ -140,7 +146,7 @@ test("B02 no retired component name is recreated as a module anywhere in fronten
     assert.equal(
       RETIRED_COMPONENTS.includes(stem as (typeof RETIRED_COMPONENTS)[number]),
       false,
-      `${file} recreates "${stem}", retired by B02 (audit §14.3); B02 removed it as dead code, so reintroducing it needs its own audited PR`,
+      `${file} recreates "${stem}", retired as dead code, so reintroducing it needs its own audited PR`,
     );
   }
 });

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
-@import "../styles/dashboard/index.css";
+@import "../styles/shared/surfaces.css";
 
 /* Orden de cascada explicito: Tailwind v4 declara theme, base, components y
    utilities dentro de su @import; esta sentencia agrega la capa del contrato
@@ -1757,10 +1757,6 @@
 /* skip-to-content:end */
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Dashboard CSS architecture (PR-CSS-1).
-   Dashboard rules were split by responsibility into src/styles/dashboard/*.
-   Import order is cascade-preserving: sections keep their original relative
-   order for every selector shared across sections (see docs/implementation/
-   dashboard-css-architecture-cleanup.md). Tailwind v4 inlines these @imports
-   in place, so the compiled cascade is unchanged.
+   Dashboard rules live in src/styles/dashboard/* and are loaded only by
+   app/dashboard/layout.tsx, so public pages do not download them.
    ───────────────────────────────────────────────────────────────────────── */

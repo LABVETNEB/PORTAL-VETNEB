@@ -1,3 +1,5 @@
+import "@/styles/dashboard/index.css";
+
 import { DashboardNavigationProvider } from "@/components/dashboard/DashboardNavigationProvider";
 import { PrivateDashboardShell } from "@/components/dashboard/PrivateDashboardShell";
 

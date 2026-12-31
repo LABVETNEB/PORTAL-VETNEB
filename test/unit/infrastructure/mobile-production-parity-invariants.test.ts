@@ -36,33 +36,16 @@ test("manifest invariants: orientation allows landscape on tablet (must not be p
   );
 });
 
-test("upload modal invariants: dialog overlay must support scroll on mobile viewports", () => {
-  const modalFile = "frontend/src/components/dashboard/UploadReportModal.tsx";
-  const source = read(modalFile);
+test("upload dialog invariants: the panel stays inside the mobile viewport and keeps its actions reachable", () => {
+  const dialogFile = "frontend/src/components/dashboard/ModuleDialog.tsx";
+  const panelFile = "frontend/src/app/dashboard/admin/AdminReportsUploadPanel.tsx";
+  const dialog = read(dialogFile);
+  const panel = read(panelFile);
 
-  assertIncludes(
-    source,
-    "overflow-y-auto",
-    `${modalFile}: modal overlay must be overflow-y-auto for small screens`,
-  );
-  assertIncludes(
-    source,
-    "items-start",
-    `${modalFile}: modal overlay must use items-start to allow top-anchored scroll on mobile`,
-  );
-  assertIncludes(
-    source,
-    "sm:items-center",
-    `${modalFile}: modal overlay must restore items-center on sm+ viewports`,
-  );
-  assertIncludes(
-    source,
-    "my-auto",
-    `${modalFile}: modal dialog must use my-auto to center vertically when content fits`,
-  );
-  assertNotIncludes(
-    source,
-    '"fixed inset-0 z-[9999] flex items-center justify-center',
-    `${modalFile}: old non-scrollable overlay pattern must not be present`,
-  );
+  assertIncludes(dialog, "max-h-[88vh]", dialogFile);
+  assertIncludes(dialog, "w-[min(34rem,calc(100vw-2rem))]", dialogFile);
+  // The form fits because it is split in two steps instead of scrolling.
+  assertIncludes(panel, "<ModuleDialog", panelFile);
+  assertIncludes(panel, 'type UploadStep = "assignment" | "document";', panelFile);
+  assertNotIncludes(panel, "createPortal", panelFile);
 });
