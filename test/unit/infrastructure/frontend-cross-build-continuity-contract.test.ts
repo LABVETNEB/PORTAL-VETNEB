@@ -20,10 +20,12 @@ const AUDIT_CARD = "frontend/src/app/dashboard/admin/AdminAuditCard.tsx";
 
 // Deferred chunks that are still requested after the document has loaded. The
 // Clínicas requests one when its module mounts; C15 requests the PDF.js chunk
-// only when the viewer opens. Both are deferred requests a deploy can break.
+// only when the viewer opens, and the clinic profile requests MapLibre only when
+// its map opens. All are deferred requests a deploy can break.
 const DEFERRED_CHUNK_LEDGER = [
   "frontend/src/app/dashboard/admin/AdminClinicsManagementCard.tsx",
   "frontend/src/features/dashboard/presentation/viewer/pdfjs-client.ts",
+  "frontend/src/lib/maplibre-client.ts",
 ];
 const SERVER_ACTION_CALLERS = [AUDIT_CARD, INFORMES_LIST];
 
