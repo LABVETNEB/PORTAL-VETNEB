@@ -43,7 +43,7 @@ const labInfo = [
 
 const footerLinks = [
   { label: "Servicios", href: ROUTES.servicios },
-  { label: "Buscar veterinaria", href: ROUTES.profesionales },
+  { label: "Buscar clínica", href: ROUTES.profesionales },
   { label: "Clínicas", href: ROUTES.clinicas },
   { label: "Particulares", href: ROUTES.particulares },
   { label: "Contacto", href: ROUTES.contacto },

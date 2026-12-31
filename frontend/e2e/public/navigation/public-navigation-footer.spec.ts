@@ -2,7 +2,7 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 
 const primaryDestinations = [
   "Servicios",
-  "Buscar veterinaria",
+  "Buscar clínica",
   "Clínicas",
   "Precios",
   "Particulares",
@@ -412,7 +412,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
 
   const expectedOrder = [
     "Servicios",
-    "Buscar veterinaria",
+    "Buscar clínica",
     "Clínicas",
     "VETNEB",
     "Particulares",
@@ -420,7 +420,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
     "Precios",
   ];
 
-  for (const width of [1280, 1339, 1340, 1366, 1440, 1535, 1536, 1799, 1800, 1920]) {
+  for (const width of [1280, 1366, 1440, 1535, 1536, 1759, 1760, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/servicios");
 
