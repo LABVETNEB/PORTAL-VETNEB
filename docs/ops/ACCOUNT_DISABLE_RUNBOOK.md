@@ -8,8 +8,8 @@ Fuente: ADR PR-SEC-19 §5; implementación PR-SEC-19h a 19m. Quién lo usa: un a
 | Entidad | Efecto |
 |---|---|
 | Admin | Sin login por ningún camino; sesiones y desafíos revocados |
-| Usuario de clínica | Sin login; sus sesiones revocadas |
-| Clínica | Todos sus usuarios sin acceso (estado derivado: no se marca a cada usuario); sesiones de todos revocadas; sale del perfil y del buscador públicos; no recibe altas de informes |
+| Usuario de clínica | Sin login; sus sesiones revocadas y sus avisos por equipo apagados (reactivar no los devuelve) |
+| Clínica | Todos sus usuarios sin acceso (estado derivado: no se marca a cada usuario); sesiones de todos revocadas y avisos por equipo apagados; sale del perfil y del buscador públicos; no recibe altas de informes |
 
 Se opera desde el detalle del usuario (Usuarios y roles) o el panel de edición de la clínica, o por las seis rutas
 `POST /api/admin/users-roles/{admin|clinic}/:id/{disable|enable}` y `/api/admin/clinics/:id/{disable|enable}`.

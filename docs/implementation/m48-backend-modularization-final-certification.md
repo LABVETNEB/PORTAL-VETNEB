@@ -380,15 +380,17 @@ Integración con `main` (revisión de rutas RR-01 a RR-07, #2145) suma ambos cam
 
 Correos de falla separados por origen (RR-08, `server/lib/error-alerts.ts`) lleva `server/lib` de 41/6.937 a 41/6.943. Total 283/58.634 → 283/58.640.
 
+Avisos por equipo dados de baja al cortar el acceso (RR-09: `server/db.ts`, `server/db-admin-sessions.ts` y los repositorios de Clinics y Account Disable) lleva `server/features` de 185/23.231 a 185/23.236 (Clinics 3.028; Account Disable no cambia) y la raíz de 10/3.555 a 10/3.570. Total 283/58.640 → 283/58.660.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 185 | 23.231 |
+| `server/features` | 185 | 23.236 |
 | `server/routes` | 44 | 24.482 |
 | `server/lib` | 41 | 6.943 |
 | `server/middlewares` | 3 | 429 |
-| raíz/entrypoints `server/*.ts` | 10 | 3.555 |
+| raíz/entrypoints `server/*.ts` | 10 | 3.570 |
 | otros | 0 | 0 |
-| **Total `server`** | **283** | **58.640** |
+| **Total `server`** | **283** | **58.660** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -410,7 +412,7 @@ porque ésa es su topología proporcional documentada.
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
 | Account Disable | 3 | 419 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19i-2 |
 | Admin MFA | 3 | 1.021 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
-| Clinics | 11 | 3.023 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (4) | M29 |
+| Clinics | 11 | 3.028 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (4) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
 | Logistics | 46 | 4.254 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
 | Particular Access | 13 | 1.192 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |

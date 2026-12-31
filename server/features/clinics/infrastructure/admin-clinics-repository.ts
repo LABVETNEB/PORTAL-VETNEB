@@ -10,6 +10,7 @@ import {
   fieldVisits,
   particularSessions,
   particularTokens,
+  pushSubscriptions,
   reportAccessTokens,
   reportStatusHistory,
   reports,
@@ -748,8 +749,8 @@ export async function updateAdminClinicUserCredentials(
     values.passwordHash = input.passwordHash;
   }
 
-  // A new password ends every session the target user already holds; the
-  // write and the revocation commit together or not at all.
+  // A new password ends every session and device notice the target user already
+  // holds; the write and the revocation commit together or not at all.
   const revokedSessionCount = await db.transaction(async (tx) => {
     await tx
       .update(clinicUsers)
@@ -764,6 +765,10 @@ export async function updateAdminClinicUserCredentials(
       .delete(activeSessions)
       .where(eq(activeSessions.clinicUserId, input.clinicUserId))
       .returning({ id: activeSessions.id });
+
+    await tx
+      .delete(pushSubscriptions)
+      .where(eq(pushSubscriptions.clinicUserId, input.clinicUserId));
 
     return revoked.length;
   });

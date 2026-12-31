@@ -88,6 +88,9 @@ Con sólo el paso 1, los QR impresos llevan a una página inexistente hasta volv
 - El código tiene 100 bits al azar; la consulta admite 60 pedidos por IP cada 15 minutos y no se cachea.
 - Una suscripción pertenece a la cuenta que la activó. Si otra persona entra en el mismo navegador, el servidor dice que
   no es suya, y al activarla cambia de dueño.
+- Cambiar la contraseña de un usuario de clínica, revocarle una sesión desde administración o deshabilitar su cuenta o su
+  clínica apaga sus avisos en todos los equipos, en la misma transacción (RR-09). Reactivar la cuenta no los devuelve:
+  cada persona los activa de nuevo en la campana. Reiniciar la contraseña desde administración tiene el mismo efecto.
 - Sólo se envían avisos a los servicios de Google, Mozilla, Apple y Microsoft: nadie puede usar el portal para llamar a
   otras direcciones.
 - `POST /api/public/page-errors` exige un origen permitido y admite 10 reportes por IP cada 15 minutos.
@@ -110,7 +113,9 @@ Con sólo el paso 1, los QR impresos llevan a una página inexistente hasta volv
 ## Riesgo residual
 
 - El sello prueba el origen y la integridad del archivo. No es una firma digital en los términos de la Ley 25.506.
-- Los avisos siguen activos al cerrar sesión, con el mismo texto genérico, hasta desactivarlos o cambiar de dueño.
+- Los avisos siguen activos al cerrar sesión, con el mismo texto genérico, hasta desactivarlos, cambiar de dueño o que se
+  corte el acceso (RR-09). En particulares, revocar una sesión no los apaga; dejan de salir si el acceso se revoca, se
+  desactiva o vence.
 - Los correos de falla salen del mismo servidor: si está caído, avisa sólo el control de disponibilidad. Los errores
   juntados y no enviados se pierden al reiniciar.
 - GitHub puede demorar las corridas programadas, y las suspende tras 60 días sin actividad en el repositorio.
