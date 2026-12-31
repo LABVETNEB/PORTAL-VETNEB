@@ -1775,6 +1775,11 @@ const server = createServer((request, response) => {
   handlePopulatedRequest(request, response, url);
 });
 
+// Node closes an idle keep-alive socket after 5s. Next's API proxy can reuse it at
+// that very moment and the request dies with "socket hang up". The fixture never
+// closes an idle socket; `shutdown` below closes them all.
+server.keepAliveTimeout = 0;
+
 server.listen(PORT, HOST);
 
 // Teardown contract: the process must always exit and free port 3107, even
