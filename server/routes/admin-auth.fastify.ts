@@ -25,6 +25,7 @@ import {
   buildLoginSourceKey,
   buildMissingCredentialsLoginRateLimitKey,
   getLoginRateLimitKeyMetadata,
+  loginIdentifierForLog,
   LOGIN_RATE_LIMIT_EXPOSED_HEADERS,
   LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
   LOGIN_RATE_LIMIT_UNAVAILABLE_RETRY_SECONDS,
@@ -133,7 +134,7 @@ export type AdminAuthNativeRoutesOptions = {
   hashSessionToken?: (token: string) => string;
   verifyPassword?: (
     password: string,
-    passwordHash: string,
+    passwordHash: string | null,
   ) => Promise<VerifyPasswordResult>;
   writeAuditLog?: (req: unknown, input: AuditWriteInput) => Promise<void>;
   recordLoginFailedAttempt?: (
@@ -550,7 +551,7 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
       try {
         await deps.recordLoginFailedAttempt({
           surface: "admin",
-          username: input.username?.trim() || null,
+          username: loginIdentifierForLog(input.username),
           reason: input.reason,
           ipAddress: request.ip || null,
           userAgent: getUserAgent(request),
@@ -741,22 +742,12 @@ export const adminAuthNativeRoutes: FastifyPluginAsync<
     };
 
     const admin = await deps.getAdminUserByUsername(username);
+    const valid = await deps.verifyPassword(
+      password,
+      admin?.passwordHash ?? null,
+    );
 
-    if (!admin) {
-      await markFailure({
-        username,
-        reason: "invalid_credentials",
-      });
-
-      return reply.code(401).send({
-        success: false,
-        error: "Credenciales inválidas",
-      });
-    }
-
-    const valid = await deps.verifyPassword(password, admin.passwordHash);
-
-    if (!valid.valid) {
+    if (!admin || !valid.valid) {
       await markFailure({
         username,
         reason: "invalid_credentials",

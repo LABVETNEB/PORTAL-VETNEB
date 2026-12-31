@@ -184,6 +184,7 @@ export function buildAdminParticularTokensRouteStubs() {
       sent: true as const,
       messageId: "particular-email-1",
     }),
+    writeAuditLog: async () => {},
     getParticularStudyTrackingCase: async () => null,
     getStudyTrackingCaseByReportId: async () => null,
     createStudyTrackingCase: async () => ({} as any),
@@ -480,6 +481,7 @@ export function buildParticularTokensRouteStubs() {
       sent: true as const,
       messageId: "particular-email-1",
     }),
+    writeAuditLog: async () => {},
     getParticularStudyTrackingCase: async () => null,
     getStudyTrackingCaseByReportId: async () => null,
     createStudyTrackingCase: async () => ({} as any),
@@ -618,6 +620,7 @@ export function buildReportsRouteStubs() {
       storagePath: string,
       fileName?: string,
     ) => `signed-download:${storagePath}:${fileName ?? ""}`,
+    writeAuditLog: async () => {},
   };
 }
 

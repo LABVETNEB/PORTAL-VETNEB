@@ -79,7 +79,7 @@ async function build(shared: Shared = createShared()) {
   const common = {
     generateSessionToken: () => "synthetic-session",
     hashSessionToken: (value: string) => `h:${value}`,
-    verifyPassword: async (password: string, hash: string) => {
+    verifyPassword: async (password: string, hash: string | null) => {
       seen.passwordChecks += 1;
       const expected = hash === "clinic-hash" ? CLINIC_PASSWORD : GOOD;
       if (hash !== "clinic-hash") seen.adminPasswordChecks += 1;

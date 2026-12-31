@@ -4,6 +4,7 @@ import type {
   FastifyRequest,
 } from "fastify";
 
+import { escapeCsvCell } from "../lib/audit-log.ts";
 import { ENV } from "../lib/env.ts";
 import {
   getAllowedOrigins,
@@ -58,20 +59,6 @@ const ADMIN_FAILED_LOGIN_ALERT_CSV_HEADERS = [
   "createdAt",
 ] as const;
 
-function escapeCsvValue(value: unknown) {
-  if (value === null || value === undefined) {
-    return "";
-  }
-
-  const raw = String(value);
-
-  if (/[",\n\r]/.test(raw)) {
-    return `"${raw.replace(/"/g, '""')}"`;
-  }
-
-  return raw;
-}
-
 export function buildAdminFailedLoginAlertsCsv(
   items: AdminFailedLoginAlertCsvItem[],
 ) {
@@ -85,7 +72,7 @@ export function buildAdminFailedLoginAlertsCsv(
       item.userAgent,
       item.createdAt,
     ]
-      .map(escapeCsvValue)
+      .map(escapeCsvCell)
       .join(","),
   );
 

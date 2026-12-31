@@ -13,6 +13,13 @@ export const AUDIT_EVENTS = [
   "auth.clinic.login.succeeded",
   "auth.particular.login.succeeded",
   "auth.admin.logout",
+  "auth.admin.mfa.enrolled",
+  "auth.admin.mfa.verified",
+  "auth.admin.mfa.failed",
+  "auth.admin.mfa.revoked",
+  "auth.admin.mfa.recovery_used",
+  "auth.admin.mfa.recovery_regenerated",
+  "auth.admin.mfa.break_glass",
   "auth.clinic.logout",
   "auth.particular.logout",
   "auth.session.revoked",
@@ -22,6 +29,12 @@ export const AUDIT_EVENTS = [
   "clinic_user.created",
   "clinic_user.credentials.updated",
   "clinic_user.role.changed",
+  "admin_user.disabled",
+  "admin_user.enabled",
+  "clinic_user.disabled",
+  "clinic_user.enabled",
+  "clinic.disabled",
+  "clinic.enabled",
   "admin.pricing.update",
   "report.status.changed",
   "report.uploaded",
@@ -32,8 +45,12 @@ export const AUDIT_EVENTS = [
   "study_tracking.notification.created",
   "report_access_token.created",
   "report_access_token.revoked",
+  "particular_token.created",
+  "particular_token.report_changed",
+  "particular_token.deleted",
   "report.public_accessed",
   "report.particular_url_issued",
+  "report.url_issued",
   "logistics.route_plan.lifecycle_changed",
   "logistics.route_event.created",
 ] as const;
@@ -223,8 +240,12 @@ function serializeCsvPrimitive(value: unknown): string {
   return String(value);
 }
 
-function escapeCsvCell(value: unknown): string {
-  const serialized = serializeCsvPrimitive(value);
+// Una celda que empieza así la evalúa la planilla: el apóstrofo la deja como texto.
+const CSV_FORMULA_START_RE = /^[=+\-@\t\r]/;
+
+export function escapeCsvCell(value: unknown): string {
+  const raw = serializeCsvPrimitive(value);
+  const serialized = CSV_FORMULA_START_RE.test(raw) ? `'${raw}` : raw;
 
   if (/[",\r\n]/.test(serialized)) {
     return `"${serialized.replace(/"/g, '""')}"`;

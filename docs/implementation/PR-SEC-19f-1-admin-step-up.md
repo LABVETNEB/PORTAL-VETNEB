@@ -27,6 +27,9 @@ dependencias.
   15 min) y `step-up/verify` verifica la aserción, marca `mfa_verified_at` de **esa sesión** y audita
   `auth.admin.mfa.verified` con `method: step_up`. Un desafío de otra sesión, de login o ya usado no sirve.
 - Sin sesión válida el gate no decide: responde la propia ruta (401).
+- Desde el 2026-12-30 (RR-01) el gate compara la plantilla de ruta que resolvió el router
+  (`request.routeOptions.url`) y no el texto de la dirección recibida. Una dirección sin ruta no se evalúa:
+  termina en el 404. La lista de acciones, los códigos y los mensajes no cambian.
 
 ## Decisiones y límites
 

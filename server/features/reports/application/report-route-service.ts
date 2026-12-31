@@ -89,21 +89,21 @@ export type ReportUploadRouteResult<TReport extends ReportRouteRecord> =
 
 export type SignedPreviewRouteResult =
   | { type: "not_found" }
-  | { type: "signed"; previewUrl: string };
+  | { type: "signed"; clinicId: number; previewUrl: string };
 
 export type VerifiedPreviewRouteResult =
   | { type: "not_found" }
   | { type: "unverifiable" }
-  | { type: "signed"; previewUrl: string; mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp"; trustedOrigin: string };
+  | { type: "signed"; clinicId: number; previewUrl: string; mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp"; trustedOrigin: string };
 
 export type VerifiedDownloadRouteResult =
   | { type: "not_found" }
   | { type: "unverifiable" }
-  | { type: "signed"; downloadUrl: string; trustedOrigin: string };
+  | { type: "signed"; clinicId: number; downloadUrl: string; trustedOrigin: string };
 
 export type SignedDownloadRouteResult =
   | { type: "not_found" }
-  | { type: "signed"; downloadUrl: string };
+  | { type: "signed"; clinicId: number; downloadUrl: string };
 
 export type WorkflowMutationRouteResult<
   TWorkflow extends WorkflowRouteRecord,
@@ -370,6 +370,7 @@ export function createReportRouteService<
 
     return {
       type: "signed",
+      clinicId: report.clinicId,
       previewUrl: await dependencies.createSignedReportUrl(report.storagePath),
     };
   }
@@ -389,7 +390,7 @@ export function createReportRouteService<
     try { previewUrl = await dependencies.createSignedReportUrl(report.storagePath); } catch { return { type: "unverifiable" }; }
     const trustedOrigin = verifiedSignedUrlOrigin(previewUrl, configuredStorageUrl);
     if (!trustedOrigin) return { type: "unverifiable" };
-    return { type: "signed", previewUrl, mimeType, trustedOrigin };
+    return { type: "signed", clinicId: report.clinicId, previewUrl, mimeType, trustedOrigin };
   }
 
   async function getSignedDownloadUrl(
@@ -403,6 +404,7 @@ export function createReportRouteService<
 
     return {
       type: "signed",
+      clinicId: report.clinicId,
       downloadUrl: await dependencies.createSignedReportDownloadUrl(
         report.storagePath,
         report.fileName ?? undefined,
@@ -423,7 +425,7 @@ export function createReportRouteService<
     } catch { return { type: "unverifiable" }; }
     const trustedOrigin = verifiedSignedUrlOrigin(downloadUrl, configuredStorageUrl);
     if (!trustedOrigin) return { type: "unverifiable" };
-    return { type: "signed", downloadUrl, trustedOrigin };
+    return { type: "signed", clinicId: report.clinicId, downloadUrl, trustedOrigin };
   }
 
   /**

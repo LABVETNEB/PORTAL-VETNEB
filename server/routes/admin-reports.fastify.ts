@@ -258,6 +258,7 @@ function createAuditRequestLike(
     originalUrl: request.url,
     ip: request.ip,
     headers: request.headers,
+    requestId: request.id,
     adminAuth: {
       id: admin.id,
       username: admin.username,
@@ -367,6 +368,7 @@ export const adminReportsNativeRoutes: FastifyPluginAsync<
       );
       if (result.type === "not_found") return reply.code(404).send({ success: false, error: "Informe no encontrado" });
       if (result.type === "unverifiable") return reply.code(422).send({ success: false, error: "Documento no verificable para visualizacion" });
+      await composition.auditUrlIssued(createAuditRequestLike(request, admin), { clinicId: result.clinicId, reportId, disposition: "preview" });
       return reply.code(200).send({ success: true, previewUrl: result.previewUrl, mimeType: result.mimeType, trustedOrigin: result.trustedOrigin, expiresInSeconds: ENV.signedUrlExpiresInSeconds });
     }
 
@@ -379,6 +381,8 @@ export const adminReportsNativeRoutes: FastifyPluginAsync<
         error: "Informe no encontrado",
       });
     }
+
+    await composition.auditUrlIssued(createAuditRequestLike(request, admin), { clinicId: result.clinicId, reportId, disposition: "preview" });
 
     return reply.code(200).send({
       success: true,
@@ -418,6 +422,7 @@ export const adminReportsNativeRoutes: FastifyPluginAsync<
       const verified = await composition.service.getVerifiedDownloadSource(reportId, ENV.supabaseUrl);
       if (verified.type === "not_found") return reply.code(404).send({ success: false, error: "Informe no encontrado" });
       if (verified.type === "unverifiable") return reply.code(422).send({ success: false, error: "Documento no verificable para descarga" });
+      await composition.auditUrlIssued(createAuditRequestLike(request, admin), { clinicId: verified.clinicId, reportId, disposition: "download" });
       return reply.code(200).send({ success: true, downloadUrl: verified.downloadUrl, trustedOrigin: verified.trustedOrigin, expiresInSeconds: ENV.signedUrlExpiresInSeconds });
     }
 
@@ -425,6 +430,8 @@ export const adminReportsNativeRoutes: FastifyPluginAsync<
     if (result.type === "not_found") {
       return reply.code(404).send({ success: false, error: "Informe no encontrado" });
     }
+
+    await composition.auditUrlIssued(createAuditRequestLike(request, admin), { clinicId: result.clinicId, reportId, disposition: "download" });
 
     return reply.code(200).send({
       success: true,

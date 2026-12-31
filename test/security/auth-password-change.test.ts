@@ -62,9 +62,9 @@ function createPasswordHarness(initialHashes: Map<number, string>) {
       passwordByHash.set(hash, password);
       return hash;
     },
-    verifyPassword: async (password: string, passwordHash: string) => ({
-      valid: passwordByHash.get(passwordHash) === password,
-      needsRehash: passwordHash.startsWith("legacy:"),
+    verifyPassword: async (password: string, passwordHash: string | null) => ({
+      valid: passwordHash !== null && passwordByHash.get(passwordHash) === password,
+      needsRehash: passwordHash?.startsWith("legacy:") ?? false,
     }),
   };
 }

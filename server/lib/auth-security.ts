@@ -8,6 +8,19 @@ const PASSWORD_HASH_OPTIONS = {
   parallelism: 1,
 } as const;
 
+const toUnpaddedBase64 = (bytes: Buffer) => bytes.toString("base64").replace(/=+$/, "");
+
+// Hash con forma válida y resumen aleatorio: ninguna contraseña lo cumple. Se
+// verifica cuando no hay hash argon2 propio, para que la demora no lo revele.
+const DECOY_PASSWORD_HASH = [
+  "",
+  "argon2id",
+  "v=19",
+  `m=${PASSWORD_HASH_OPTIONS.memoryCost},t=${PASSWORD_HASH_OPTIONS.timeCost},p=${PASSWORD_HASH_OPTIONS.parallelism}`,
+  toUnpaddedBase64(crypto.randomBytes(16)),
+  toUnpaddedBase64(crypto.randomBytes(32)),
+].join("$");
+
 export function hashLegacyPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
 }
@@ -47,9 +60,9 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(
   password: string,
-  storedHash: string,
+  storedHash: string | null,
 ): Promise<{ valid: boolean; needsRehash: boolean }> {
-  if (storedHash.startsWith("$argon2")) {
+  if (storedHash?.startsWith("$argon2")) {
     const valid = await argon2.verify(storedHash, password);
 
     return {
@@ -57,6 +70,12 @@ export async function verifyPassword(
       needsRehash:
         valid && (await argon2.needsRehash(storedHash, PASSWORD_HASH_OPTIONS)),
     };
+  }
+
+  await argon2.verify(DECOY_PASSWORD_HASH, password);
+
+  if (storedHash === null) {
+    return { valid: false, needsRehash: false };
   }
 
   const valid = timingSafeHexEqual(hashLegacyPassword(password), storedHash);

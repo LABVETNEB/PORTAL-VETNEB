@@ -269,6 +269,7 @@ test("Options y endpoints de ambas rutas permanecen completos", () => {
       "updateAdminSessionLastAccess",
       "updateParticularTokenReport",
       "updateStudyTrackingCase",
+      "writeAuditLog",
     ].sort(),
   );
   assert.deepEqual(
@@ -293,6 +294,7 @@ test("Options y endpoints de ambas rutas permanecen completos", () => {
       "updateParticularTokenReport",
       "updateSessionLastAccess",
       "updateStudyTrackingCase",
+      "writeAuditLog",
     ].sort(),
   );
   const adminSource = readSource(routes[0]);

@@ -191,7 +191,7 @@ export function createClinicParticularAccessOperations<
         updated && typeof updated.reportId === "number"
           ? await deps.getClinicScopedReportById(updated.reportId, clinicId)
           : null;
-      return { kind: "success", updated, report } as const;
+      return { kind: "success", previousReportId: token.reportId, updated, report } as const;
     },
   };
 }

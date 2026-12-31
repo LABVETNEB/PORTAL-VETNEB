@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  LOGISTICS_ROUTE_PLANS_CACHE_MAX_ENTRIES,
   clearRoutePlanMetricsCache,
   clearRoutePlanMetricsCacheByClinic,
   clearRoutePlanMetricsCacheByPlan,
@@ -115,4 +116,28 @@ test("logistics route plan metrics cache supports plan-scoped and clinic-scoped 
   );
 
   clearRoutePlanMetricsCache();
+});
+
+test("logistics route plans cache descarta la entrada más antigua al llegar al tope", () => {
+  clearRoutePlansCache();
+  const now = Date.UTC(2026, 11, 30, 12, 0, 0);
+  const key = (index: number) => `clinic:7|offset:${index}`;
+
+  for (let index = 0; index < LOGISTICS_ROUTE_PLANS_CACHE_MAX_ENTRIES; index += 1) {
+    setCachedRoutePlansSnapshot(key(index), { index }, now);
+  }
+
+  // Reescribir una clave la renueva y no desplaza a otra.
+  setCachedRoutePlansSnapshot(key(0), { index: 0 }, now);
+  assert.deepEqual(getCachedRoutePlansSnapshot(key(1), now), { index: 1 });
+
+  setCachedRoutePlansSnapshot("clinic:7|offset:nueva", { index: -1 }, now);
+
+  assert.equal(getCachedRoutePlansSnapshot(key(1), now), null);
+  assert.deepEqual(getCachedRoutePlansSnapshot(key(0), now), { index: 0 });
+  assert.deepEqual(getCachedRoutePlansSnapshot("clinic:7|offset:nueva", now), {
+    index: -1,
+  });
+
+  clearRoutePlansCache();
 });

@@ -76,6 +76,7 @@ async function buildCacheRuntimeApp(input?: {
     listRoutePlansCalls: number;
     getRoutePlanCalls: number;
     listRouteStopsCalls: number;
+    writes: number;
   };
 }> {
   clearRoutePlansCache();
@@ -85,6 +86,7 @@ async function buildCacheRuntimeApp(input?: {
     listRoutePlansCalls: 0,
     getRoutePlanCalls: 0,
     listRouteStopsCalls: 0,
+    writes: 0,
   };
 
   const app = Fastify();
@@ -112,7 +114,10 @@ async function buildCacheRuntimeApp(input?: {
         : null,
     updateSessionLastAccess: async () => {},
     hashSessionToken: (token: string) => `hash:${token}`,
-    createRoutePlan: async () => buildRoutePlan(),
+    createRoutePlan: async () => {
+      counters.writes += 1;
+      return buildRoutePlan();
+    },
     getClinicScopedRoutePlan: async () => {
       counters.getRoutePlanCalls += 1;
       return buildRoutePlan();
@@ -121,7 +126,10 @@ async function buildCacheRuntimeApp(input?: {
       counters.listRoutePlansCalls += 1;
       return [buildRoutePlan()];
     },
-    updateClinicScopedRoutePlan: async () => buildRoutePlan(),
+    updateClinicScopedRoutePlan: async () => {
+      counters.writes += 1;
+      return buildRoutePlan();
+    },
     createRouteStopForClinicRoutePlan: async () => buildRouteStop(),
     listRouteStopsForClinicRoutePlan: async () => {
       counters.listRouteStopsCalls += 1;
@@ -247,6 +255,46 @@ test("logistics route plan metrics endpoint does not cache errors", async () => 
     assert.equal(second.headers["x-logistics-cache"], undefined);
     assert.equal(counters.getRoutePlanCalls, 2);
     assert.equal(counters.listRouteStopsCalls, 2);
+  } finally {
+    clearRoutePlansCache();
+    clearRoutePlanMetricsCache();
+    await app.close();
+  }
+});
+
+test("un plan de ruta sólo cambia de estado por las acciones del ciclo de vida", async () => {
+  const { app, counters } = await buildCacheRuntimeApp();
+  const send = (method: "POST" | "PATCH", url: string, payload: object) =>
+    app.inject({ method, url, headers: buildAuthHeaders(), payload });
+  const create = (status?: string) =>
+    send("POST", "/api/logistics/route-plans/", { serviceDate: "2026-12-30", status });
+
+  try {
+    for (const status of ["released", "in_progress", "completed", "canceled"]) {
+      assert.equal((await create(status)).statusCode, 400, status);
+    }
+
+    for (const status of ["draft", "completed"]) {
+      const response = await send("PATCH", "/api/logistics/route-plans/501", {
+        status,
+        totalPlannedMin: 10,
+      });
+
+      assert.equal(response.statusCode, 400, status);
+    }
+
+    assert.equal(counters.writes, 0);
+
+    for (const status of [undefined, "draft", "planned"]) {
+      assert.equal((await create(status)).statusCode, 201, status);
+    }
+
+    const allowed = await send("PATCH", "/api/logistics/route-plans/501", {
+      totalPlannedMin: 10,
+    });
+
+    assert.equal(allowed.statusCode, 200);
+    assert.equal(counters.writes, 4);
   } finally {
     clearRoutePlansCache();
     clearRoutePlanMetricsCache();
