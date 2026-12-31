@@ -1,10 +1,13 @@
 /* index.css — dashboard CSS composition root
- * Single entrypoint for all dashboard styling: app/globals.css imports ONLY
- * this file for dashboard rules. Each module below owns one responsibility.
+ * Single entrypoint for all dashboard styling, imported only by
+ * app/dashboard/layout.tsx. It loads after app/globals.css; rules shared with
+ * the public site live in styles/shared. Each module below owns one
+ * responsibility. @reference resolves @apply without emitting globals again.
  * Import order preserves the pre-composition-root cascade: module surfaces
  * before navigation; responsive before zero-scroll (whose unlayered
  * overrides must win last). Do not reorder without checking the cascade. */
 
+@reference "../../app/globals.css";
 @import "./tokens.css";
 @import "./shell.css";
 @import "./layout.css";

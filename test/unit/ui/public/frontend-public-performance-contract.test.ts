@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts";
+import { listTrackedFiles, readSourceFile as read } from "../../../helpers/tracked-source-files.ts";
 import { parseTsx } from "../dashboard/dashboard-source-oracle.ts";
 import { runModule } from "../admin/source-function-runner.ts";
 
@@ -19,6 +19,15 @@ const INK_PATH = "frontend/src/components/public/SpecimenInkCanvas.tsx";
 const TITLES_PATH = "frontend/src/lib/public-titles.ts";
 const CONTINUITY_PATH = "frontend/src/lib/public-continuity.ts";
 const SPECIMEN_REVEAL_PATH = "frontend/src/components/public/SpecimenReveal.tsx";
+
+test("public pages do not download the dashboard stylesheet", () => {
+  const importsDashboardCss = /import\s+["'][^"']*styles\/dashboard\//;
+  const owners = listTrackedFiles()
+    .filter((path) => /^frontend\/src\/.*\.(?:tsx?|css)$/.test(path))
+    .filter((path) => importsDashboardCss.test(read(path)));
+
+  assert.deepEqual(owners, ["frontend/src/app/dashboard/layout.tsx"]);
+});
 
 test("home hero uses optimized Next image as LCP candidate", () => {
   const source = read(HOME_PAGE_PATH);
