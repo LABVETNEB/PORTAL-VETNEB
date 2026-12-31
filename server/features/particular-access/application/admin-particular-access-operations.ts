@@ -268,7 +268,7 @@ export function createAdminParticularAccessOperations<
         updated && typeof updated.reportId === "number"
           ? await deps.getReportById(updated.reportId)
           : null;
-      return { kind: "success", updated, report, issues } as const;
+      return { kind: "success", previousReportId: token.reportId, updated, report, issues } as const;
     },
 
     async deleteToken(tokenId: number) {
@@ -278,7 +278,7 @@ export function createAdminParticularAccessOperations<
       }
       const deleted = await deps.deleteParticularToken(tokenId);
       return deleted
-        ? ({ kind: "success", deletedTokenId: tokenId } as const)
+        ? ({ kind: "success", deletedTokenId: tokenId, clinicId: existing.clinicId, reportId: existing.reportId } as const)
         : ({ kind: "not_found" } as const);
     },
   };

@@ -1,3 +1,4 @@
+import type { AuditWriteInput } from "../../lib/audit.ts";
 import { loadParticularAccessStudyTrackingPersistence } from "../study-tracking/index.ts";
 
 export async function loadAdminParticularAccessRouteDeps() {
@@ -6,6 +7,7 @@ export async function loadAdminParticularAccessRouteDeps() {
     authSecurity,
     repository,
     email,
+    audit,
     studyTracking,
     reportCommands,
   ] = await Promise.all([
@@ -13,6 +15,7 @@ export async function loadAdminParticularAccessRouteDeps() {
     import("../../lib/auth-security.ts"),
     import("./infrastructure/index.ts"),
     import("../../lib/email.ts"),
+    import("../../lib/audit.ts"),
     loadParticularAccessStudyTrackingPersistence(),
     import("../reports/index.ts").then(
       ({ loadParticularAccessReportCommands }) =>
@@ -36,6 +39,10 @@ export async function loadAdminParticularAccessRouteDeps() {
     revokeParticularToken: repository.revokeParticularToken,
     deleteParticularToken: repository.deleteParticularToken,
     sendParticularTokenEmail: email.sendParticularTokenEmail,
+    writeAuditLog: audit.writeAuditLog as unknown as (
+      req: unknown,
+      input: AuditWriteInput,
+    ) => Promise<void>,
     ...studyTracking,
   };
 }
@@ -46,6 +53,7 @@ export async function loadClinicParticularAccessRouteDeps() {
     authSecurity,
     repository,
     email,
+    audit,
     studyTracking,
     reportCommands,
   ] = await Promise.all([
@@ -53,6 +61,7 @@ export async function loadClinicParticularAccessRouteDeps() {
     import("../../lib/auth-security.ts"),
     import("./infrastructure/index.ts"),
     import("../../lib/email.ts"),
+    import("../../lib/audit.ts"),
     loadParticularAccessStudyTrackingPersistence(),
     import("../reports/index.ts").then(
       ({ loadParticularAccessReportCommands }) =>
@@ -75,6 +84,10 @@ export async function loadClinicParticularAccessRouteDeps() {
     updateParticularTokenReport: repository.updateParticularTokenReport,
     revokeParticularToken: repository.revokeParticularToken,
     sendParticularTokenEmail: email.sendParticularTokenEmail,
+    writeAuditLog: audit.writeAuditLog as unknown as (
+      req: unknown,
+      input: AuditWriteInput,
+    ) => Promise<void>,
     ...studyTracking,
   };
 }

@@ -14,7 +14,7 @@ process.env.CORS_ORIGIN ??=
 const STAGING_ORIGIN = "https://portal-vetneb-frontend-staging.onrender.com";
 
 const { ENV } = await import("../../../../server/lib/env.ts");
-const { adminFailedLoginAlertsNativeRoutes } = await import(
+const { adminFailedLoginAlertsNativeRoutes, buildAdminFailedLoginAlertsCsv } = await import(
   "../../../../server/routes/admin-failed-login-alerts.fastify.ts"
 );
 
@@ -540,4 +540,32 @@ test("CORS: respuesta no expone token cookie hash ni password", async () => {
   } finally {
     await app.close();
   }
+});
+
+test("el CSV de intentos fallidos deja como texto las celdas que parecen fórmulas", () => {
+  const item = {
+    id: 1,
+    surface: "clinic",
+    reason: "invalid_credentials",
+    ipAddress: "192.0.2.1",
+    createdAt: "2026-05-08T00:00:00.000Z",
+  } as const;
+  const rowOf = (username: string | null, userAgent: string | null) =>
+    buildAdminFailedLoginAlertsCsv([{ ...item, username, userAgent }]).split("\n")[1];
+
+  for (const start of ["=", "+", "-", "@", "\t"]) {
+    assert.equal(
+      rowOf(`${start}1+1`, "agente"),
+      `1,clinic,'${start}1+1,invalid_credentials,192.0.2.1,agente,2026-05-08T00:00:00.000Z`,
+    );
+  }
+
+  assert.equal(
+    rowOf('=A("x",1)', null),
+    `1,clinic,"'=A(""x"",1)",invalid_credentials,192.0.2.1,,2026-05-08T00:00:00.000Z`,
+  );
+  assert.equal(
+    rowOf("ana@vetneb", "a-b=c"),
+    "1,clinic,ana@vetneb,invalid_credentials,192.0.2.1,a-b=c,2026-05-08T00:00:00.000Z",
+  );
 });

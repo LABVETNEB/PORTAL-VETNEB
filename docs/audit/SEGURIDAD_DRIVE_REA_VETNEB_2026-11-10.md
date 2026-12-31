@@ -501,3 +501,101 @@ sesión ni enviar formularios, 15:24–15:29Z.
 | Navegación interna y registro del service worker | PASSED |
 | Registros del frontend 14:35–15:30Z sin `csp-violation` | PASSED (lectura) |
 | Safari real, dispositivos móviles y paneles en estos motores | NOT_RUN |
+
+### 11.14. Pendientes al 2026-12-30 (`main@3ccba6b2`)
+
+Reemplaza la lista de §11.11. Se leyeron los cambios de `main` posteriores a `42eaeb55` que tocan
+`server/` o la seguridad del frontend, y los documentos enlazados. No se consultó producción ni staging.
+
+**Qué cambió desde §11.11**
+
+- **SEC-02 pesa más.** El directorio público admite 60 búsquedas y 60 perfiles por `request.ip` cada
+  15 minutos, también cuando responde la caché
+  ([#2139](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2139),
+  [documento](../implementation/public-professionals-capacity.md)). Sin una IP de cliente validada, los
+  visitantes pueden compartir ese cupo. Desde
+  [#2135](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2135) el servidor lee el perfil, así que también
+  lo consumen los bots que no ejecutan JavaScript
+  ([documento](../implementation/public-destinations-and-profile-read.md)). Las variables productivas no
+  se releyeron desde EV-01.
+- **SEC-11: la evidencia pública quedó anterior al rediseño.** §11.10 y §11.13 se tomaron sobre
+  `2ee4e7bf` y `42eaeb55`, antes de #2128 a #2135. No se repitieron sobre el sitio actual.
+- **SEC-13: el efecto público de deshabilitar una clínica ya no es inmediato.** La caché de #2139 puede
+  mostrarla en el directorio hasta 60 segundos más. Es un costo aceptado en su documento; no cambia el
+  bloqueo del login ni de las sesiones.
+
+| Pendiente | Precondición | Actor |
+|---|---|---|
+| SEC-02: fuente de IP de cliente validada y reponer el fail-fast | E4 bloqueado | Infraestructura (Nico) |
+| SEC-13: atar el schema 0033 y 0034 a la base del backend productivo (BLOCKED, §11.4) | Deploy identificado | [MANUAL-NICO], R3 |
+| SEC-13: login de admin y clínica en producción con cuentas de prueba | Cuentas de prueba | Agente con delegación R3; inicios de sesión: Nico |
+| SEC-13: autenticador real, dos por admin, navegador contra el backend desplegado y obligatoriedad ([bloque operativo](../ops/SECURITY_OPERATIONS_BLOCK.md)) | Deploy identificado y autenticadores | [MANUAL-NICO], R3 |
+| SEC-13: ensayo de recuperación y break-glass | Entorno no productivo nombrado | [MANUAL-NICO], R3 |
+| SEC-13: entrega real del aviso de factores (D11) y vencimiento de sesión admin (D7) | Deploy identificado | [MANUAL-NICO], R3 |
+| SEC-11: paneles (incluido particular) y vista previa y descarga de informes en producción | Cuentas e informes de prueba | Cuentas: Nico. Recorrido: agente con delegación R3 |
+| SEC-11: repetir la superficie pública sobre el sitio rediseñado | Deploy identificado | Agente con delegación R3 |
+| SEC-11: Safari real y dispositivos móviles | Dispositivos | Nico |
+| Smoke cross-tenant CT-01..CT-16 | Entorno y datos de prueba nombrados | Delegación R3 |
+| SEC-08: sanear las filas históricas | Backup vigente y entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: límites en el bucket existente | Entorno nombrado | [MANUAL-NICO], R3 |
+| SEC-18: probar el acceso anónimo por HTTP al bucket | Entorno nombrado | Agente con delegación R3 |
+| SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | No hay sistema de alertas en `main` | Decisión de Nico |
+| SEC-18: RLS | Criterios de entrada de `AGENTS.md` §14 | BLOCKED |
+| Drive E1, E5 (BLOCKED) y E6, E7, E9 (PARTIAL) | §11.1 | Experimento, fuera del repositorio |
+
+**Pendientes que §11.11 no listaba**
+
+| Pendiente | Estado | Fuente |
+|---|---|---|
+| Restore drill y rollback drill observados; son criterio de entrada de RLS | BLOCKED (falta entorno no productivo) | [Objetivos RPO/RTO](../ops/data-recovery-objectives.md) |
+| Atributos de `Set-Cookie` y vigencia real de sesiones, URLs firmadas y tokens | BLOCKED (falta delegación R3 y usuario de prueba) | [Estado de pendientes, §4](../implementation/security-open-items-status-2026-12-14.md) |
+| Acta de cabeceras HTTP productivas, parcial y provisoria | Sin ratificar | [Acta](../implementation/ACTA-production-http-headers-2026-12-12.md) |
+| Revisión de los archivos de rutas del backend; #2069 y #2070 cubrieron sólo una parte | Lectura hecha el 2026-12-30; hallazgos sin corregir (§11.15) | [Roadmap, §8](AUDITORIA_SEGURIDAD_CAJA_BLANCA_ROADMAP_2026-11-11.md) |
+
+**PR abierta.** [#2141](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2141) no está en `main` y no cierra
+ninguna fila. Agrega correo ante errores 5xx y control de disponibilidad, pero no avisa por
+`STORAGE_BUCKET_NOT_PRIVATE`. Su acta de las migraciones 0035 y 0036 aporta indicios de que la base
+consultada es la del backend publicado; no identifica el deploy, así que la fila de 0033 y 0034 sigue
+BLOCKED. Al fusionarse habrá que releer SEC-11 (service worker y páginas públicas nuevas).
+
+| Control de esta sección | Estado |
+|---|---|
+| Lectura de código, historial y documentos | PASSED (sólo lectura) |
+| Tests, `pnpm audit`, E2E | NOT_RUN (docs-only) |
+| Evidencia runtime de staging o producción | NOT_RUN |
+
+### 11.15. Revisión de las rutas del backend (2026-12-30, `main@3ccba6b2`)
+
+Se leyeron los handlers de los 40 archivos de `server/routes/` (clínica, logística, administración,
+particular y públicas) y, por muestreo, los servicios y repositorios que usan. No se consultó producción
+ni staging. No se cambió código.
+
+**Sin hallazgo.** En las rutas de clínica la clínica sale de la sesión y las consultas revisadas filtran
+por ella; no se vio acceso cruzado. Las rutas de administración autentican antes de operar. Particular
+queda limitado a su token y a su informe vinculado.
+
+**Hallazgos.** El detalle técnico no se publica mientras sigan abiertos, porque el repositorio es público.
+La prioridad es sugerida.
+
+| Id | Área | Prioridad | Evidencia | Estado |
+|---|---|---|---|---|
+| RR-01 | Cobertura de la reconfirmación MFA en acciones sensibles de admin; exige una sesión admin válida | P2 | Reproducido en local | Corregido en rama, sin desplegar |
+| RR-02 | Datos que conserva el registro de intentos de acceso fallidos | P2 | Reproducido en local | Corregido en rama, sin desplegar |
+| RR-03 | Exportaciones CSV: contenido no confiable en celdas | P3 | Reproducido en local | Corregido en rama, sin desplegar |
+| RR-04 | Diferencias observables en el login | P3 | Reproducido en local | Corregido en rama, sin desplegar |
+| RR-05 | Logística: consistencia de estados y de su auditoría, dentro de la propia clínica | P3 | Lectura de código | Corregido en rama, sin desplegar |
+| RR-06 | Logística: consumo de memoria de una caché, con usuario autenticado | P3 | Lectura de código | Corregido en rama, sin desplegar |
+| RR-07 | Auditoría: acciones sobre tokens de particular y emisión de enlaces a clínica y admin sin evento | P3 | Lectura de código | Corregido en rama, sin desplegar |
+
+**Correcciones (2026-12-30).** Las siete están escritas y con tests en la rama local
+`fix/admin-step-up-route-match`, sin fusionar ni desplegar: hasta entonces producción sigue como en la
+revisión. Detalle en `docs/implementation/PR-SEC-RR-backend-routes-review-fixes.md`. Cada hallazgo se
+cierra con el despliegue verificado. Las filas ya guardadas por RR-02 no se revisaron.
+
+| Control de esta sección | Estado |
+|---|---|
+| Lectura de los handlers de `server/routes/` | PASSED (sólo lectura) |
+| Reproducción de RR-01 a RR-04 con dependencias simuladas y datos sintéticos | PASSED (local) |
+| Reproducción de RR-05 a RR-07 | NOT_RUN |
+| Tests del repositorio, `pnpm audit`, E2E | NOT_RUN (docs-only) |
+| Evidencia runtime de staging o producción | NOT_RUN |

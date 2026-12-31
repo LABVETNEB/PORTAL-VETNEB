@@ -1,4 +1,6 @@
 const LOGISTICS_ROUTE_PLANS_CACHE_TTL_MS = 5 * 60 * 1000;
+// Las claves incluyen valores de la query: sin tope, variarlos agota la memoria.
+export const LOGISTICS_ROUTE_PLANS_CACHE_MAX_ENTRIES = 500;
 
 type CacheEntry<T> = {
   snapshot: T;
@@ -33,6 +35,16 @@ function setCachedSnapshot<T>(
   snapshot: T,
   now: number,
 ): void {
+  cache.delete(key);
+
+  if (cache.size >= LOGISTICS_ROUTE_PLANS_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+
+    if (oldest !== undefined) {
+      cache.delete(oldest);
+    }
+  }
+
   cache.set(key, {
     snapshot,
     expiresAt: now + LOGISTICS_ROUTE_PLANS_CACHE_TTL_MS,

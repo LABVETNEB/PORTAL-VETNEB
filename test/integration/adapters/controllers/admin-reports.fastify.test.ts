@@ -594,6 +594,7 @@ test("adminReportsNativeRoutes crea POST /upload con clinicId explicito y metada
               host: "localhost:80",
               "content-length": String(multipart.payload.length),
             },
+            requestId: "req-1",
             adminAuth: {
               id: 1,
               username: "ADMIN",
@@ -1510,5 +1511,39 @@ test("adminReportsNativeRoutes responde preflight OPTIONS /upload sin autenticar
     );
   } finally {
     await app.close();
+  }
+});
+
+test("adminReportsNativeRoutes audita cada URL firmada que entrega y ninguna que rechaza", async () => {
+  const audits: Array<{ context: any; input: any }> = [];
+  const signedUrl = async () => "https://example.supabase.co/storage/v1/object/sign/x?token=synthetic";
+  const deps = {
+    inspectReportMime: async () => "application/pdf",
+    createSignedReportUrl: signedUrl,
+    createSignedReportDownloadUrl: signedUrl,
+    writeAuditLog: async (context: unknown, input: unknown) => {
+      audits.push({ context, input });
+    },
+  };
+  const app = await createTestApp(deps);
+  const missing = await createTestApp({ ...deps, getReportById: async () => null });
+  const get = (target: typeof app, url: string) =>
+    target.inject({ method: "GET", url, headers: { cookie: `${ENV.adminCookieName}=session-token` } });
+
+  try {
+    for (const disposition of ["preview", "download"]) {
+      for (const suffix of ["", "?viewer=1"]) {
+        const url = `/api/admin/reports/55/${disposition}-url${suffix}`;
+
+        assert.equal((await get(app, url)).statusCode, 200, url);
+        assert.equal((await get(missing, url)).statusCode, 404, url);
+        assert.deepEqual(audits.splice(0).map(({ context, input }) => [context.adminAuth.id, input]), [
+          [1, { event: "report.url_issued", clinicId: 3, reportId: 55, metadata: { disposition } }],
+        ]);
+      }
+    }
+  } finally {
+    await app.close();
+    await missing.close();
   }
 });

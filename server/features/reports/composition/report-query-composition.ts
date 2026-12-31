@@ -1,3 +1,4 @@
+import type { AuditWriteInput as AuditLogWriteInput } from "../../../lib/audit.ts";
 import {
   createReportCommandUseCases,
   createReportQueryUseCases,
@@ -83,6 +84,10 @@ export type ClinicReportsRouteCompositionOptions = SharedClinicRouteOptions & {
     storagePath: string,
     fileName?: string,
   ) => Promise<string>;
+  writeAuditLog?: (
+    req: unknown,
+    input: AuditLogWriteInput,
+  ) => Promise<void>;
 };
 
 export type ClinicReportStatusRouteCompositionOptions =
@@ -140,6 +145,9 @@ type ReportsDependencies = AuthDependencies & {
   createSignedReportDownloadUrl: NonNullable<
     ClinicReportsRouteCompositionOptions["createSignedReportDownloadUrl"]
   >;
+  writeAuditLog: NonNullable<
+    ClinicReportsRouteCompositionOptions["writeAuditLog"]
+  >;
 };
 
 type StatusDependencies = AuthDependencies & {
@@ -190,7 +198,8 @@ function hasAllReportsDependencies(
     !!getInjectedClinicScopedLookup(options) &&
     !!options.getReportStatusHistory &&
     !!options.createSignedReportUrl &&
-    !!options.createSignedReportDownloadUrl
+    !!options.createSignedReportDownloadUrl &&
+    !!options.writeAuditLog
   );
 }
 
@@ -212,10 +221,11 @@ function hasAllStatusDependencies(
 async function loadDefaultReportsDependencies(): Promise<ReportsDependencies> {
   if (!defaultReportsDependenciesPromise) {
     defaultReportsDependenciesPromise = (async () => {
-      const [db, authSecurity, storage, queries] = await Promise.all([
+      const [db, authSecurity, storage, audit, queries] = await Promise.all([
         import("../../../db.ts"),
         import("../../../lib/auth-security.ts"),
         import("../../../lib/supabase.ts"),
+        import("../../../lib/audit.ts"),
         import("../infrastructure/report-query-repository.ts"),
       ]);
 
@@ -234,6 +244,10 @@ async function loadDefaultReportsDependencies(): Promise<ReportsDependencies> {
         getReportStatusHistory: queries.getReportStatusHistory,
         createSignedReportUrl: storage.createSignedReportUrl,
         createSignedReportDownloadUrl: storage.createSignedReportDownloadUrl,
+        writeAuditLog: audit.writeAuditLog as (
+          req: unknown,
+          input: AuditLogWriteInput,
+        ) => Promise<void>,
       };
     })();
   }
@@ -320,6 +334,7 @@ export async function createClinicReportsRouteComposition(
     createSignedReportDownloadUrl:
       options.createSignedReportDownloadUrl ??
       defaults!.createSignedReportDownloadUrl,
+    writeAuditLog: options.writeAuditLog ?? defaults!.writeAuditLog,
   };
   const repository = {
     findClinicScopedReportById: dependencies.getClinicScopedReportById,
@@ -372,6 +387,16 @@ export async function createClinicReportsRouteComposition(
         throw new Error("report status transition unavailable");
       },
     }),
+    auditUrlIssued: (
+      context: unknown,
+      input: { clinicId: number; reportId: number; disposition: "preview" | "download" },
+    ) =>
+      dependencies.writeAuditLog(context, {
+        event: "report.url_issued",
+        clinicId: input.clinicId,
+        reportId: input.reportId,
+        metadata: { disposition: input.disposition },
+      }),
   };
 }
 

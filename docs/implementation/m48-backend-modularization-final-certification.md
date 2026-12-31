@@ -368,15 +368,17 @@ Ventana del banco de profesionales de 3 meses a 90 días (`server/features/publi
 
 Capacidad del directorio público (caché en `server/features/public-professionals/public-professionals-cache.ts` y techo sólo para consultas a la base en `server/routes/public-professionals.fastify.ts`) lleva `server/features` de 169/21.622 a 170/21.729 (Public Professionals 8/1.142 → 9/1.249) y `server/routes` de 40/23.669 a 40/23.766. Total 262/55.887 → 263/56.091.
 
+Revisión de rutas RR-01 a RR-07 (`docs/implementation/PR-SEC-RR-backend-routes-review-fixes.md`) lleva `server/features` de 170/21.729 a 170/21.792 (Logistics 4.242 → 4.254, Particular Access 1.179 → 1.192, Reports 3.840 → 3.878), `server/routes` de 40/23.766 a 40/23.894 y `server/lib` de 40/6.713 a 40/6.768. Total 263/56.091 → 263/56.337.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 170 | 21.729 |
-| `server/routes` | 40 | 23.766 |
-| `server/lib` | 40 | 6.713 |
+| `server/features` | 170 | 21.792 |
+| `server/routes` | 40 | 23.894 |
+| `server/lib` | 40 | 6.768 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.454 |
 | otros | 0 | 0 |
-| **Total `server`** | **263** | **56.091** |
+| **Total `server`** | **263** | **56.337** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -400,12 +402,12 @@ porque ésa es su topología proporcional documentada.
 | Admin MFA | 3 | 1.021 | application, infrastructure | sí | ninguna | ninguna | PR-SEC-19c-2 |
 | Clinics | 10 | 2.791 | domain, infrastructure, servicios directos | sí | Users/Roles (2 refs) | Public Professionals (3) | M29 |
 | Global Search | 12 | 1.989 | domain, application, infrastructure | sí | ninguna | ninguna | GLOBAL-SEARCH-1 |
-| Logistics | 46 | 4.242 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
-| Particular Access | 13 | 1.179 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
+| Logistics | 46 | 4.254 | domain, application, infrastructure | no requerido | ninguna | ninguna | M17 |
+| Particular Access | 13 | 1.192 | domain, application, infrastructure | sí | Reports (1) | Reports/ST (7) | M33/M35b |
 | Pricing | 4 | 489 | infrastructure, servicios directos | no requerido | ninguna | ninguna | M20 |
 | Public Professionals | 9 | 1.249 | domain, infrastructure | sí | Clinics (3) | ninguna | M24 |
 | Report Access | 12 | 804 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
-| Reports | 28 | 3.840 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
+| Reports | 28 | 3.878 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
 | Users/Roles | 9 | 705 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
 

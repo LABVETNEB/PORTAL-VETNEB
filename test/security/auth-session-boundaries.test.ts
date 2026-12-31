@@ -135,7 +135,7 @@ async function createAuthBoundariesHarness(): Promise<AuthBoundariesHarness> {
     generateSessionToken: () => "clinic-session-token",
     hashPassword: async () => "rehash-password",
     hashSessionToken: (token: string) => `clinic:${token}`,
-    verifyPassword: async (password: string, passwordHash: string) => ({
+    verifyPassword: async (password: string, passwordHash: string | null) => ({
       valid: password === passwordHash,
       needsRehash: false,
     }),
@@ -168,7 +168,7 @@ async function createAuthBoundariesHarness(): Promise<AuthBoundariesHarness> {
     updateAdminSessionLastAccess: async () => {},
     generateSessionToken: () => "admin-session-token",
     hashSessionToken: (token: string) => `admin:${token}`,
-    verifyPassword: async (password: string, passwordHash: string) => ({
+    verifyPassword: async (password: string, passwordHash: string | null) => ({
       valid: password === passwordHash,
       needsRehash: false,
     }),

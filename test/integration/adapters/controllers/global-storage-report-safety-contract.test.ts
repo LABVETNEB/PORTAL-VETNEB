@@ -107,6 +107,7 @@ async function createReportsApp(overrides: Record<string, unknown> = {}) {
     createSignedReportDownloadUrl: async () => {
       throw new Error("list routes must not create download signed URLs");
     },
+    writeAuditLog: async () => {},
     now: () => new Date("2026-06-03T12:00:00.000Z").getTime(),
     ...overrides,
   });

@@ -136,6 +136,7 @@ async function createTestApp(overrides: Record<string, unknown> = {}) {
       sent: true,
       messageId: "particular-email-1",
     }),
+    writeAuditLog: async () => {},
     getParticularStudyTrackingCase: async () => createTrackingCaseFixture(),
     getStudyTrackingCaseByReportId: async () => null,
     createStudyTrackingCase: async () => createTrackingCaseFixture(),
@@ -942,3 +943,81 @@ test(
     }
   },
 );
+
+test("adminParticularTokensNativeRoutes audita alta, vínculo y baja sin guardar el token", async () => {
+  const audits: Array<{ context: any; input: any }> = [];
+  const rawToken = "c".repeat(64);
+  const deps = {
+    generateSessionToken: () => rawToken,
+    writeAuditLog: async (context: unknown, input: unknown) => {
+      audits.push({ context, input });
+    },
+  };
+  const app = await createTestApp(deps);
+  const noEmail = await createTestApp({
+    ...deps,
+    sendParticularTokenEmail: async () => ({ sent: false, reason: "smtp_disabled" }),
+  });
+  const send = (target: typeof app, method: "POST" | "PATCH" | "DELETE", path: string, payload?: object) =>
+    target.inject({
+      method,
+      url: `/api/admin/particular-tokens${path}`,
+      headers: {
+        origin: "http://localhost:3000",
+        cookie: `${ENV.adminCookieName}=session-token`,
+        ...(payload ? { "content-type": "application/json" } : {}),
+      },
+      ...(payload ? { payload } : {}),
+    });
+  const body = {
+    clinicId: 3,
+    reportId: 55,
+    recipientEmail: "tutor@example.com",
+    tutorLastName: "Gomez",
+    petName: "Luna",
+    petAge: "8 años",
+    petBreed: "Caniche",
+    petSex: "Hembra",
+    petSpecies: "Canina",
+    sampleLocation: "Pabellón auricular",
+    sampleEvolution: "15 días",
+    extractionDate: "2026-04-20T00:00:00.000Z",
+    shippingDate: "2026-04-21T00:00:00.000Z",
+  };
+
+  try {
+    assert.equal((await send(app, "POST", "", body)).statusCode, 201);
+    assert.equal((await send(noEmail, "POST", "", body)).statusCode, 503);
+    assert.equal((await send(app, "PATCH", "/7/report", { reportId: null })).statusCode, 200);
+    assert.equal((await send(app, "DELETE", "/7")).statusCode, 200);
+    assert.equal((await send(app, "PATCH", "/7/revoke")).statusCode, 200);
+
+    const target = { clinicId: 3, reportId: 55 };
+    const token = { particularTokenId: 7, tokenLast4: "aaaa" };
+
+    assert.deepEqual(audits.map(({ input }) => input), [
+      {
+        event: "particular_token.created",
+        ...target,
+        metadata: { ...token, emailSent: true, revoked: false },
+      },
+      {
+        event: "particular_token.created",
+        ...target,
+        metadata: { ...token, tokenLast4: undefined, emailSent: false, revoked: true },
+      },
+      {
+        event: "particular_token.report_changed",
+        ...target,
+        metadata: { ...token, previousReportId: 55 },
+      },
+      { event: "particular_token.deleted", ...target, metadata: { particularTokenId: 7 } },
+      { event: "particular_token.deleted", ...target, metadata: { particularTokenId: 7 } },
+    ]);
+    assert.ok(audits.every(({ context }) => context.adminAuth.id === 1));
+    assert.equal(JSON.stringify(audits.map(({ input }) => input)).includes(rawToken), false);
+  } finally {
+    await app.close();
+    await noEmail.close();
+  }
+});

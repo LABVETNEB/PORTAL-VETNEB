@@ -5,6 +5,7 @@ import type {
 } from "fastify";
 
 import type { ParticularToken, Report, StudyTrackingCase } from "../../drizzle/schema.ts";
+import { AUDIT_EVENTS, type AuditWriteInput } from "../lib/audit.ts";
 import {
   enforceTrustedOrigin,
   getAllowedOrigins,
@@ -142,6 +143,7 @@ export type ParticularTokensNativeRoutesOptions = {
     id: number,
     input: Partial<Omit<StudyTrackingCase, "id" | "createdAt" | "updatedAt">>,
   ) => Promise<StudyTrackingCase | null | undefined>;
+  writeAuditLog?: (req: unknown, input: AuditWriteInput) => Promise<void>;
   now?: () => number;
 };
 
@@ -167,6 +169,7 @@ type NativeParticularTokensDeps = Required<
     | "updateParticularTokenReport"
     | "revokeParticularToken"
     | "sendParticularTokenEmail"
+    | "writeAuditLog"
     | "getParticularStudyTrackingCase"
     | "getStudyTrackingCaseByReportId"
     | "createStudyTrackingCase"
@@ -218,6 +221,20 @@ function getParticularTokensAuthorization(
   };
 }
 
+function createAuditRequestLike(
+  request: FastifyRequest,
+  auth: Pick<AuthenticatedClinicUser, "id" | "clinicId" | "username">,
+) {
+  return {
+    method: request.method,
+    originalUrl: request.url,
+    ip: request.ip,
+    headers: request.headers,
+    requestId: request.id,
+    auth: { id: auth.id, clinicId: auth.clinicId, username: auth.username },
+  };
+}
+
 function requireParticularTokenManagementPermission(
   auth: AuthenticatedClinicUser,
   reply: FastifyReply,
@@ -251,6 +268,7 @@ export const particularTokensNativeRoutes: FastifyPluginAsync<
     !!options.updateParticularTokenReport &&
     !!options.revokeParticularToken &&
     !!options.sendParticularTokenEmail &&
+    !!options.writeAuditLog &&
     !!options.getParticularStudyTrackingCase &&
     !!options.getStudyTrackingCaseByReportId &&
     !!options.createStudyTrackingCase &&
@@ -294,6 +312,7 @@ export const particularTokensNativeRoutes: FastifyPluginAsync<
     sendParticularTokenEmail:
       options.sendParticularTokenEmail ??
       defaultDeps!.sendParticularTokenEmail,
+    writeAuditLog: options.writeAuditLog ?? defaultDeps!.writeAuditLog,
     getParticularStudyTrackingCase:
       options.getParticularStudyTrackingCase ??
       defaultDeps!.getParticularStudyTrackingCase,
@@ -461,6 +480,23 @@ export const particularTokensNativeRoutes: FastifyPluginAsync<
       return reply.code(404).send({
         success: false,
         error: "Informe no encontrado",
+      });
+    }
+
+    // El alta se registra aunque falle el envío: el token llegó a existir.
+    if ("tokenId" in result || result.kind === "success") {
+      const sent = result.kind === "success";
+
+      await deps.writeAuditLog(createAuditRequestLike(request, auth), {
+        event: AUDIT_EVENTS.PARTICULAR_TOKEN_CREATED,
+        clinicId: auth.clinicId,
+        reportId: parsed.data.reportId ?? null,
+        metadata: {
+          particularTokenId: sent ? result.particularToken.id : result.tokenId,
+          tokenLast4: sent ? result.particularToken.tokenLast4 : undefined,
+          emailSent: sent,
+          revoked: !sent && result.cleanupError === undefined,
+        },
       });
     }
 
@@ -649,6 +685,19 @@ export const particularTokensNativeRoutes: FastifyPluginAsync<
       return reply.code(404).send({
         success: false,
         error: "Informe no encontrado",
+      });
+    }
+
+    if (result.updated) {
+      await deps.writeAuditLog(createAuditRequestLike(request, auth), {
+        event: AUDIT_EVENTS.PARTICULAR_TOKEN_REPORT_CHANGED,
+        clinicId: result.updated.clinicId,
+        reportId: result.updated.reportId,
+        metadata: {
+          particularTokenId: tokenId,
+          tokenLast4: result.updated.tokenLast4,
+          previousReportId: result.previousReportId,
+        },
       });
     }
 
