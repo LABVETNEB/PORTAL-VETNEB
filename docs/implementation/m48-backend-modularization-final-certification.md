@@ -378,15 +378,17 @@ Autenticidad de informes, avisos y alertas (sello con QR en `server/features/rep
 
 Integración con `main` (revisión de rutas RR-01 a RR-07, #2145) suma ambos cambios: `server/features` queda en 185/23.231 (Logistics 4.254, Particular Access 1.192, Reports 4.236), `server/routes` en 44/24.482 y `server/lib` en 41/6.937. Total 283/58.634.
 
+Correos de falla separados por origen (RR-08, `server/lib/error-alerts.ts`) lleva `server/lib` de 41/6.937 a 41/6.943. Total 283/58.634 → 283/58.640.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 185 | 23.231 |
 | `server/routes` | 44 | 24.482 |
-| `server/lib` | 41 | 6.937 |
+| `server/lib` | 41 | 6.943 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.555 |
 | otros | 0 | 0 |
-| **Total `server`** | **283** | **58.634** |
+| **Total `server`** | **283** | **58.640** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por

@@ -77,6 +77,23 @@ test("una página que falla una vez no despierta a nadie y tres veces sí", asyn
   assert.deepEqual(sent[0].lines, [{ ...failure, count: 3 }]);
 });
 
+test("los avisos de página no demoran ni desplazan los errores del servidor", async () => {
+  const { alerts, sent, elapse } = createHarness();
+  const failure = { source: "api", where: "GET /api/reports (500)" } as const;
+
+  for (let index = 0; index < 3; index += 1) alerts.record({ source: "page", where: "/login" });
+  assert.equal(await elapse(), MINUTE);
+
+  // Con el correo de páginas en pausa y su lista llena, el del servidor sale al minuto.
+  for (let index = 0; index < 30; index += 1) alerts.record({ source: "page", where: `/p${index}` });
+  alerts.record(failure);
+  assert.equal(await elapse(), 60 * MINUTE);
+  assert.equal(await elapse(), MINUTE);
+
+  assert.deepEqual(sent.map(({ lines }) => lines.length), [1, 20, 1]);
+  assert.deepEqual(sent[2].lines, [{ ...failure, count: 1 }]);
+});
+
 test("un aviso que no se pudo mandar no rompe los siguientes y la lista está acotada", async () => {
   const { alerts, sent, elapse } = createHarness(() => Promise.reject(new Error("sin correo")));
 
