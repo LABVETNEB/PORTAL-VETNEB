@@ -17,12 +17,23 @@ export type PublicProfessionalRow = {
   rank?: number;
   similarity?: number;
   score?: number;
+  mapPoint?: [lat: number, lng: number];
+  province?: string | null;
+  openingHours?: Array<{ day: number; open: string; close: string }> | null;
+  handlesEmergencies?: boolean | null;
+  isOpen24h?: boolean | null;
+  emergencyPhone?: string | null;
+  staff?: Array<{ name: string; specialty: string }> | null;
 };
 
 export type SearchPublicProfessionalsInput = {
   query?: string;
   locality?: string;
   country?: string;
+  city?: string;
+  openNow?: boolean;
+  emergencies?: boolean;
+  near?: { lat: number; lng: number };
   limit: number;
   offset: number;
 };
@@ -113,6 +124,21 @@ export async function serializePublicProfessional(
     aboutText: row.aboutText,
     ...(publicAddress ? { publicAddress } : {}),
     ...(mapLink ? { mapLink } : {}),
+    ...(row.mapPoint
+      ? { mapPoint: { lat: row.mapPoint[0], lng: row.mapPoint[1] } }
+      : {}),
+    ...(row.openingHours
+      ? {
+          attention: {
+            province: row.province ?? null,
+            openingHours: row.openingHours,
+            handlesEmergencies: row.handlesEmergencies ?? false,
+            isOpen24h: row.isOpen24h ?? false,
+            emergencyPhone: row.emergencyPhone ?? null,
+            staff: row.staff ?? [],
+          },
+        }
+      : {}),
     updatedAt: row.updatedAt,
     relevance: {
       rank: row.rank ?? 0,

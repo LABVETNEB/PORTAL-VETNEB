@@ -388,10 +388,12 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§6.3",
     metric: "LOC de server/**",
     historical: 46081,
+    baseline: 58388,
     compute: () => productionVolume("server", "lines"),
-    resolution: "REPRODUCED",
+    resolution: "RECLASSIFIED",
     guard: BAND,
-    motive: "LOC de producción, no congelable en este censo.",
+    motive:
+      "LOC de producción, no congelable en este censo. Re-anclaje 46081 -> 58388: main@86903562 producia 56091, a 1511 del tope de la banda 46081 +- 11521 (57602), y la guia publica, el sello de los informes, los avisos y las alertas suman 2297. Crecimiento intencional: valor medido, sin ampliar GROWTH_TOLERANCE.",
   },
   {
     row: "A0-06-RATIOS",
@@ -1752,7 +1754,10 @@ test("censo 05A: la deuda de lectores ad hoc rompe al crecer y la adopción del 
   // +1: account-disable-enforcement lee server/db.ts por el lector canónico (PR-SEC-19i-1).
   // +1: admin-account-disable-ui lee el control, la tarjeta, el diálogo y el drawer por el lector canónico (PR-SEC-19j-2).
   // -1: frontend-public-visual-primitives se retira junto con PublicAction, PublicHero y RenderPrimitives, que ninguna página importaba.
-  assert.equal(current, 448, "retirar frontend-public-visual-primitives resta uno a los 449 importadores del lector canónico");
+  // +1: public-clinic-guide-migration lee la migración 0035 y el journal por el lector canónico.
+  // +1: report-seals-push-migration lee la migración 0036 y el journal por el lector canónico.
+  // +1: frontend-service-worker-push lee el service worker por el lector canónico.
+  assert.equal(current, 451, "la migración 0036 y los avisos suman dos a los 449 importadores del lector canónico");
   assert.equal(
     guardViolation(adoptionEntry, evaluateEntry(adoptionEntry)),
     null,

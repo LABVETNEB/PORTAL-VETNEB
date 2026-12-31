@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const publicRoutes = ["/", "/servicios", "/clinicas", "/precios", "/contacto"];
 
-const band = (page: Page) => page.getByRole("navigation", { name: "Página siguiente" }).getByRole("button");
+const band = (page: Page) => page.getByRole("navigation", { name: "Página siguiente" }).getByRole("link");
 const cover = (page: Page) => page.locator(".public-cover");
 
 async function waitForHydration(page: Page) {
@@ -93,7 +93,7 @@ test("the band is also an ordinary control", async ({ page }) => {
 test("a sample card grows into its page and back returns to the list", async ({ page }) => {
   await page.goto("/");
   await waitForHydration(page);
-  await page.getByRole("button", { name: "Ver Estudio Citológico" }).click();
+  await page.getByRole("link", { name: "Ver Estudio Citológico" }).click();
 
   await expect(page).toHaveURL(/\/citologia-veterinaria$/);
   await expect(cover(page)).toHaveCount(0);
@@ -101,7 +101,7 @@ test("a sample card grows into its page and back returns to the list", async ({ 
 
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("button", { name: "Ver Estudio Citológico" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver Estudio Citológico" })).toBeVisible();
 });
 
 test("the header is clear over the hero and solid past it, and its links close a curtain", async ({ page }) => {
@@ -117,7 +117,7 @@ test("the header is clear over the hero and solid past it, and its links close a
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const links = page.getByRole("navigation", { name: "Navegación principal" });
-  await links.getByRole("button", { name: "Contacto" }).click();
+  await links.getByRole("link", { name: "Contacto" }).click();
   await expect(page.locator(".public-cover-curtain")).toHaveText("Contacto");
   await expect(page).toHaveURL(/\/contacto$/);
   await expect(cover(page)).toHaveCount(0);
@@ -154,7 +154,7 @@ test("phones show every title, text and control whole", async ({ page }) => {
       await page.setViewportSize({ width, height: 812 });
       const cut = await page.locator(".public-shell > main, .public-footer").evaluateAll((areas) =>
         areas.flatMap((area) =>
-          [...area.querySelectorAll<HTMLElement>("h1, h2, h3, p, li, button, input, textarea, article")]
+          [...area.querySelectorAll<HTMLElement>("h1, h2, h3, p, li, a, button, input, textarea, article")]
             .filter((element) => {
               const { left, right, width: size } = element.getBoundingClientRect();
               return size > 1 && element.checkVisibility() && (left < -1 || right > window.innerWidth + 1);

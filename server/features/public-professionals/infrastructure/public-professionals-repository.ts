@@ -2,8 +2,12 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db, pgClient } from "../../../db.ts";
 import {
+  clinicPublicAttention,
   clinicPublicProfiles,
   clinicPublicSearch,
+  type ClinicOpeningSlot,
+  type ClinicStaffMember,
+  type NewClinicPublicAttention,
   clinics,
 } from "../../../../drizzle/schema.ts";
 import {
@@ -60,10 +64,70 @@ const PROFESSIONAL_BANK_ELIGIBILITY_DRIZZLE_SQL = sql.raw(
   PROFESSIONAL_BANK_ELIGIBILITY_SQL,
 );
 
+export const PUBLIC_PROFESSIONALS_NEARBY_RADIUS_KM = 100;
+
+// Punto exacto que ya viene en el enlace de mapa de la ficha. El "@lat,lng" de
+// Google queda afuera: es el centro de la pantalla, no el lugar marcado.
+const MAP_POINT_SQL = String.raw`COALESCE(
+  regexp_match(map_link, '!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)'),
+  regexp_match(map_link, '[?&](?:q|query|destination)=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)', 'i'),
+  regexp_match(map_link, '[?&]mlat=(-?\d{1,2}\.\d+)&mlon=(-?\d{1,3}\.\d+)')
+)::double precision[]`;
+
+// La distancia se resuelve primero, en una subconsulta cerrada (OFFSET 0): así la
+// elegibilidad, que es lo caro, sólo se evalúa para las clínicas cercanas.
+function buildNearbySourceSql(latIndex: number, lngIndex: number) {
+  return `(
+        SELECT located.*, distance.km
+        FROM (
+          SELECT *, ${MAP_POINT_SQL} AS point
+          FROM clinic_public_search
+          WHERE is_public AND is_search_eligible AND map_link IS NOT NULL
+          OFFSET 0
+        ) located
+        CROSS JOIN LATERAL (
+          SELECT 12742 * asin(least(1, sqrt(
+            sin(radians(point[1] - $${latIndex}::double precision) / 2) ^ 2 +
+            cos(radians($${latIndex}::double precision)) * cos(radians(point[1])) *
+            sin(radians(point[2] - $${lngIndex}::double precision) / 2) ^ 2
+          ))) AS km
+        ) distance
+        WHERE distance.km <= ${PUBLIC_PROFESSIONALS_NEARBY_RADIUS_KM}
+        OFFSET 0
+      ) clinic_public_search`;
+}
+
+// La página de una ciudad se identifica con este texto y con ningún otro: "Villa
+// María, Córdoba" es "villa-maria-cordoba". En la Ciudad Autónoma la localidad es el
+// barrio, así que todas sus clínicas comparten una página.
+const CITY_NAME_SQL = `CASE WHEN province = 'Ciudad Autónoma de Buenos Aires' THEN province
+  ELSE trim(split_part(COALESCE(locality, ''), ',', 1)) END`;
+const CITY_PROVINCE_SQL = `COALESCE(province, NULLIF(trim(split_part(COALESCE(locality, ''), ',', 2)), ''))`;
+export const CITY_SLUG_SQL = `trim(both '-' from regexp_replace(
+  lower(immutable_unaccent(concat_ws(' ', ${CITY_NAME_SQL}, NULLIF(${CITY_PROVINCE_SQL}, ${CITY_NAME_SQL})))),
+  '[^a-z0-9]+', '-', 'g'
+))`;
+
+// Hora de Argentina. Un cierre menor o igual a la apertura es del día siguiente.
+const OPEN_NOW_SQL = `(is_open_24h OR EXISTS (
+  SELECT 1
+  FROM jsonb_to_recordset(opening_hours) AS slot(day int, open text, close text)
+  CROSS JOIN LATERAL (SELECT now() AT TIME ZONE 'America/Argentina/Buenos_Aires' AS local_now) clock
+  CROSS JOIN LATERAL (
+    SELECT to_char(local_now, 'HH24:MI') AS clock_time, extract(isodow FROM local_now)::int AS today
+  ) moment
+  WHERE (slot.day = today AND clock_time >= slot.open AND (clock_time < slot.close OR slot.close <= slot.open))
+    OR (slot.day = (today + 5) % 7 + 1 AND slot.close <= slot.open AND clock_time < slot.close)
+))`;
+
 type SearchPublicProfessionalsParams = {
   query?: string;
   locality?: string;
   country?: string;
+  city?: string;
+  openNow?: boolean;
+  emergencies?: boolean;
+  near?: { lat: number; lng: number };
   limit?: number;
   offset?: number;
 };
@@ -88,6 +152,14 @@ type PublicProfessionalRow = {
   rank: number;
   similarity: number;
   score: number;
+  mapPoint?: [lat: number, lng: number];
+  province: string | null;
+  /** Nulo cuando la clínica todavía no cargó sus datos de atención. */
+  openingHours: ClinicOpeningSlot[] | null;
+  handlesEmergencies: boolean | null;
+  isOpen24h: boolean | null;
+  emergencyPhone: string | null;
+  staff: ClinicStaffMember[] | null;
 };
 
 export async function getClinicPublicProfileByClinicId(clinicId: number) {
@@ -96,10 +168,12 @@ export async function getClinicPublicProfileByClinicId(clinicId: number) {
       clinic: clinics,
       profile: clinicPublicProfiles,
       search: clinicPublicSearch,
+      attention: clinicPublicAttention,
     })
     .from(clinics)
     .leftJoin(clinicPublicProfiles, eq(clinicPublicProfiles.clinicId, clinics.id))
     .leftJoin(clinicPublicSearch, eq(clinicPublicSearch.clinicId, clinics.id))
+    .leftJoin(clinicPublicAttention, eq(clinicPublicAttention.clinicId, clinics.id))
     .where(eq(clinics.id, clinicId))
     .limit(1);
 
@@ -182,6 +256,19 @@ export async function patchClinicPublicProfile(
   });
 }
 
+export async function saveClinicPublicAttention(
+  clinicId: number,
+  input: Omit<NewClinicPublicAttention, "clinicId">,
+) {
+  const [attention] = await db
+    .insert(clinicPublicAttention)
+    .values({ clinicId, ...input })
+    .onConflictDoUpdate({ target: clinicPublicAttention.clinicId, set: input })
+    .returning();
+
+  return attention;
+}
+
 export async function syncClinicPublicSearch(clinicId: number) {
   const data = await getClinicPublicProfileByClinicId(clinicId);
 
@@ -193,6 +280,7 @@ export async function syncClinicPublicSearch(clinicId: number) {
   const snapshot = evaluateClinicPublicProfilePublication({
     clinic: data.clinic,
     profile: data.profile,
+    attention: data.attention,
   });
 
   const result = await db
@@ -279,8 +367,9 @@ export async function removeClinicPublicAvatar(clinicId: number) {
 
 export async function getPublicProfessionalByClinicId(clinicId: number) {
   const result = await db
-    .select()
+    .select({ search: clinicPublicSearch, attention: clinicPublicAttention })
     .from(clinicPublicSearch)
+    .leftJoin(clinicPublicAttention, eq(clinicPublicAttention.clinicId, clinicPublicSearch.clinicId))
     .where(
       and(
         eq(clinicPublicSearch.clinicId, clinicId),
@@ -292,7 +381,28 @@ export async function getPublicProfessionalByClinicId(clinicId: number) {
     )
     .limit(1);
 
-  return result[0] ?? null;
+  return result[0] ? { ...result[0].attention, ...result[0].search } : null;
+}
+
+/** Todas las clínicas visibles con su ciudad, para el mapa del sitio y las páginas por ciudad. */
+export async function listPublicDirectory() {
+  return pgClient.unsafe<
+    Array<{ clinicId: number; updatedAt: Date; slug: string; city: string; province: string | null }>
+  >(`
+    SELECT
+      clinic_id AS "clinicId",
+      updated_at AS "updatedAt",
+      ${CITY_SLUG_SQL} AS slug,
+      ${CITY_NAME_SQL} AS city,
+      ${CITY_PROVINCE_SQL} AS province
+    FROM clinic_public_search
+    LEFT JOIN clinic_public_attention USING (clinic_id)
+    WHERE is_public = true
+      AND is_search_eligible = true
+      AND ${CLINIC_NOT_DISABLED_SQL}
+      AND ${PROFESSIONAL_BANK_ELIGIBILITY_SQL}
+    ORDER BY clinic_id
+  `);
 }
 
 function normalizeLimit(limit?: number) {
@@ -351,6 +461,7 @@ export async function searchPublicProfessionals(
         SELECT clinic_id FROM clinic_public_search
         WHERE ${buildWeightedVectorSql()} @@ websearch_to_tsquery('simple', immutable_unaccent($${queryIndex}))
       )
+      OR to_tsvector('simple', immutable_unaccent(search_text)) @@ websearch_to_tsquery('simple', immutable_unaccent($${queryIndex}))
       OR immutable_unaccent(search_text) % immutable_unaccent($${queryIndex})
       OR immutable_unaccent(COALESCE(specialty_text, '')) % immutable_unaccent($${queryIndex})
       OR immutable_unaccent(COALESCE(locality, '')) % immutable_unaccent($${queryIndex})
@@ -380,6 +491,28 @@ export async function searchPublicProfessionals(
       )
     )`);
   }
+
+  if (params.city) {
+    values.push(params.city);
+    conditions.push(`${CITY_SLUG_SQL} = $${values.length}`);
+  }
+
+  if (params.openNow) {
+    conditions.push(OPEN_NOW_SQL);
+  }
+
+  if (params.emergencies) {
+    conditions.push("(handles_emergencies OR is_open_24h)");
+  }
+
+  let sourceSql = "clinic_public_search";
+
+  if (params.near) {
+    values.push(params.near.lat, params.near.lng);
+    sourceSql = buildNearbySourceSql(values.length - 1, values.length);
+  }
+
+  sourceSql += " LEFT JOIN clinic_public_attention USING (clinic_id)";
 
   const whereSql = `WHERE ${conditions.join(" AND ")}`;
 
@@ -452,12 +585,20 @@ export async function searchPublicProfessionals(
         is_search_eligible AS "isSearchEligible",
         profile_quality_score AS "profileQualityScore",
         updated_at AS "updatedAt",
+        province,
+        opening_hours AS "openingHours",
+        handles_emergencies AS "handlesEmergencies",
+        is_open_24h AS "isOpen24h",
+        emergency_phone AS "emergencyPhone",
+        staff,
         ${rankExpression} AS rank,
         ${similarityExpression} AS similarity,
         ${scoreExpression} AS score
-      FROM clinic_public_search
+        ${params.near ? ', point AS "mapPoint"' : ""}
+      FROM ${sourceSql}
       ${whereSql}
       ORDER BY
+        ${params.near ? "km," : ""}
         score DESC,
         rank DESC,
         similarity DESC,
@@ -473,7 +614,7 @@ export async function searchPublicProfessionals(
   const countRows = await pgClient.unsafe<Array<{ total: string | number }>>(
     `
       SELECT count(*)::int AS total
-      FROM clinic_public_search
+      FROM ${sourceSql}
       ${whereSql}
     `,
     values,

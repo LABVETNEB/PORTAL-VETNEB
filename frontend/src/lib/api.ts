@@ -67,6 +67,7 @@ import {
   requestAdminStepUp,
   STEP_UP_CANCELLED_MESSAGE,
 } from "@/lib/admin-step-up";
+import type { ClinicAttention } from "@/lib/clinic-attention";
 import { CLIENT_APP_VERSION, CLIENT_VERSION_HEADER } from "@/lib/app-version";
 import { publishClientVersionUnsupported } from "@/lib/client-version-error";
 import {
@@ -2571,6 +2572,7 @@ export type ClinicPublicProfile = {
   locality: string | null;
   country: string | null;
   isPublic: boolean;
+  attention?: ClinicAttention;
   createdAt: string | null;
   updatedAt: string | null;
   publication: ClinicPublicProfilePublication;
@@ -2604,6 +2606,7 @@ export type ClinicPublicProfileUpdatePayload = {
   locality?: string | null;
   country?: string | null;
   isPublic?: boolean;
+  attention?: Partial<ClinicAttention>;
 };
 
 export type ClinicPublicProfileUpdateResponse = {
@@ -2620,6 +2623,43 @@ export async function getClinicPublicProfile(
     "/api/clinic/profile",
     options,
   );
+}
+
+/** Visits and contacts of the clinic's public page in the last `days` days. */
+export type ClinicGuideMetrics = {
+  days: number;
+  profile_view: number;
+  contact_whatsapp: number;
+  contact_phone: number;
+  contact_email: number;
+  contact_map: number;
+};
+
+export async function getClinicGuideMetrics(options?: RequestInit): Promise<ClinicGuideMetrics> {
+  const { metrics } = await apiFetch<{ success: true; metrics: ClinicGuideMetrics }>(
+    "/api/clinic/profile/metrics",
+    options,
+  );
+
+  return metrics;
+}
+
+export type GuideMetricsSummary = {
+  days: number;
+  events: Array<{
+    event: GuideEvent["event"];
+    total: number;
+    subjects: Array<{ subject: string; clinicName: string | null; total: number }>;
+  }>;
+};
+
+export async function getAdminGuideMetrics(options?: RequestInit): Promise<GuideMetricsSummary> {
+  const { metrics } = await apiFetch<{ success: true; metrics: GuideMetricsSummary }>(
+    "/api/admin/clinics/guide-metrics",
+    options,
+  );
+
+  return metrics;
 }
 
 export async function updateClinicPublicProfile(
@@ -2739,9 +2779,13 @@ export type PublicProfessional = {
   phone: string | null;
   publicAddress?: string | null;
   mapLink?: string | null;
+  /** Only in a nearby search. */
+  mapPoint?: { lat: number; lng: number };
   locality: string | null;
   country: string | null;
   aboutText: string | null;
+  /** Missing until the clinic loads its hours, province or team. */
+  attention?: ClinicAttention;
   updatedAt: string;
   relevance: {
     rank: number;
@@ -2775,6 +2819,11 @@ export type PublicProfessionalDetailSnapshot = {
 export async function searchPublicProfessionals(
   params: {
     query?: string;
+    near?: { lat: number; lng: number } | null;
+    /** City page, as `slug` in the public directory. */
+    city?: string;
+    openNow?: boolean;
+    emergencies?: boolean;
     limit?: number;
     offset?: number;
   },
@@ -2782,9 +2831,19 @@ export async function searchPublicProfessionals(
 ): Promise<PublicProfessionalsSearchSnapshot> {
   const query = new URLSearchParams();
 
+  if (params.near) {
+    // About 1 km: the exact position never leaves the device.
+    query.set("lat", params.near.lat.toFixed(2));
+    query.set("lng", params.near.lng.toFixed(2));
+  }
+
   if (params.query?.trim()) {
     query.set("q", params.query.trim());
   }
+
+  if (params.city) query.set("city", params.city);
+  if (params.openNow) query.set("open", "1");
+  if (params.emergencies) query.set("emergencies", "1");
 
   if (typeof params.limit === "number") {
     query.set("limit", String(params.limit));
@@ -2802,6 +2861,50 @@ export async function searchPublicProfessionals(
   );
 }
 
+export type PublicDirectoryCity = {
+  slug: string;
+  name: string;
+  province: string | null;
+  count: number;
+};
+
+export type PublicDirectorySnapshot = {
+  success: true;
+  cities: PublicDirectoryCity[];
+  clinics: Array<{ clinicId: number; citySlug: string; updatedAt: string }>;
+};
+
+/** Every city with clinics and every published clinic, for city pages and the sitemap. */
+export async function getPublicDirectory(
+  options?: RequestInit,
+): Promise<PublicDirectorySnapshot> {
+  return apiFetch<PublicDirectorySnapshot>("/api/public/guide/directory", options);
+}
+
+export type GuideEvent =
+  | { event: "search" | "nearby" | "nearby_empty" }
+  | { event: "search_empty"; query: string }
+  | { event: "city_view"; city: string }
+  | {
+      event: "profile_view" | "contact_whatsapp" | "contact_phone" | "contact_email" | "contact_map";
+      clinicId: number;
+    };
+
+/**
+ * Adds one to a daily counter: no cookie, no identifier. A count that fails must
+ * not bother the visitor, and one made by a crawler says nothing.
+ */
+export function countGuideEvent(event: GuideEvent) {
+  if (/bot|crawl|spider/i.test(navigator.userAgent)) return;
+
+  apiFetch<void>("/api/public/guide/events", {
+    method: "POST",
+    keepalive: true,
+    credentials: "omit",
+    body: JSON.stringify(event),
+  }).catch(() => undefined);
+}
+
 export async function getPublicProfessional(
   clinicId: number,
   options?: RequestInit,
@@ -2810,4 +2913,70 @@ export async function getPublicProfessional(
     `/api/public/professionals/${clinicId}`,
     options,
   );
+}
+
+export type SealedReportSummary = {
+  clinicName: string;
+  studyType: string | null;
+  issuedAt: string;
+  /** SHA-256 of the file as the laboratory delivered it. */
+  sha256: string;
+};
+
+/** Confirms a report by the code printed next to its QR. `null` when no report has that code. */
+export async function getSealedReport(
+  code: string,
+  options?: RequestInit,
+): Promise<SealedReportSummary | null> {
+  try {
+    const { report } = await apiFetch<{ success: true; report: SealedReportSummary }>(
+      `/api/public/report-seals/${encodeURIComponent(code)}`,
+      { ...options, credentials: "omit" },
+    );
+    return report;
+  } catch (error) {
+    if (error instanceof ApiResponseError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+function getPushPath(surface: "clinic" | "particular") {
+  return surface === "clinic" ? "/api/clinic/push" : "/api/particular/push";
+}
+
+/** `null` when the portal does not offer notices to the installed app. */
+export async function getPushPublicKey(
+  surface: "clinic" | "particular",
+  options?: RequestInit,
+): Promise<string | null> {
+  return (
+    await apiFetch<{ success: true; publicKey: string | null }>(getPushPath(surface), options)
+  ).publicKey;
+}
+
+/** Whether this browser gets the notices of the account that is signed in. */
+export async function isPushSubscriptionActive(
+  surface: "clinic" | "particular",
+  endpoint: string,
+): Promise<boolean> {
+  return (
+    await apiFetch<{ success: true; isOn: boolean }>(`${getPushPath(surface)}/status`, {
+      method: "POST",
+      body: JSON.stringify({ endpoint }),
+    })
+  ).isOn;
+}
+
+export async function savePushSubscription(
+  surface: "clinic" | "particular",
+  subscription: PushSubscriptionJSON,
+): Promise<void> {
+  await apiFetch(getPushPath(surface), { method: "POST", body: JSON.stringify(subscription) });
+}
+
+export async function deletePushSubscription(
+  surface: "clinic" | "particular",
+  endpoint: string,
+): Promise<void> {
+  await apiFetch(getPushPath(surface), { method: "DELETE", body: JSON.stringify({ endpoint }) });
 }

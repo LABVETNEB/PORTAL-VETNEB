@@ -83,7 +83,7 @@ function assertFailsWith(
   }
 }
 
-test("parser-backed validator accepts the seven real workflows", () => {
+test("parser-backed validator accepts the eight real workflows", () => {
   const report = evaluateWorkflowSecurity();
 
   assertPasses(report);
@@ -96,6 +96,7 @@ test("parser-backed validator accepts the seven real workflows", () => {
       ".github/workflows/frontend-ci.yml",
       ".github/workflows/pr-governance.yml",
       ".github/workflows/qga-governance.yml",
+      ".github/workflows/uptime-monitor.yml",
       ".github/workflows/visual-regression-manual.yml",
     ],
   );

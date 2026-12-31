@@ -5,11 +5,13 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 
 import { useDashboardNavigationBoundary } from "@/components/dashboard/DashboardNavigationProvider";
 import { Button } from "@/components/ui/button";
+import { useReportPageError } from "@/lib/report-page-error";
 
 // D-01: a failed module render or payload inside the dashboard shell. It
 // replaces the page, which owns the main landmark, so it brings its own. The
 // copy is fixed: neither the error's message nor its digest reaches the DOM.
 export default function DashboardError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  useReportPageError();
   const navigation = useDashboardNavigationBoundary();
 
   // The navigation owner is FAILED for exactly as long as this boundary is

@@ -300,6 +300,7 @@ test("send*Email usan ENV, nodemailer y fetch global como dependencias por defec
     [
       "sendContactMessageEmail",
       "sendAdminMfaChangeEmail",
+      "sendErrorAlertEmail",
       "sendParticularTokenEmail",
       "sendSpecialStainRequiredEmail",
     ],

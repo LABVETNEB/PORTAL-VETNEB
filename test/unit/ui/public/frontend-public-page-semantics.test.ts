@@ -90,8 +90,8 @@ test("profesionales content keeps semantic search/result structure and map safet
 
   assert.ok(source.includes("<h1"));
   assert.ok(source.includes("<h2"));
-  assert.ok(source.includes("Clínicas y profesionales verificados que trabajan con VETNEB."));
-  assert.ok(source.includes("Cada ficha fue revisada y confirmada por el laboratorio."));
+  assert.ok(source.includes("Encuentre una veterinaria cerca de usted."));
+  assert.ok(source.includes("VETNEB verifica cada clínica que aparece en esta guía."));
   assert.ok(source.includes("<section"));
   assert.ok(source.includes("state.professionals.map((professional) =>"));
   assert.ok(source.includes("<article"));

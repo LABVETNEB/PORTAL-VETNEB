@@ -346,7 +346,9 @@ test("automatic workflow coverage is derived from catalog cohorts and equals ful
   // +2: DRV V7 overlay contracts and fidelity probe.
   // +2: DRV V8 container-columns contract and column probe.
   // +1: GLOBAL-SEARCH-2 record search (platform/app-shell/dashboard-global-search.spec.ts).
-  assert.equal(E2E_SUITE_CATALOG.length, 136);
+  // +1: nearby professionals (public/professionals/public-professionals-nearby.spec.ts).
+  // +1: legal pages, report check and device notices (public/trust/public-trust-pages.spec.ts).
+  assert.equal(E2E_SUITE_CATALOG.length, 139);
 
   const partitionUnion = new Set(PARTITION_COHORTS.flatMap((cohort) => E2E_COHORT_SPECS[cohort]));
   assert.deepEqual([...partitionUnion].sort(), [...E2E_COHORT_SPECS.full].sort());

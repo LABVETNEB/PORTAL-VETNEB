@@ -2,11 +2,13 @@ export type ClinicPublicProfileData = {
   clinic: Record<string, unknown> | null;
   profile: Record<string, unknown> | null;
   search: Record<string, unknown> | null;
+  attention?: Record<string, unknown> | null;
 };
 
 export type ClinicPublicProfileResponseBuilder = (input: {
   clinic: Record<string, unknown>;
   profile: Record<string, unknown> | null;
+  attention?: Record<string, unknown> | null;
   avatarUrl: string | null;
 }) => Record<string, unknown>;
 
@@ -19,6 +21,7 @@ export type ClinicPublicProfileQueryServiceOverrides = {
   createSignedStorageUrl?: (
     storagePath: string,
   ) => Promise<string>;
+  getClinicGuideMetrics?: (clinicId: number) => Promise<Record<string, number>>;
 };
 
 type ClinicPublicProfileQueryServiceDeps = Required<
@@ -42,6 +45,7 @@ async function loadDefaultDeps(): Promise<ClinicPublicProfileQueryServiceDeps> {
       buildClinicPublicProfileResponse:
         publicProfiles.buildClinicPublicProfileResponse as unknown as ClinicPublicProfileResponseBuilder,
       createSignedStorageUrl: storage.createSignedStorageUrl,
+      getClinicGuideMetrics: publicProfiles.getClinicGuideMetrics,
     }));
   }
 
@@ -137,8 +141,18 @@ export async function getClinicPublicProfileQuery(
     profile: buildClinicPublicProfileResponse({
       clinic: data.clinic,
       profile: data.profile,
+      attention: data.attention,
       avatarUrl,
     }),
     search: serializeSearch(data.search),
   };
+}
+
+export async function getClinicGuideMetricsQuery(
+  clinicId: number,
+  overrides: ClinicPublicProfileQueryServiceOverrides = {},
+) {
+  const getClinicGuideMetrics = await resolveDep("getClinicGuideMetrics", overrides);
+
+  return getClinicGuideMetrics(clinicId);
 }

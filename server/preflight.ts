@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import type { StartupCleanupSummary } from "./bootstrap.ts";
-import { logWarn, serializeError } from "./lib/logger.ts";
+import { logError, logWarn, serializeError } from "./lib/logger.ts";
 
 const POOL_EXHAUSTED_PATTERNS = [
   "max clients reached",
@@ -48,6 +48,31 @@ export async function safeCleanupStep(
   }
 }
 
+/** Tablas sin las que una parte del portal respondería error, con la migración que las crea. */
+export const REQUIRED_TABLES: Record<string, string> = {
+  clinic_public_attention: "0035_public_clinic_guide",
+  public_guide_daily_metrics: "0035_public_clinic_guide",
+  report_seals: "0036_report_seals_push_subscriptions",
+  push_subscriptions: "0036_report_seals_push_subscriptions",
+};
+
+/**
+ * Render despliega sin migrar. Si falta una tabla el servidor no arranca: el
+ * despliegue falla y la versión anterior sigue atendiendo.
+ */
+export function assertRequiredTables(existing: Iterable<string>): void {
+  const present = new Set(existing);
+  const missingTables = Object.keys(REQUIRED_TABLES).filter((table) => !present.has(table));
+
+  if (missingTables.length === 0) return;
+
+  logError("DATABASE_MIGRATION_PENDING", {
+    missingTables,
+    migrations: [...new Set(missingTables.map((table) => REQUIRED_TABLES[table]))],
+  });
+  throw new Error("Database migration pending");
+}
+
 export async function preflight(): Promise<StartupCleanupSummary> {
   const [
     dbModule,
@@ -61,7 +86,10 @@ export async function preflight(): Promise<StartupCleanupSummary> {
     import("./lib/supabase.ts"),
   ]);
 
-  await dbModule.db.execute(sql`select 1`);
+  const tables = await dbModule.db.execute<{ name: string }>(
+    sql`select tablename as name from pg_catalog.pg_tables where schemaname = 'public'`,
+  );
+  assertRequiredTables(tables.map(({ name }) => name));
   await supabaseModule.ensureStorageBucketExists();
 
   const [

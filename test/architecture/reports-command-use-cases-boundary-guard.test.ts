@@ -31,7 +31,10 @@ const expectedInfrastructure = [
   `${infrastructure}/index.ts`,
   `${infrastructure}/db-report-workflow.ts`,
   `${infrastructure}/report-command-repository.ts`,
+  `${infrastructure}/report-pdf-seal.ts`,
   `${infrastructure}/report-query-repository.ts`,
+  `${infrastructure}/report-seal-code.ts`,
+  `${infrastructure}/report-seal-repository.ts`,
   `${infrastructure}/report-workflow-data-adapter.ts`,
   `${infrastructure}/report-workflow-notification-adapter.ts`,
 ].sort();
@@ -41,6 +44,7 @@ const expectedComposition = [
   `${composition}/report-command-composition.ts`,
   `${composition}/report-query-composition.ts`,
   `${composition}/report-route-composition.ts`,
+  `${composition}/report-seal-composition.ts`,
   `${composition}/report-upload-persistence-composition.ts`,
   `${composition}/report-workflow-communication-composition.ts`,
 ].sort();

@@ -573,7 +573,9 @@ Toda implementación frontend aplica en desktop, laptop, tablet y móvil, preser
 overflow horizontal, foco visible, navegación por teclado cuando aplique, labels/aria cuando
 aplique, contraste razonable, estados loading/empty/error, acciones críticas visibles.
 Restricción del repo (protegida por tests en `test/unit/ui/`): no introducir `next/link` ni
-`<a>` para navegación; usar el patrón de control de rutas existente (button + router.push).
+escribir `<a>` a mano. Toda navegación usa `PublicRouteControl`, único dueño del `<a>`: en la web
+pública los destinos públicos son enlaces reales, para que los buscadores los sigan; en el
+dashboard sigue siendo button + router.push.
 
 Dashboard / software administrativo — invariantes medibles:
 

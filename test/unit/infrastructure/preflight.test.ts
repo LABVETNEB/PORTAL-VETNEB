@@ -2,9 +2,38 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  assertRequiredTables,
   isPoolExhaustedError,
+  REQUIRED_TABLES,
   safeCleanupStep,
 } from "../../../server/preflight.ts";
+
+// Tablas requeridas
+
+test("el servidor no arranca sin las tablas nuevas y el registro dice qué migración falta", async () => {
+  const errors: string[] = [];
+  const originalConsoleError = console.error;
+  console.error = (...args: unknown[]) => {
+    errors.push(args.map(String).join(" "));
+  };
+
+  try {
+    assert.doesNotThrow(() => assertRequiredTables(["clinics", ...Object.keys(REQUIRED_TABLES)]));
+    assert.equal(errors.at(0), undefined);
+    await assert.rejects(
+      async () =>
+        assertRequiredTables(["clinics", "clinic_public_attention", "public_guide_daily_metrics"]),
+      /Database migration pending/,
+    );
+  } finally {
+    console.error = originalConsoleError;
+  }
+
+  const [line] = errors;
+  assert.ok(line.includes('"event":"DATABASE_MIGRATION_PENDING"'));
+  assert.ok(line.includes('"missingTables":["report_seals","push_subscriptions"]'));
+  assert.ok(line.includes('"migrations":["0036_report_seals_push_subscriptions"]'));
+});
 
 // isPoolExhaustedError
 

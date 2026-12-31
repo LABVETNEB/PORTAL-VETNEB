@@ -8,10 +8,11 @@ export const LIGHT_LIST_FONT_SIZE_BASELINE: Readonly<Record<string, Readonly<Rec
   "admin-auditoria@w1280x720": {"11": 15, "12": 13, "14": 32},
   "admin-auditoria@w834x1194": {"11": 15, "12": 13, "14": 22},
   "admin-auditoria@w390x844": {"11": 28, "12": 33},
-  "admin-clinicas@w1920x945": {"12": 3, "14": 97},
-  "admin-clinicas@w1366x768": {"12": 3, "14": 79},
-  "admin-clinicas@w1280x720": {"12": 3, "14": 67},
-  "admin-clinicas@w834x1194": {"12": 3, "14": 112},
+  // admin-clinicas >=768px: +1 fourteen-px element, the "Guía pública" button of the search row.
+  "admin-clinicas@w1920x945": {"12": 3, "14": 98},
+  "admin-clinicas@w1366x768": {"12": 3, "14": 80},
+  "admin-clinicas@w1280x720": {"12": 3, "14": 68},
+  "admin-clinicas@w834x1194": {"12": 3, "14": 113},
   "admin-clinicas@w390x844": {"12": 16, "14": 14, "10.88": 12},
   "admin-estado@w1920x945": {"12": 18, "12.8": 3},
   "admin-estado@w1366x768": {"12": 18, "12.8": 3},
@@ -104,12 +105,13 @@ export const LIGHT_LIST_FONT_SIZE_BASELINE: Readonly<Record<string, Readonly<Rec
   // clinic-perfil >=768px: realigned for the institutional two-column layout (identity name 16,
   // logo initials 20, publication/pending text 12, rows and controls 14). Short viewports (<=800 px
   // high) hide the upload hint and the empty-file line, hence 8 instead of 10 twelve-px elements.
-  // Phones (390) are untouched. Measured in Chromium on the production layout, light theme.
-  "clinic-perfil@w1920x945": {"12": 10, "14": 10, "16": 1, "20": 1},
-  "clinic-perfil@w1366x768": {"12": 8, "14": 10, "16": 1, "20": 1},
-  "clinic-perfil@w1280x720": {"12": 8, "14": 10, "16": 1, "20": 1},
-  "clinic-perfil@w834x1194": {"12": 10, "14": 10, "16": 1, "20": 1},
-  "clinic-perfil@w390x844": {"12": 4, "14": 4, "10.56": 5},
+  // Every width: +1 fourteen-px element, the "Horarios, guardia y equipo" button.
+  // Measured in Chromium on the production layout, light theme.
+  "clinic-perfil@w1920x945": {"12": 10, "14": 11, "16": 1, "20": 1},
+  "clinic-perfil@w1366x768": {"12": 8, "14": 11, "16": 1, "20": 1},
+  "clinic-perfil@w1280x720": {"12": 8, "14": 11, "16": 1, "20": 1},
+  "clinic-perfil@w834x1194": {"12": 10, "14": 11, "16": 1, "20": 1},
+  "clinic-perfil@w390x844": {"12": 4, "14": 5, "10.56": 5},
   "clinic-tokens@w1920x945": {"11": 6, "12": 6, "14": 2},
   "clinic-tokens@w1366x768": {"11": 6, "12": 6, "14": 2},
   "clinic-tokens@w1280x720": {"11": 6, "12": 6, "14": 2},

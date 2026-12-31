@@ -256,11 +256,11 @@ export default function HomePage() {
         >
           <div className="public-solo">
             <h2 id="mobile-professionals-heading" className="public-title">
-              Red de profesionales veterinarios
+              ¿Busca una veterinaria?
             </h2>
             <p className="public-lead">
-              Buscá profesionales vinculados a VETNEB para derivaciones,
-              interconsultas y coordinación clínica.
+              Encuentre clínicas verificadas por ciudad, cercanía o especialidad,
+              con horarios, guardia y contacto directo.
             </p>
             <div className="public-actions">
               <PublicRouteControl
@@ -268,7 +268,7 @@ export default function HomePage() {
                 variant="bare"
                 className="public-pill"
               >
-                Buscar profesionales
+                Buscar veterinarias
                 <PublicPillArrow />
               </PublicRouteControl>
             </div>

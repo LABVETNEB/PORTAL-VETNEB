@@ -18,7 +18,7 @@ export function NavbarMenuDismiss() {
     const onClick = (event: MouseEvent) => {
       const menu = openMenu();
 
-      if (menu && event.target instanceof Element && event.target.closest(`${OPEN_MENU} nav button`)) {
+      if (menu && event.target instanceof Element && event.target.closest(`${OPEN_MENU} nav :is(a, button)`)) {
         menu.open = false;
       }
     };

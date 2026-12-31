@@ -51,12 +51,23 @@ type PublicProfessionalRow = {
   rank?: number;
   similarity?: number;
   score?: number;
+  mapPoint?: [lat: number, lng: number];
+  province?: string | null;
+  openingHours?: Array<{ day: number; open: string; close: string }> | null;
+  handlesEmergencies?: boolean | null;
+  isOpen24h?: boolean | null;
+  emergencyPhone?: string | null;
+  staff?: Array<{ name: string; specialty: string }> | null;
 };
 
 type SearchPublicProfessionalsInput = {
   query?: string;
   locality?: string;
   country?: string;
+  city?: string;
+  openNow?: boolean;
+  emergencies?: boolean;
+  near?: { lat: number; lng: number };
   limit: number;
   offset: number;
 };
@@ -150,6 +161,27 @@ function parseOffset(value: unknown, fallback = 0) {
   }
 
   return parsed;
+}
+
+/** Dos decimales (~1 km): alcanza para ordenar y no recibe la posición exacta. */
+function parseNearbyPoint(lat: unknown, lng: unknown) {
+  if (lat === undefined && lng === undefined) {
+    return undefined;
+  }
+
+  const [latitude, longitude] = [lat, lng].map((value) =>
+    typeof value === "string" && value.trim()
+      ? Math.round(Number(value) * 100) / 100
+      : Number.NaN,
+  );
+
+  return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
+    ? { lat: latitude, lng: longitude }
+    : null;
+}
+
+function parseCity(value: unknown) {
+  return typeof value === "string" && /^[a-z0-9-]{1,160}$/.test(value) ? value : undefined;
 }
 
 function parseClinicId(value: unknown) {
@@ -466,6 +498,11 @@ export const publicProfessionalsNativeRoutes: FastifyPluginAsync<
       query?: string | number;
       locality?: string | number;
       country?: string | number;
+      city?: string;
+      open?: string;
+      emergencies?: string;
+      lat?: string;
+      lng?: string;
       limit?: string | number;
       offset?: string | number;
     };
@@ -481,12 +518,25 @@ export const publicProfessionalsNativeRoutes: FastifyPluginAsync<
       const country = normalizeText(request.query.country);
       const limit = parsePositiveInt(request.query.limit, 20, 50);
       const offset = parseOffset(request.query.offset, 0);
+      const city = parseCity(request.query.city);
+      const near = parseNearbyPoint(request.query.lat, request.query.lng);
+
+      if (near === null) {
+        return reply.code(400).send({
+          success: false,
+          error: "Ubicación inválida",
+        });
+      }
 
       const result = await searchPublicProfessionalsDirectory(
         {
           query,
           locality,
           country,
+          ...(near ? { near } : {}),
+          ...(city ? { city } : {}),
+          ...(request.query.open === "1" ? { openNow: true } : {}),
+          ...(request.query.emergencies === "1" ? { emergencies: true } : {}),
           limit,
           offset,
         },

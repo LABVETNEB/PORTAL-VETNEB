@@ -223,6 +223,7 @@ test("PATCH respeta profile → preview → patch → sync → signed URL → re
       ...profile,
       ...(patchInput as object),
     },
+    attention: undefined,
     avatarUrl: "signed-avatar",
   });
   assert.deepEqual(result, {

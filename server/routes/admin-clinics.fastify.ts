@@ -34,6 +34,7 @@ import type {
   AdminClinicsSnapshot,
 } from "../features/clinics/admin-clinics-query-service.ts";
 import {
+  getGuideMetricsSummaryQuery,
   listAdminClinicsQuery,
 } from "../features/clinics/admin-clinics-query-service.ts";
 import {
@@ -112,6 +113,7 @@ export type AdminClinicsNativeRoutesOptions = {
   deleteAdminClinic?: (
     input: AdminClinicDeleteInput,
   ) => Promise<AdminClinicSummary | null>;
+  getGuideMetricsSummary?: () => Promise<Record<string, unknown>>;
   writeAuditLog?: (req: unknown, input: AuditWriteInput) => Promise<void>;
   now?: () => number;
 };
@@ -387,6 +389,20 @@ export const adminClinicsNativeRoutes: FastifyPluginAsync<
         );
     },
   );
+
+  app.get("/guide-metrics", async (request, reply) => {
+    const deps = await resolveDeps();
+    const admin = await authenticateFastifyAdmin(request, reply, { ...deps, now });
+
+    if (!admin) {
+      return reply;
+    }
+
+    return reply.code(200).send({
+      success: true,
+      metrics: await getGuideMetricsSummaryQuery(options.getGuideMetricsSummary),
+    });
+  });
 
   app.post<{ Body: AdminClinicCreateBody }>(
     "/",

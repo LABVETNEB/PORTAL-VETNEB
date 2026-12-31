@@ -35,7 +35,7 @@ const frontendSourceFiles = collectFiles(FRONTEND_SRC_ROOT, [
   ".css",
 ]);
 
-test("frontend source keeps NEXT_LINK_IMPORTS=0, LINK_TAGS=0, ANCHOR_HITS=0 and IFRAME_HITS=1 (footer map only)", () => {
+test("frontend source keeps NEXT_LINK_IMPORTS=0, LINK_TAGS=0, ANCHOR_HITS=1 (route control only) and IFRAME_HITS=1 (footer map only)", () => {
   const nextLinkImports = frontendSourceFiles.filter((file) =>
     /from\s+["']next\/link["']/.test(read(file)),
   );
@@ -53,10 +53,10 @@ test("frontend source keeps NEXT_LINK_IMPORTS=0, LINK_TAGS=0, ANCHOR_HITS=0 and 
     0,
     `LINK_TAGS should be 0, got ${linkTags.length}: ${linkTags.join(", ")}`,
   );
-  assert.equal(
-    anchors.length,
-    0,
-    `ANCHOR_HITS should be 0, got ${anchors.length}: ${anchors.join(", ")}`,
+  assert.deepEqual(
+    anchors,
+    [PUBLIC_ROUTE_CONTROL_PATH],
+    `ANCHOR_HITS can only come from ${PUBLIC_ROUTE_CONTROL_PATH}, got: ${anchors.join(", ")}`,
   );
   assert.equal(
     iframes.length,
@@ -280,9 +280,12 @@ test("navigation controls avoid anti-preview hacks", () => {
   for (const file of guardedFiles) {
     const source = read(file);
 
+    // A link navigates in place through the router, so its click owns one preventDefault.
+    const allowed = file === PUBLIC_ROUTE_CONTROL_PATH ? "event.preventDefault();" : null;
+
     for (const pattern of forbiddenPatterns) {
       assert.equal(
-        source.includes(pattern),
+        (allowed ? source.replace(allowed, "") : source).includes(pattern),
         false,
         `${file} should not contain ${pattern}`,
       );

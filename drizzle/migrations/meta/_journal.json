@@ -246,6 +246,20 @@
                         "when":  1777226400000,
                         "tag":  "0034_account_disable_schema",
                         "breakpoints":  true
+                    },
+                    {
+                        "idx":  35,
+                        "version":  "7",
+                        "when":  1777312800000,
+                        "tag":  "0035_public_clinic_guide",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  36,
+                        "version":  "7",
+                        "when":  1777399200000,
+                        "tag":  "0036_report_seals_push_subscriptions",
+                        "breakpoints":  true
                     }
                 ]
 }

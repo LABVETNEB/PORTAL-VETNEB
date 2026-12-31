@@ -4,6 +4,7 @@ import Fastify, {
   type FastifyRequest,
 } from "fastify";
 import { ENV } from "./lib/env.ts";
+import type { ErrorAlerts } from "./lib/error-alerts.ts";
 import {
   normalizeRouteTemplate,
   sanitizeUrlForLogs,
@@ -117,6 +118,10 @@ import {
   type PublicProfessionalsNativeRoutesOptions,
 } from "./routes/public-professionals.fastify.ts";
 import {
+  publicGuideNativeRoutes,
+  type PublicGuideNativeRoutesOptions,
+} from "./routes/public-guide.fastify.ts";
+import {
   publicPricingNativeRoutes,
   type PublicPricingNativeRoutesOptions,
 } from "./routes/public-pricing.fastify.ts";
@@ -124,6 +129,19 @@ import {
   publicReportAccessNativeRoutes,
   type PublicReportAccessNativeRoutesOptions,
 } from "./routes/public-report-access.fastify.ts";
+import {
+  clinicPushSubscriptionsRoutes,
+  particularPushSubscriptionsRoutes,
+  type PushSubscriptionsRoutesOptions,
+} from "./routes/push-subscriptions.fastify.ts";
+import {
+  publicPageErrorsNativeRoutes,
+  type PublicPageErrorsNativeRoutesOptions,
+} from "./routes/public-page-errors.fastify.ts";
+import {
+  publicReportSealsNativeRoutes,
+  type PublicReportSealsNativeRoutesOptions,
+} from "./routes/public-report-seals.fastify.ts";
 import {
   reportAccessTokensNativeRoutes,
   type ReportAccessTokensNativeRoutesOptions,
@@ -413,9 +431,15 @@ export type CreateFastifyAppOptions = {
   particularAuthRoutes?: ParticularAuthNativeRoutesOptions;
   particularStudyTrackingRoutes?: ParticularStudyTrackingNativeRoutesOptions;
   particularTokensRoutes?: ParticularTokensNativeRoutesOptions;
+  publicGuideRoutes?: PublicGuideNativeRoutesOptions;
   publicPricingRoutes?: PublicPricingNativeRoutesOptions;
   publicProfessionalsRoutes?: PublicProfessionalsNativeRoutesOptions;
   publicReportAccessRoutes?: PublicReportAccessNativeRoutesOptions;
+  pushSubscriptionsRoutes?: PushSubscriptionsRoutesOptions;
+  /** Avisa por email los errores del servidor y de las páginas. */
+  errorAlerts?: ErrorAlerts;
+  publicPageErrorsRoutes?: PublicPageErrorsNativeRoutesOptions;
+  publicReportSealsRoutes?: PublicReportSealsNativeRoutesOptions;
   reportAccessTokensRoutes?: ReportAccessTokensNativeRoutesOptions;
   reportsRoutes?: ReportsNativeRoutesOptions;
   reportsStatusRoutes?: ReportsStatusNativeRoutesOptions;
@@ -499,6 +523,8 @@ export async function createFastifyApp(
     },
   );
 
+  const { errorAlerts } = options;
+
   app.addHook("onResponse", async (request, reply) => {
     runFailSafe(() => {
       const state = getObservabilityRequestState(request);
@@ -514,6 +540,16 @@ export async function createFastifyApp(
         durationMs: state.timer.elapsedMs(),
       });
     });
+
+    if (reply.statusCode < 500) return;
+
+    runFailSafe(() =>
+      errorAlerts?.record({
+        source: "api",
+        where: `${request.method} ${getFastifyRouteTemplate(request)} (${reply.statusCode})`,
+        requestId: request.id,
+      }),
+    );
   });
 
   // El cliente cortó la conexión antes de la respuesta: se libera el in-flight
@@ -717,6 +753,22 @@ export async function createFastifyApp(
     ...(options.clinicPublicProfileRoutes ?? {}),
   });
 
+  await app.register(publicPageErrorsNativeRoutes, {
+    prefix: "/api/public/page-errors",
+    errorAlerts,
+    ...(options.publicPageErrorsRoutes ?? {}),
+  });
+
+  await app.register(clinicPushSubscriptionsRoutes, {
+    prefix: "/api/clinic/push",
+    ...(options.pushSubscriptionsRoutes ?? {}),
+  });
+
+  await app.register(particularPushSubscriptionsRoutes, {
+    prefix: "/api/particular/push",
+    ...(options.pushSubscriptionsRoutes ?? {}),
+  });
+
   await app.register(particularAuditNativeRoutes, {
     prefix: "/api/particular/audit-log",
     ...(options.particularAuditRoutes ?? {}),
@@ -742,6 +794,11 @@ export async function createFastifyApp(
     ...(options.publicProfessionalsRoutes ?? {}),
   });
 
+  await app.register(publicGuideNativeRoutes, {
+    prefix: "/api/public/guide",
+    ...(options.publicGuideRoutes ?? {}),
+  });
+
   await app.register(publicPricingNativeRoutes, {
     prefix: "/api/public/pricing",
     ...(options.publicPricingRoutes ?? {}),
@@ -750,6 +807,11 @@ export async function createFastifyApp(
   await app.register(publicReportAccessNativeRoutes, {
     prefix: "/api/public/report-access",
     ...(options.publicReportAccessRoutes ?? {}),
+  });
+
+  await app.register(publicReportSealsNativeRoutes, {
+    prefix: "/api/public/report-seals",
+    ...(options.publicReportSealsRoutes ?? {}),
   });
 
   await app.register(reportAccessTokensNativeRoutes, {

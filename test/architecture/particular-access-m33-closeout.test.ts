@@ -52,6 +52,7 @@ const expectedExternalParticularConsumers = [
   "server/routes/particular-audit.fastify.ts",
   "server/routes/particular-auth.fastify.ts",
   "server/routes/particular-study-tracking.fastify.ts",
+  "server/routes/push-subscriptions.fastify.ts",
   "server/routes/study-tracking.fastify.ts",
 ].sort();
 
@@ -323,7 +324,7 @@ test("Options y endpoints de ambas rutas permanecen completos", () => {
   }
 });
 
-test("M44 retira paths legacy y realinea los siete consumidores externos", () => {
+test("M44 retira paths legacy y realinea los ocho consumidores externos", () => {
   assert.equal(existsSync(resolve(repoRoot, legacyParticularPath)), false);
   assert.equal(existsSync(resolve(repoRoot, legacyStudyTrackingPath)), false);
 
@@ -380,7 +381,7 @@ test("README vigente M44 y closeout histórico M33 permanecen trazables", () => 
   for (const marker of [
     "server/db-particular.ts",
     "M44",
-    "siete consumidores externos",
+    "ocho consumidores externos",
     "M44 no reorganizó Auth",
   ]) {
     assert.ok(readme.includes(marker), `${featureDir}/README.md: ${marker}`);

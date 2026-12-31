@@ -6,11 +6,13 @@ import type {
   FocusEvent,
   MouseEvent,
   ReactNode,
+  Ref,
 } from "react";
 import { useCallback, useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { publicPagePath } from "@/lib/public-page-sequence";
+import { isDashboardRoute, PUBLIC_STANDALONE_ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export type PublicRouteControlVariant =
@@ -80,6 +82,40 @@ function isPreHydrationFallbackEligible(href: string): boolean {
   return isSameOriginRelativeHref(href);
 }
 
+/**
+ * Public destinations are real links on the public site, so search engines can
+ * follow them and visitors can open them in a new tab. The dashboard keeps buttons.
+ */
+function isPublicLink(href: string, pathname: string | null): boolean {
+  return (
+    !isDashboardRoute(pathname ?? "") &&
+    (publicPagePath(href) !== null || PUBLIC_STANDALONE_ROUTES.includes(href))
+  );
+}
+
+type RouteElementProps = {
+  href: string;
+  isLink: boolean;
+  ref: Ref<HTMLElement>;
+} & Omit<ComponentPropsWithoutRef<"button">, "type">;
+
+/** The one place in the frontend that renders an anchor. */
+function RouteElement({ href, isLink, ref, disabled, children, ...props }: RouteElementProps) {
+  if (isLink) {
+    return (
+      <a href={href} ref={ref as Ref<HTMLAnchorElement>} {...(props as ComponentPropsWithoutRef<"a">)}>
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <button type="button" ref={ref as Ref<HTMLButtonElement>} disabled={disabled} {...props}>
+      {children}
+    </button>
+  );
+}
+
 export function PublicRouteControl({
   href,
   children,
@@ -97,6 +133,7 @@ export function PublicRouteControl({
 }: PublicRouteControlProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const isLink = !disabled && isPublicLink(href, pathname);
 
   useEffect(() => {
     document.documentElement.dataset.publicRouteControlsHydrated = "true";
@@ -108,7 +145,7 @@ export function PublicRouteControl({
   // sibling. SSR never renders this attribute; it only ever appears from the
   // client, which is what theme-init.js relies on to tell a live control
   // apart from one it still owns.
-  const markControlHydrated = useCallback((node: HTMLButtonElement | null) => {
+  const markControlHydrated = useCallback((node: HTMLElement | null) => {
     if (node) {
       node.setAttribute("data-public-route-control-hydrated", "true");
     }
@@ -165,6 +202,12 @@ export function PublicRouteControl({
       return;
     }
 
+    if (isLink) {
+      // The browser opens the new tab or window, or saves the page.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+    }
+
     navigate();
   };
 
@@ -190,8 +233,9 @@ export function PublicRouteControl({
 
   if (variant === "textLink") {
     return (
-      <button
-        type="button"
+      <RouteElement
+        href={href}
+        isLink={isLink}
         ref={markControlHydrated}
         disabled={disabled}
         onClick={handleClick}
@@ -206,14 +250,15 @@ export function PublicRouteControl({
       >
         <span>{children}</span>
         {icon}
-      </button>
+      </RouteElement>
     );
   }
 
   if (variant === "bare") {
     return (
-      <button
-        type="button"
+      <RouteElement
+        href={href}
+        isLink={isLink}
         ref={markControlHydrated}
         disabled={disabled}
         onClick={handleClick}
@@ -229,18 +274,21 @@ export function PublicRouteControl({
         {...props}
       >
         {children}
-      </button>
+      </RouteElement>
     );
   }
 
   return (
-    <Button
-      type="button"
+    <RouteElement
+      href={href}
+      isLink={isLink}
       ref={markControlHydrated}
       disabled={disabled}
-      variant={variant === "primaryDark" ? "default" : "outline"}
-      size="lg"
-      className={cn(styledClasses[variant], className)}
+      className={cn(
+        buttonVariants({ variant: variant === "primaryDark" ? "default" : "outline", size: "lg" }),
+        styledClasses[variant],
+        className,
+      )}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
       onFocus={handleFocus}
@@ -249,7 +297,7 @@ export function PublicRouteControl({
     >
       {children}
       {icon}
-    </Button>
+    </RouteElement>
   );
 }
 

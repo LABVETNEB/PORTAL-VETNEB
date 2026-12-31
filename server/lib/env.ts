@@ -141,6 +141,18 @@ const envSchema = z.object({
   ),
   CORS_ORIGIN: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   PUBLIC_SITE_URL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  // Opcionales: sin clave no hay avisos en la app instalada; sin destinatario, los
+  // avisos de errores van a CONTACT_TO.
+  WEB_PUSH_PRIVATE_KEY: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .refine((value) => Buffer.from(value, "base64url").length === 32, {
+        message: "WEB_PUSH_PRIVATE_KEY debe ser una clave P-256 de 32 bytes en base64url",
+      })
+      .optional(),
+  ),
+  ALERT_EMAIL_TO: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   TRUST_PROXY: z.preprocess(
     emptyToUndefined,
     z
@@ -300,6 +312,9 @@ const corsOrigins =
     : Array.from(new Set([...configuredCorsOrigins, ...LOCAL_CORS_ORIGINS]));
 
 const publicSiteUrl = resolvePublicSiteUrl(rawEnv.PUBLIC_SITE_URL, nodeEnv);
+// Contacto que exigen los servicios de avisos: la dirección explícita o el primer origen https.
+const publicOrigin =
+  publicSiteUrl ?? corsOrigins.find((origin) => origin.startsWith("https://"));
 
 const smtpEnabled = Boolean(
   rawEnv.SMTP_HOST &&
@@ -366,6 +381,11 @@ export const ENV = {
   ownerOpenId: rawEnv.OWNER_OPEN_ID ?? "",
   labUploadUsernames: parseDelimitedList(rawEnv.LAB_UPLOAD_USERNAMES),
   contactTo: parseDelimitedList(rawEnv.CONTACT_TO),
+  alertTo: parseDelimitedList(rawEnv.ALERT_EMAIL_TO ?? rawEnv.CONTACT_TO),
+  webPush:
+    rawEnv.WEB_PUSH_PRIVATE_KEY && publicOrigin
+      ? { privateKey: rawEnv.WEB_PUSH_PRIVATE_KEY, subject: publicOrigin }
+      : null,
   maxUploadFileSizeMb: rawEnv.MAX_UPLOAD_FILE_SIZE_MB ?? 20,
   signedUrlExpiresInSeconds:
     rawEnv.SUPABASE_SIGNED_URL_EXPIRES_IN_SECONDS ?? 60 * 15,

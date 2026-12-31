@@ -92,6 +92,7 @@ test("query found respeta get → signed URL → mapper y conserva clinicId", as
   assert.deepEqual(mapperInput, {
     clinic,
     profile,
+    attention: undefined,
     avatarUrl: "signed-avatar",
   });
   assert.deepEqual(result, {
@@ -181,6 +182,7 @@ test("query acepta perfil ausente y llama al mapper canónico con null", async (
   assert.deepEqual(mapperInput, {
     clinic,
     profile: null,
+    attention: undefined,
     avatarUrl: null,
   });
   assert.deepEqual(result, {

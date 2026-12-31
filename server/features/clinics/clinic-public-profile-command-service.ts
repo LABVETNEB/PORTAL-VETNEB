@@ -1,6 +1,8 @@
 import {
+  parseClinicAttentionPatch,
   parseClinicPublicProfilePatch,
   validateClinicPublicAvatar,
+  type ClinicAttentionPatch,
   type ClinicPublicAvatarFile,
 } from "./domain/index.ts";
 import type {
@@ -22,6 +24,7 @@ type ClinicPublicProfileData = {
   clinic: Record<string, unknown> | null;
   profile: Record<string, unknown> | null;
   search: Record<string, unknown> | null;
+  attention?: Record<string, unknown> | null;
 };
 
 type PatchClinicPublicProfileResult = Record<
@@ -39,6 +42,7 @@ type RemoveClinicPublicAvatarResult = {
 type ClinicPublicProfileResponseBuilder = (input: {
   clinic: Record<string, unknown>;
   profile: Record<string, unknown> | null;
+  attention?: Record<string, unknown> | null;
   avatarUrl: string | null;
 }) => Record<string, unknown>;
 
@@ -73,6 +77,10 @@ export type ClinicPublicProfileCommandServiceOverrides = {
     clinicId: number,
     input: UpsertClinicPublicProfileInput,
   ) => Promise<PatchClinicPublicProfileResult>;
+  saveClinicPublicAttention?: (
+    clinicId: number,
+    input: ClinicAttentionPatch,
+  ) => Promise<Record<string, unknown>>;
   removeClinicPublicAvatar?: (
     clinicId: number,
   ) => Promise<RemoveClinicPublicAvatarResult>;
@@ -119,6 +127,8 @@ async function loadDefaultDeps(): Promise<ClinicPublicProfileCommandServiceDeps>
         publicProfiles.MIN_PUBLIC_PROFILE_QUALITY_SCORE,
       patchClinicPublicProfile:
         publicProfiles.patchClinicPublicProfile,
+      saveClinicPublicAttention:
+        publicProfiles.saveClinicPublicAttention,
       removeClinicPublicAvatar:
         publicProfiles.removeClinicPublicAvatar,
       syncClinicPublicSearch:
@@ -290,6 +300,16 @@ export async function patchClinicPublicProfileCommand(
     };
   }
 
+  const attentionPatch = parseClinicAttentionPatch(input.body?.attention);
+
+  if (!attentionPatch.ok) {
+    return {
+      ok: false,
+      reason: "validation",
+      error: attentionPatch.error,
+    };
+  }
+
   const evaluateClinicPublicProfilePublication =
     await resolveDep(
       "evaluateClinicPublicProfilePublication",
@@ -326,6 +346,19 @@ export async function patchClinicPublicProfileCommand(
     input.clinicId,
     parsed.data,
   );
+  let attention = currentData?.attention;
+
+  if (Object.keys(attentionPatch.data).length > 0) {
+    const saveClinicPublicAttention = await resolveDep(
+      "saveClinicPublicAttention",
+      overrides,
+    );
+    attention = await saveClinicPublicAttention(
+      input.clinicId,
+      attentionPatch.data,
+    );
+  }
+
   const syncClinicPublicSearch = await resolveDep(
     "syncClinicPublicSearch",
     overrides,
@@ -359,6 +392,7 @@ export async function patchClinicPublicProfileCommand(
     profile: buildClinicPublicProfileResponse({
       clinic: input.clinic,
       profile,
+      attention,
       avatarUrl,
     }),
     search,
@@ -464,6 +498,7 @@ export async function uploadClinicPublicAvatarCommand(
     profile: buildClinicPublicProfileResponse({
       clinic: input.clinic,
       profile,
+      attention: currentData?.attention,
       avatarUrl,
     }),
     search,
@@ -569,6 +604,7 @@ export async function deleteClinicPublicAvatarCommand(
     profile: buildClinicPublicProfileResponse({
       clinic: input.clinic,
       profile: result.profile,
+      attention: currentData.attention,
       avatarUrl: null,
     }),
     search,

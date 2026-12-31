@@ -232,6 +232,9 @@ test("barrels Reports exportan sólo módulos canónicos de sus capas", () => {
         'export * from "./report-query-repository.ts";',
         'export * from "./report-workflow-data-adapter.ts";',
         'export * from "./report-workflow-notification-adapter.ts";',
+        'export * from "./report-pdf-seal.ts";',
+        'export * from "./report-seal-code.ts";',
+        'export * from "./report-seal-repository.ts";',
       ],
     ],
     [
@@ -350,8 +353,8 @@ test("M36 a M40 permanecen materializados sin reducir inventarios", () => {
   const expectedCounts = new Map<string, number>([
     [domain, 4],
     [application, 10],
-    [infrastructure, 6],
-    [composition, 6],
+    [infrastructure, 9],
+    [composition, 7],
   ]);
 
   for (const [directory, count] of expectedCounts) {

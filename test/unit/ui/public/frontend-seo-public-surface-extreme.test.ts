@@ -271,7 +271,12 @@ test("seo.ts JSON-LD helpers do not include unverifiable schema types", () => {
   assert.equal(source.includes('"@type": "FAQPage"'), false, "seo.ts must not contain FAQPage type");
   assert.equal(source.includes("openingHours"), false, "seo.ts must not contain openingHours (not verified)");
   assert.equal(source.includes("GeoCoordinates"), false, "seo.ts must not contain GeoCoordinates (no verified address)");
-  assert.equal(source.includes("PostalAddress"), false, "seo.ts must not contain PostalAddress (no verified street address)");
+  // The only address is the laboratory's own, the one its footer and legal pages show.
+  assert.deepEqual(
+    source.match(/PostalAddress",\s+streetAddress: [\w.]+|PostalAddress/g)?.map((entry) => entry.replace(/\s+/g, " ")),
+    ['PostalAddress", streetAddress: LAB.streetAddress'],
+    "seo.ts must not state any other street address",
+  );
   assert.equal(source.includes("priceRange"), false, "seo.ts must not contain priceRange (not verified)");
   assert.equal(source.includes("MedicalClaim"), false, "seo.ts must not contain MedicalClaim");
 });

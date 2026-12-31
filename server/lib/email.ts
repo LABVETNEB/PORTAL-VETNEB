@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { ENV } from "./env.ts";
+import type { ErrorAlertLine } from "./error-alerts.ts";
 import { logInfo } from "./logger.ts";
 
 export type VetnebSmtpTransportOptions =
@@ -13,7 +14,8 @@ export type VetnebSmtpTransportOptions =
 export type EmailConfig = Pick<
   typeof ENV,
   "smtp" | "gmailApi" | "contactTo" | "isProduction" | "publicSiteUrl" | "corsOrigins"
->;
+> &
+  Partial<Pick<typeof ENV, "alertTo">>;
 
 export type EmailSmtpTransport = {
   sendMail(message: {
@@ -1002,6 +1004,38 @@ export async function sendAdminMfaChangeEmail(
   logOutcome("sent");
 
   return { sent: true, messageId: delivery.messageId };
+}
+
+/** Resumen de errores para quien mantiene el portal. Sin datos de personas ni de informes. */
+export async function sendErrorAlertEmail(
+  input: { lines: ErrorAlertLine[]; since: Date },
+  dependencies: EmailDependencies = defaultEmailDependencies,
+): Promise<boolean> {
+  const recipients = normalizeRecipients(dependencies.config.alertTo ?? []);
+  if (recipients.length === 0) return false;
+
+  const total = input.lines.reduce((sum, { count }) => sum + count, 0);
+  const describe = ({ source, where, count, requestId }: ErrorAlertLine) =>
+    `- ${source === "api" ? "Servidor" : "Página"} ${where}: ${count}${count === 1 ? " vez" : " veces"}${
+      requestId ? ` (último pedido: ${requestId})` : ""
+    }`;
+  const delivery = await sendConfiguredEmailMessage(
+    {
+      to: recipients,
+      subject: `[VETNEB] El portal tuvo ${total} ${total === 1 ? "error" : "errores"}`,
+      text: [
+        `Desde el ${formatDateTime(input.since)} fallaron estas partes del portal:`,
+        "",
+        ...input.lines.map(describe),
+        "",
+        "El número de pedido sirve para encontrar el error en los registros de Render.",
+        "Si sigue fallando, el próximo aviso llega dentro de una hora.",
+      ].join("\n"),
+    },
+    dependencies,
+  );
+
+  return delivery !== null;
 }
 
 export async function sendParticularTokenEmail(

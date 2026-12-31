@@ -14,7 +14,7 @@ async function clickAndExpectNavigation(
   name: string,
   expectedUrl: string,
 ): Promise<void> {
-  const control = page.getByRole("button", { name });
+  const control = page.getByRole("link", { name });
 
   await expect(control).toBeVisible();
   await expect(control).toBeEnabled();
@@ -25,7 +25,7 @@ async function clickAndExpectNavigation(
 const routes = [
   { path: "/", text: /VETNEB/i },
   { path: "/servicios", text: /servicios/i },
-  { path: "/profesionales", text: /profesionales/i },
+  { path: "/profesionales", text: /Encuentre una veterinaria/i },
   { path: "/clinicas", text: /Portal para cl.nicas veterinarias/i },
   { path: "/particulares", text: /Acceda al seguimiento y al informe de su caso con token seguro/i },
   { path: "/contacto", text: /contacto/i },
@@ -221,13 +221,13 @@ test("unknown route renders the branded not-found page without mobile overflow",
   ).toBeVisible();
   await expect(page.locator("body")).toContainText("VETNEB");
   await expect(
-    page.getByRole("button", { name: "Volver al inicio" }),
+    page.getByRole("link", { name: "Volver al inicio" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Ver servicios" }),
+    page.getByRole("link", { name: "Ver servicios" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Contactar" }),
+    page.getByRole("link", { name: "Contactar" }),
   ).toBeVisible();
   const robotsDirectives = await page
     .locator('meta[name="robots"]')
@@ -313,4 +313,35 @@ test("global metadata publishes one dedicated OpenGraph and Twitter image", asyn
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
   }
+});
+
+test("following links from the home page reaches every page of the sitemap", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+  const seen = new Set(["/"]);
+
+  for (const path of seen) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = (await response.text()).replace(/<script[\s\S]*?<\/script>/g, "");
+
+    for (const [, href] of html.matchAll(/<a\s[^>]*?href="(\/[^"#?]*)/g)) seen.add(href);
+  }
+
+  expect(listed.length).toBeGreaterThan(1);
+  expect(listed.filter((path) => !seen.has(path))).toEqual([]);
+  expect([...seen].filter((path) => path.startsWith("/dashboard"))).toEqual([]);
+});
+
+test("a public link opens in a new tab and leaves the current page in place", async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const link = page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Servicios", exact: true });
+  await expect(link).toHaveAttribute("data-public-route-control-hydrated", "true");
+
+  const opened = context.waitForEvent("page");
+  await link.click({ modifiers: ["ControlOrMeta"] });
+  await expect(await opened).toHaveURL("/servicios");
+  await expect(page).toHaveURL("/");
+  await expect(page.locator(".public-cover")).toHaveCount(0);
 });

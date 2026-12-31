@@ -132,7 +132,10 @@ const expectedCorsRuntimeConsumers = [
   "server/routes/particular-auth.fastify.ts",
   "server/routes/particular-study-tracking.fastify.ts",
   "server/routes/particular-tokens.fastify.ts",
+  "server/routes/public-guide.fastify.ts",
+  "server/routes/public-page-errors.fastify.ts",
   "server/routes/public-report-access.fastify.ts",
+  "server/routes/push-subscriptions.fastify.ts",
   "server/routes/report-access-tokens.fastify.ts",
   "server/routes/reports-status.fastify.ts",
   "server/routes/reports.fastify.ts",
@@ -428,7 +431,7 @@ test("M46 congela consumidores canónicos y elimina imports legacy", () => {
   assert.deepEqual(legacyLiterals.sort(), []);
 });
 
-test("M46 retiene cors-headers con sus 35 consumidores runtime exactos", () => {
+test("M46 retiene cors-headers con sus 38 consumidores runtime exactos", () => {
   const consumers = walkTsFiles("server")
     .filter((file) =>
       listImportSites(file).some(

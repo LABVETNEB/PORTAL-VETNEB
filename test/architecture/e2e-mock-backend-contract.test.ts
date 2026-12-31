@@ -1953,7 +1953,10 @@ test("E2E-GLOBAL-11 mutation 4: a fixture route fulfilled by page.route fails; p
   );
   // +2 (GLOBAL-SEARCH-3A): GET /api/reports/:reportId and GET /api/admin/report-workflow/:id.
   // +1: GET /api/public/professionals/:clinicId, read by the profile page on the server.
-  assert.equal(catchAll.unexpected.length, 17);
+  // +1: GET /api/public/professionals/search, read by the public search.
+  // +2: GET /api/public/guide/directory and POST /api/public/guide/events, the public clinic guide.
+  // +5: GET /api/public/report-seals/:code, POST /api/public/page-errors and the three /api/clinic/push methods.
+  assert.equal(catchAll.unexpected.length, 25);
   assert.ok(catchAll.unexpected.includes(pair("ANY /api/app-version")));
 
   assert.deepEqual(probe('  await page.route("**/api/admin/audit-log**", (route) => route.continue());'), {

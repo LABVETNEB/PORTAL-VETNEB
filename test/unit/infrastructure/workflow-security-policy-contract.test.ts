@@ -21,6 +21,7 @@ const canonicalWorkflowPaths = [
   ".github/workflows/frontend-ci.yml",
   ".github/workflows/pr-governance.yml",
   ".github/workflows/qga-governance.yml",
+  ".github/workflows/uptime-monitor.yml",
   ".github/workflows/visual-regression-manual.yml",
 ] as const;
 
@@ -71,6 +72,7 @@ const pinnedActionReferences = new Map<string, readonly string[]>([
       "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e",
     ],
   ],
+  [".github/workflows/uptime-monitor.yml", []],
   [
     ".github/workflows/visual-regression-manual.yml",
     [
@@ -98,6 +100,7 @@ const canonicalWorkflowDigests = new Map<string, string>([
   [".github/workflows/frontend-ci.yml", "173be9d9e4918c7f5b170992dd965baae9ca3d114dc1bf79275432993d3bb9f8"],
   [".github/workflows/pr-governance.yml", "a4753f1cf844e980b88a8404eafc4b201d9d1011c26ac70c7682008aaf72c3ef"],
   [".github/workflows/qga-governance.yml", "95bda07081b752468dbc1f3b23fa8b9c9d81f33efaa278ecd427c5ec2b54b3e2"],
+  [".github/workflows/uptime-monitor.yml", "cc73544da0bef1115e058e86c7a5feea9bc108c48a254c021de2f6c69202b674"],
   [".github/workflows/visual-regression-manual.yml", "b0d181046a845fd3920d7dc7180f3db3ed41417e6202cfb8439a199dd267a3bb"],
 ]);
 
@@ -147,7 +150,7 @@ test("workflow security policy exposes immutable QGA-4 declarative contract", ()
   ]);
 });
 
-test("repository tracks exactly the seven canonical workflow files", () => {
+test("repository tracks exactly the eight canonical workflow files", () => {
   const actualWorkflowPaths = readdirSync(resolve(process.cwd(), ".github/workflows"))
     .filter((name) => name.endsWith(".yml") || name.endsWith(".yaml"))
     .map((name) => `.github/workflows/${name}`)

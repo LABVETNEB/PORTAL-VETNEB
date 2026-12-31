@@ -82,3 +82,13 @@ export async function getAdminClinicQuery(
 
   return getAdminClinicById(clinicId);
 }
+
+export async function getGuideMetricsSummaryQuery(
+  getGuideMetricsSummary?: () => Promise<Record<string, unknown>>,
+) {
+  const read =
+    getGuideMetricsSummary ??
+    (await import("../public-professionals/index.ts")).getGuideMetricsSummary;
+
+  return read();
+}

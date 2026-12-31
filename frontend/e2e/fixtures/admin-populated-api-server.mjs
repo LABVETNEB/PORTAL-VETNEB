@@ -1438,13 +1438,48 @@ const PUBLIC_PROFESSIONAL = {
   phone: "3411234567",
   publicAddress: "Dirección pública E2E 123",
   mapLink: "https://example.com/map",
-  locality: "Rosario",
+  locality: "ROSARIO",
   country: "AR",
   aboutText: "Perfil público controlado para validación E2E.",
+  attention: {
+    province: "Santa Fe",
+    openingHours: [
+      { day: 1, open: "08:00", close: "12:00" },
+      { day: 1, open: "16:00", close: "20:00" },
+    ],
+    handlesEmergencies: true,
+    isOpen24h: true,
+    emergencyPhone: "341 555 0000",
+    staff: [{ name: "Ana Prueba", specialty: "Cardiología" }],
+  },
   updatedAt: "2026-09-19T00:00:00.000Z",
   relevance: { rank: 0.4, similarity: 0.3, score: 0.7 },
   profileQualityScore: 0.9,
 };
+
+// Around the Obelisco, in an order the page has to correct with the exact position.
+const MANY_PROFESSIONALS = Array.from({ length: 25 }, (_, index) => ({
+  ...PUBLIC_PROFESSIONAL,
+  clinicId: 200 + index,
+  displayName: `Veterinaria ${index + 1} E2E`,
+}));
+
+const PUBLIC_DIRECTORY = {
+  success: true,
+  cities: [
+    { slug: "rosario-santa-fe", name: "ROSARIO", province: "Santa Fe", count: 1 },
+    { slug: "villa-maria-cordoba", name: "Villa María", province: "Córdoba", count: 1 },
+  ],
+  clinics: [
+    { clinicId: 123, citySlug: "rosario-santa-fe", updatedAt: "2026-09-19T00:00:00.000Z" },
+    { clinicId: 124, citySlug: "villa-maria-cordoba", updatedAt: "2026-09-20T00:00:00.000Z" },
+  ],
+};
+
+const NEARBY_PROFESSIONALS = [
+  { ...PUBLIC_PROFESSIONAL, clinicId: 124, displayName: "Veterinaria Lejana E2E", mapPoint: { lat: -34.63, lng: -58.381592 } },
+  { ...PUBLIC_PROFESSIONAL, displayName: "Veterinaria Cercana E2E", mapPoint: { lat: -34.605, lng: -58.381592 } },
+];
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
@@ -1602,6 +1637,99 @@ const server = createServer((request, response) => {
     return;
   }
 
+  // Cities and published clinics (Fastify GET /api/public/guide/directory), read by
+  // the frontend server for the city pages and the sitemap.
+  if (url.pathname === "/api/public/guide/directory") {
+    sendJson(response, 200, PUBLIC_DIRECTORY);
+    return;
+  }
+
+  // Anonymous counters (Fastify POST /api/public/guide/events).
+  if (request.method === "POST" && url.pathname === "/api/public/guide/events") {
+    sendJson(response, 200, { success: true });
+    return;
+  }
+
+  // One sealed report (Fastify GET /api/public/report-seals/:code). Its digest is the
+  // one of the bytes that public-trust-pages.spec.ts attaches.
+  const reportSealMatch = url.pathname.match(/^\/api\/public\/report-seals\/([^/]+)$/);
+  if (request.method === "GET" && reportSealMatch) {
+    if (reportSealMatch[1] === "0123456789ABCDEFGHJK") {
+      sendJson(response, 200, {
+        success: true,
+        report: {
+          clinicName: "Clínica Pública E2E",
+          studyType: "Histopatología",
+          issuedAt: "2026-12-01T15:00:00.000Z",
+          sha256: "56bdc02a04f0c2982dfa8ff01af3c2526062817adf0748a576bb4d7c10454c70",
+        },
+      });
+      return;
+    }
+    sendJson(response, 404, { success: false, error: "Código no encontrado" });
+    return;
+  }
+
+  // Failures reported by the pages (Fastify POST /api/public/page-errors).
+  if (request.method === "POST" && url.pathname === "/api/public/page-errors") {
+    sendJson(response, 202, { success: true });
+    return;
+  }
+
+  // Notices of the installed app (Fastify /api/clinic/push).
+  if (
+    request.method === "GET" &&
+    hasPopulatedClinicSession(request) &&
+    url.pathname === "/api/clinic/push"
+  ) {
+    sendJson(response, 200, { success: true, publicKey: "clave-publica-e2e" });
+    return;
+  }
+  if (
+    request.method === "POST" &&
+    hasPopulatedClinicSession(request) &&
+    url.pathname === "/api/clinic/push"
+  ) {
+    sendJson(response, 201, { success: true });
+    return;
+  }
+  if (
+    request.method === "DELETE" &&
+    hasPopulatedClinicSession(request) &&
+    url.pathname === "/api/clinic/push"
+  ) {
+    sendJson(response, 200, { success: true });
+    return;
+  }
+
+  // Public search (Fastify GET /api/public/professionals/search): nearby results
+  // only in Buenos Aires, one clinic for the plain listing and for any text, 25 for
+  // "Muchas" and another clinic in Villa María.
+  if (url.pathname === "/api/public/professionals/search") {
+    const query = url.searchParams.get("q");
+    const isNearby = url.searchParams.get("lat") === "-34.60";
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const found = isNearby
+      ? NEARBY_PROFESSIONALS
+      : query === "Muchas"
+        ? MANY_PROFESSIONALS
+        : url.searchParams.has("lat")
+          ? []
+          : url.searchParams.get("city") === "villa-maria-cordoba"
+            ? [NEARBY_PROFESSIONALS[0]]
+            : [PUBLIC_PROFESSIONAL];
+    const professionals = found.slice(offset, offset + 20);
+    sendJson(response, 200, {
+      success: true,
+      count: professionals.length,
+      total: found.length,
+      professionals,
+      filters: { query, locality: null, country: null },
+      pagination: { limit: 20, offset },
+    });
+    return;
+  }
+
   // Public profile by id (Fastify GET /api/public/professionals/:clinicId). The
   // page checks on the server that the profile exists, so page.route cannot
   // serve it. 500 stands for an API failure; any other id does not exist.
@@ -1612,11 +1740,14 @@ const server = createServer((request, response) => {
       sendJson(response, 500, { success: false, error: "Error interno" });
       return;
     }
-    if (clinicId !== PUBLIC_PROFESSIONAL.clinicId) {
+    const professional = [PUBLIC_PROFESSIONAL, ...NEARBY_PROFESSIONALS].find(
+      (candidate) => candidate.clinicId === clinicId,
+    );
+    if (!professional) {
       sendJson(response, 404, { success: false, error: "Perfil publico no encontrado" });
       return;
     }
-    sendJson(response, 200, { success: true, professional: PUBLIC_PROFESSIONAL });
+    sendJson(response, 200, { success: true, professional });
     return;
   }
 

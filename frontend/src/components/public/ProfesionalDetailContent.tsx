@@ -12,11 +12,17 @@ import {
 import { SpecimenInkCanvas } from "@/components/public/SpecimenInkCanvas";
 import { SpecimenLens } from "@/components/public/SpecimenLens";
 import {
+  countGuideEvent,
   getPublicProfessional,
+  type GuideEvent,
+  type PublicDirectoryCity,
   type PublicProfessional,
 } from "@/lib/api";
+import { getOpenLabel, getScheduleRows } from "@/lib/clinic-attention";
+import { getCityLabel } from "@/lib/clinic-seo";
 import { HERO_INK } from "@/lib/public-ink-palettes";
 import {
+  buildCityHref,
   getPublicProfessionalLocation,
   isVerifiedPublicProfessional,
   parsePublicProfessionalClinicId,
@@ -32,6 +38,7 @@ type ProfesionalDetailContentProps = {
   clinicId: string;
   /** Profile the server already read; null when it could not. */
   initialProfessional: PublicProfessional | null;
+  city: PublicDirectoryCity | null;
 };
 
 function buildWhatsAppHref(phone: string) {
@@ -41,6 +48,7 @@ function buildWhatsAppHref(phone: string) {
 export function ProfesionalDetailContent({
   clinicId,
   initialProfessional,
+  city,
 }: ProfesionalDetailContentProps) {
   const parsedClinicId = parsePublicProfessionalClinicId(clinicId);
   const [state, setState] = useState<DetailState>(
@@ -88,6 +96,17 @@ export function ProfesionalDetailContent({
   }, [initialProfessional, parsedClinicId]);
 
   const professional = state.professional;
+  const viewedClinicId = professional?.clinicId;
+
+  useEffect(() => {
+    if (viewedClinicId) countGuideEvent({ event: "profile_view", clinicId: viewedClinicId });
+  }, [viewedClinicId]);
+
+  const countContact = (event: Extract<GuideEvent, { clinicId: number }>["event"]) => () => {
+    if (viewedClinicId) countGuideEvent({ event, clinicId: viewedClinicId });
+  };
+  const attention = professional?.attention;
+  const openLabel = getOpenLabel(attention, new Date());
   const location = professional
     ? getPublicProfessionalLocation(professional)
     : null;
@@ -96,7 +115,7 @@ export function ProfesionalDetailContent({
     : false;
 
   return (
-    <PublicLayout>
+    <PublicLayout showFaq={false}>
       <section
         className="public-secondary-hero-surface public-ink-hero"
         aria-labelledby="professional-detail-page-title"
@@ -111,24 +130,27 @@ export function ProfesionalDetailContent({
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             Volver a la búsqueda
           </PublicRouteControl>
-          <h1 id="professional-detail-page-title">Perfil profesional</h1>
+          <h1 id="professional-detail-page-title">
+            {professional?.displayName ?? "Clínica veterinaria"}
+          </h1>
+          {location ? <p className="public-ink-hero-lead">{location}</p> : null}
         </div>
       </section>
 
       <section className="public-soft-canvas public-section">
         {state.status === "loading" ? (
-          <p className="public-note">Cargando detalle del perfil profesional...</p>
+          <p className="public-note">Cargando la ficha de la clínica...</p>
         ) : null}
 
         {state.status === "error" ? (
           <p className="public-note">
-            No se pudo cargar el perfil profesional solicitado. Vuelva a la
-            búsqueda e intente nuevamente.
+            No se pudo cargar la ficha de la clínica. Vuelva a la búsqueda e
+            intente nuevamente.
           </p>
         ) : null}
 
         {state.status === "success" && professional ? (
-          <article aria-labelledby="professional-detail-title">
+          <article aria-labelledby="professional-detail-page-title">
             <div className="public-profile">
               {professional.avatarUrl ? (
                 <Image
@@ -147,29 +169,56 @@ export function ProfesionalDetailContent({
                 />
               )}
               <div>
-                <h2 id="professional-detail-title" className="public-title">
-                  {professional.displayName}
-                </h2>
-                {location ? <p className="public-lead">{location}</p> : null}
-                {isVerified ? (
-                  <span className="public-chip">Perfil verificado</span>
-                ) : null}
+                <p className="public-chips">
+                  {openLabel ? (
+                    // The minute can change between the server and the browser.
+                    <span className="public-chip" data-open={openLabel.isOpen} suppressHydrationWarning>
+                      {openLabel.label}
+                    </span>
+                  ) : null}
+                  {attention?.handlesEmergencies ? (
+                    <span className="public-chip">Atiende urgencias</span>
+                  ) : null}
+                  {isVerified ? <span className="public-chip">Clínica verificada</span> : null}
+                </p>
                 {professional.aboutText ? (
                   <p className="public-lead">{professional.aboutText}</p>
+                ) : null}
+                {isVerified ? (
+                  <p className="public-copy-block">
+                    Trabaja con VETNEB, el laboratorio de patología veterinaria que verifica las
+                    clínicas de esta guía.
+                  </p>
                 ) : null}
               </div>
             </div>
 
             <div className="public-duo">
               <div className="public-profile-sections">
-                <section aria-labelledby="professional-vetneb-relationship-heading">
-                  <h2 id="professional-vetneb-relationship-heading" className="public-subtitle">
-                    Relación con VETNEB
-                  </h2>
-                  <p className="public-copy-block">
-                    Esta clínica trabaja con VETNEB para estudios de anatomía patológica veterinaria.
-                  </p>
-                </section>
+                {attention?.isOpen24h || attention?.openingHours.length ? (
+                  <section aria-labelledby="professional-hours-heading">
+                    <h2 id="professional-hours-heading" className="public-subtitle">
+                      Horarios
+                    </h2>
+                    <dl className="public-data">
+                      {attention.isOpen24h ? (
+                        <div>
+                          <dt>Guardia</dt>
+                          <dd>Las 24 horas, todos los días</dd>
+                        </div>
+                      ) : null}
+                      {attention.openingHours.length > 0
+                        ? getScheduleRows(attention.openingHours).map(({ days, hours }) => (
+                            <div key={days}>
+                              <dt>{days}</dt>
+                              <dd>{hours}</dd>
+                            </div>
+                          ))
+                        : null}
+                    </dl>
+                    <p className="public-copy-block">En feriados, confirme el horario con la clínica.</p>
+                  </section>
+                ) : null}
 
                 <section aria-labelledby="professional-care-heading">
                   <h2 id="professional-care-heading" className="public-subtitle">
@@ -190,18 +239,46 @@ export function ProfesionalDetailContent({
                     ) : null}
                   </dl>
                 </section>
+
+                {attention?.staff.length ? (
+                  <section aria-labelledby="professional-staff-heading">
+                    <h2 id="professional-staff-heading" className="public-subtitle">
+                      Equipo
+                    </h2>
+                    <dl className="public-data">
+                      {attention.staff.map(({ name, specialty }) => (
+                        <div key={`${name}-${specialty}`}>
+                          <dt>{specialty || "Equipo veterinario"}</dt>
+                          <dd>{name}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                ) : null}
               </div>
 
               <div className="public-profile-sections">
                 <section aria-labelledby="professional-contact-heading">
                   <h2 id="professional-contact-heading" className="public-subtitle">
-                    Responsable y contacto
+                    Contacto
                   </h2>
                   <dl className="public-data">
-                    <div>
-                      <dt>Responsable / perfil</dt>
-                      <dd>{professional.displayName}</dd>
-                    </div>
+                    {attention?.emergencyPhone ? (
+                      <div>
+                        <dt>Urgencias</dt>
+                        <dd>
+                          <PublicExternalControl
+                            href={`tel:${attention.emergencyPhone.replace(/[^\d+]/g, "")}`}
+                            target="_self"
+                            className="public-text-link"
+                            aria-label={`Llamar a las urgencias de ${professional.displayName}`}
+                            onClick={countContact("contact_phone")}
+                          >
+                            {attention.emergencyPhone}
+                          </PublicExternalControl>
+                        </dd>
+                      </div>
+                    ) : null}
                     {professional.email ? (
                       <div>
                         <dt>Email</dt>
@@ -211,6 +288,7 @@ export function ProfesionalDetailContent({
                             target="_self"
                             className="public-text-link"
                             aria-label={`Enviar email a ${professional.displayName}`}
+                            onClick={countContact("contact_email")}
                           >
                             {professional.email}
                           </PublicExternalControl>
@@ -219,13 +297,14 @@ export function ProfesionalDetailContent({
                     ) : null}
                     {professional.phone ? (
                       <div>
-                        <dt>Teléfono</dt>
+                        <dt>WhatsApp</dt>
                         <dd>
                           <PublicExternalControl
                             href={buildWhatsAppHref(professional.phone)}
                             target="_blank"
                             className="public-text-link"
-                            aria-label={`Contactar por teléfono a ${professional.displayName}`}
+                            aria-label={`Escribir por WhatsApp a ${professional.displayName}`}
+                            onClick={countContact("contact_whatsapp")}
                           >
                             {professional.phone}
                           </PublicExternalControl>
@@ -261,6 +340,7 @@ export function ProfesionalDetailContent({
                             target="_blank"
                             className="public-text-link"
                             aria-label={`Abrir mapa de ${professional.displayName}`}
+                            onClick={countContact("contact_map")}
                           >
                             Ver ubicación en mapa
                           </PublicExternalControl>
@@ -268,6 +348,17 @@ export function ProfesionalDetailContent({
                       </div>
                     ) : null}
                   </dl>
+                  {city ? (
+                    <p className="public-copy-block">
+                      <PublicRouteControl
+                        href={buildCityHref(city.slug)}
+                        variant="bare"
+                        className="public-text-link"
+                      >
+                        Más veterinarias en {getCityLabel(city)}
+                      </PublicRouteControl>
+                    </p>
+                  ) : null}
                 </section>
               </div>
             </div>

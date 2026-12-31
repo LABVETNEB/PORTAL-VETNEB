@@ -27,10 +27,12 @@ import {
   CLINIC_PUBLIC_AVATAR_UNSUPPORTED_MIME_ERROR,
   MAX_CLINIC_PUBLIC_AVATAR_FILE_SIZE_BYTES,
   isClinicPublicAvatarMimeType,
+  type ClinicAttentionPatch,
   type ClinicPublicAvatarFile,
   type ClinicPublicProfilePatchInput,
 } from "../features/clinics/domain/index.ts";
 import {
+  getClinicGuideMetricsQuery,
   getClinicPublicProfileQuery,
   type ClinicPublicProfileData,
   type ClinicPublicProfileQueryServiceOverrides,
@@ -132,6 +134,11 @@ export type ClinicPublicProfileNativeRoutesOptions = {
     clinicId: number,
     input: ClinicPublicProfilePatchInput,
   ) => Promise<PatchClinicPublicProfileResult>;
+  saveClinicPublicAttention?: (
+    clinicId: number,
+    input: ClinicAttentionPatch,
+  ) => Promise<Record<string, unknown>>;
+  getClinicGuideMetrics?: (clinicId: number) => Promise<Record<string, number>>;
   removeClinicPublicAvatar?: (
     clinicId: number,
   ) => Promise<RemoveClinicPublicAvatarResult>;
@@ -337,6 +344,8 @@ export const clinicPublicProfileNativeRoutes: FastifyPluginAsync<
       options.buildClinicPublicProfileResponse,
     createSignedStorageUrl:
       options.createSignedStorageUrl,
+    getClinicGuideMetrics:
+      options.getClinicGuideMetrics,
   };
 
   const commandOverrides: ClinicPublicProfileCommandServiceOverrides = {
@@ -350,6 +359,8 @@ export const clinicPublicProfileNativeRoutes: FastifyPluginAsync<
       options.minPublicProfileQualityScore,
     patchClinicPublicProfile:
       options.patchClinicPublicProfile,
+    saveClinicPublicAttention:
+      options.saveClinicPublicAttention,
     removeClinicPublicAvatar:
       options.removeClinicPublicAvatar,
     syncClinicPublicSearch:
@@ -417,6 +428,7 @@ export const clinicPublicProfileNativeRoutes: FastifyPluginAsync<
 
   app.options("/", optionsHandler);
   app.options("/avatar", optionsHandler);
+  app.options("/metrics", optionsHandler);
 
   app.get("/", async (request, reply) => {
     const clinicAuth = await authenticateFastifyClinicUser(
@@ -448,6 +460,19 @@ export const clinicPublicProfileNativeRoutes: FastifyPluginAsync<
       success: true,
       profile: result.profile,
       search: result.search,
+    });
+  });
+
+  app.get("/metrics", async (request, reply) => {
+    const auth = await authenticateFastifyClinicUser(request, reply, deps, now);
+
+    if (!auth) {
+      return reply;
+    }
+
+    return reply.code(200).send({
+      success: true,
+      metrics: await getClinicGuideMetricsQuery(auth.clinicId, queryOverrides),
     });
   });
 

@@ -70,6 +70,7 @@ const expectedExternalParticularConsumers = [
   "server/routes/particular-audit.fastify.ts",
   "server/routes/particular-auth.fastify.ts",
   "server/routes/particular-study-tracking.fastify.ts",
+  "server/routes/push-subscriptions.fastify.ts",
   "server/routes/study-tracking.fastify.ts",
 ].sort();
 
@@ -384,7 +385,7 @@ test("M35b prohíbe repositories legacy e imports ejecutables directos desde rut
   }
 });
 
-test("M44 retira el shim Particular y fija siete consumidores canónicos", () => {
+test("M44 retira el shim Particular y fija ocho consumidores canónicos", () => {
   assert.equal(existsSync(resolve(root, legacyParticularPath)), false);
 
   const legacyViolations = ["server", "test"].flatMap((scanRoot) =>

@@ -13,6 +13,7 @@ import {
   type DashboardNotificationSurface,
 } from "@/lib/api";
 import { buildNotificationDestination } from "@/lib/notification-destinations";
+import { usePushNotices } from "@/lib/push-notices";
 import { formatDateTime } from "@/lib/utils";
 
 const NOTIFICATIONS_LIMIT = 20;
@@ -45,6 +46,8 @@ export function DashboardNotificationsBell({
   const [mobileBannerVisible, setMobileBannerVisible] = useState(false);
   const [mobilePage, setMobilePage] = useState(0);
   const [portalContainer, setPortalContainer] = useState<Element | null>(null);
+
+  const pushNotices = usePushNotices(surface, isOpen);
 
   const isFetchingRef = useRef(false);
   // Tracks the unread count that was last auto-shown.
@@ -374,8 +377,28 @@ export function DashboardNotificationsBell({
             >
               {isMarkingAllAsRead ? "Marcando..." : "Marcar todo como leído"}
             </Button>
+            {pushNotices.isOffered ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full whitespace-normal sm:w-auto sm:whitespace-nowrap"
+                onClick={() => void pushNotices.toggle()}
+                disabled={pushNotices.isBusy}
+              >
+                {pushNotices.isOn
+                  ? "No avisar en este equipo"
+                  : "Avisar en este equipo"}
+              </Button>
+            ) : null}
           </div>
         </div>
+
+        {pushNotices.message ? (
+          <p className="mb-2 text-xs text-muted-foreground" role="status">
+            {pushNotices.message}
+          </p>
+        ) : null}
 
         {errorMessage ? (
           <p className="clinical-alert-warning px-3 py-2 text-xs" role="alert">

@@ -317,6 +317,8 @@ function createHarness(
       state.storage.add(storagePath);
       return storagePath;
     },
+    sealReport: async () => null,
+    announceReport: () => undefined,
     getParticularTokenById: async (tokenId) => tokenById(tokenId),
     runReportPersistence,
     deleteStorageObject: async (storagePath) => {

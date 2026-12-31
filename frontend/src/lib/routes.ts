@@ -13,6 +13,9 @@ export const ROUTES = {
   contacto: "/contacto",
   precios: "/precios",
   login: "/login",
+  privacidad: "/privacidad",
+  terminos: "/terminos",
+  verificar: "/verificar",
 
   // Dashboard (privado)
   dashboard: "/dashboard",
@@ -39,6 +42,17 @@ export const PUBLIC_ROUTES: AppRoute[] = [
   ROUTES.contacto,
   ROUTES.precios,
   ROUTES.login,
+  ROUTES.privacidad,
+  ROUTES.terminos,
+  ROUTES.verificar,
+];
+
+/** Public pages outside the reading sequence of the site; they are real links too. */
+export const PUBLIC_STANDALONE_ROUTES: readonly string[] = [
+  ROUTES.login,
+  ROUTES.privacidad,
+  ROUTES.terminos,
+  ROUTES.verificar,
 ];
 
 // Rutas del dashboard (requieren autenticación)

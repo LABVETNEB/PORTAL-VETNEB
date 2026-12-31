@@ -2,7 +2,7 @@
 export const PUBLIC_PAGES = {
   "/": { label: "Inicio", ink: "inicio", next: "/servicios" },
   "/servicios": { label: "Servicios", ink: "servicios", next: "/profesionales" },
-  "/profesionales": { label: "Profesionales", ink: "profesionales", next: "/clinicas" },
+  "/profesionales": { label: "Veterinarias", ink: "profesionales", next: "/clinicas" },
   "/clinicas": { label: "Clínicas", ink: "clinicas", next: "/particulares" },
   "/particulares": { label: "Particulares", ink: "particulares", next: "/contacto" },
   "/contacto": { label: "Contacto", ink: "contacto", next: "/precios" },
