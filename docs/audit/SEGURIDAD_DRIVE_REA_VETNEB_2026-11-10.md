@@ -550,9 +550,9 @@ Reemplaza la lista de §11.11. Se leyeron los cambios de `main` posteriores a `4
 | Restore drill y rollback drill observados; son criterio de entrada de RLS | BLOCKED (falta entorno no productivo) | [Objetivos RPO/RTO](../ops/data-recovery-objectives.md) |
 | Atributos de `Set-Cookie` y vigencia real de sesiones, URLs firmadas y tokens | BLOCKED (falta delegación R3 y usuario de prueba) | [Estado de pendientes, §4](../implementation/security-open-items-status-2026-12-14.md) |
 | Acta de cabeceras HTTP productivas, parcial y provisoria | Sin ratificar | [Acta](../implementation/ACTA-production-http-headers-2026-12-12.md) |
-| Revisión de los archivos de rutas del backend; #2069 y #2070 cubrieron sólo una parte | Lectura hecha el 2026-12-30; hallazgos sin corregir (§11.15) | [Roadmap, §8](AUDITORIA_SEGURIDAD_CAJA_BLANCA_ROADMAP_2026-11-11.md) |
+| Revisión de los archivos de rutas del backend; #2069 y #2070 cubrieron sólo una parte | Lectura hecha el 2026-12-30; hallazgos corregidos en `main` (§11.15) y rutas nuevas revisadas (§11.16) | [Roadmap, §8](AUDITORIA_SEGURIDAD_CAJA_BLANCA_ROADMAP_2026-11-11.md) |
 
-**PR abierta.** [#2141](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2141) no está en `main` y no cierra
+**PR abierta** (fusionada el 2026-12-31; ver §11.16). [#2141](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2141) no está en `main` y no cierra
 ninguna fila. Agrega correo ante errores 5xx y control de disponibilidad, pero no avisa por
 `STORAGE_BUCKET_NOT_PRIVATE`. Su acta de las migraciones 0035 y 0036 aporta indicios de que la base
 consultada es la del backend publicado; no identifica el deploy, así que la fila de 0033 y 0034 sigue
@@ -579,18 +579,18 @@ La prioridad es sugerida.
 
 | Id | Área | Prioridad | Evidencia | Estado |
 |---|---|---|---|---|
-| RR-01 | Cobertura de la reconfirmación MFA en acciones sensibles de admin; exige una sesión admin válida | P2 | Reproducido en local | Corregido en rama, sin desplegar |
-| RR-02 | Datos que conserva el registro de intentos de acceso fallidos | P2 | Reproducido en local | Corregido en rama, sin desplegar |
-| RR-03 | Exportaciones CSV: contenido no confiable en celdas | P3 | Reproducido en local | Corregido en rama, sin desplegar |
-| RR-04 | Diferencias observables en el login | P3 | Reproducido en local | Corregido en rama, sin desplegar |
-| RR-05 | Logística: consistencia de estados y de su auditoría, dentro de la propia clínica | P3 | Lectura de código | Corregido en rama, sin desplegar |
-| RR-06 | Logística: consumo de memoria de una caché, con usuario autenticado | P3 | Lectura de código | Corregido en rama, sin desplegar |
-| RR-07 | Auditoría: acciones sobre tokens de particular y emisión de enlaces a clínica y admin sin evento | P3 | Lectura de código | Corregido en rama, sin desplegar |
+| RR-01 | Cobertura de la reconfirmación MFA en acciones sensibles de admin; exige una sesión admin válida | P2 | Reproducido en local | Corregido en `main` (#2145); despliegue sin verificar |
+| RR-02 | Datos que conserva el registro de intentos de acceso fallidos | P2 | Reproducido en local | Corregido en `main` (#2145); despliegue sin verificar |
+| RR-03 | Exportaciones CSV: contenido no confiable en celdas | P3 | Reproducido en local | Corregido en `main` (#2145); despliegue sin verificar |
+| RR-04 | Diferencias observables en el login | P3 | Reproducido en local | Corregido en `main` (#2145); despliegue sin verificar |
+| RR-05 | Logística: consistencia de estados y de su auditoría, dentro de la propia clínica | P3 | Lectura de código | Corregido en `main` (#2145); despliegue sin verificar |
+| RR-06 | Logística: consumo de memoria de una caché, con usuario autenticado | P3 | Lectura de código | Corregido en `main` (#2145); despliegue sin verificar |
+| RR-07 | Auditoría: acciones sobre tokens de particular y emisión de enlaces a clínica y admin sin evento | P3 | Lectura de código | Corregido en `main` (#2145); despliegue sin verificar |
 
-**Correcciones (2026-12-30).** Las siete están escritas y con tests en la rama local
-`fix/admin-step-up-route-match`, sin fusionar ni desplegar: hasta entonces producción sigue como en la
-revisión. Detalle en `docs/implementation/PR-SEC-RR-backend-routes-review-fixes.md`. Cada hallazgo se
-cierra con el despliegue verificado. Las filas ya guardadas por RR-02 no se revisaron.
+**Correcciones (actualizado el 2026-12-31, §11.16).** Las siete están en `main` desde
+[#2145](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2145)
+([detalle](../implementation/PR-SEC-RR-backend-routes-review-fixes.md)). Cada hallazgo se cierra con el
+despliegue verificado. Las filas ya guardadas por RR-02 no se revisaron.
 
 | Control de esta sección | Estado |
 |---|---|
@@ -599,3 +599,55 @@ cierra con el despliegue verificado. Las filas ya guardadas por RR-02 no se revi
 | Reproducción de RR-05 a RR-07 | NOT_RUN |
 | Tests del repositorio, `pnpm audit`, E2E | NOT_RUN (docs-only) |
 | Evidencia runtime de staging o producción | NOT_RUN |
+
+### 11.16. Rutas nuevas de #2141 y relectura (2026-12-31, `main@6e124094`)
+
+Continúa §11.14 y §11.15. Se contrastaron en el código las correcciones RR-01 a RR-07 y se leyó lo que
+agregó [#2141](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2141), que no había entrado en la revisión:
+guía pública, verificación de informes, avisos por equipo, reporte de páginas caídas, correo de fallas,
+service worker y cabeceras. No se consultó producción ni staging. Después de la revisión se corrigió RR-08.
+
+**RR-01 a RR-07.** Las siete correcciones están en `main@6e124094` y sus tests pasan en local.
+
+**Sin hallazgo en lo nuevo.** El dueño de un aviso sale de la sesión, nunca del pedido, y el servidor sólo
+escribe a los servicios de avisos de los navegadores. La verificación de un informe no muestra paciente,
+resultado ni archivo. Las consultas nuevas de la guía usan parámetros o textos fijos y excluyen clínicas no
+publicadas. Los datos estructurados con texto de clínicas usan `serializeJsonLd` (SEC-17). El service
+worker no guarda rutas privadas y los avisos no llevan datos.
+
+**Hallazgos.** Descritos sin detalle técnico, igual que en §11.15. La prioridad es sugerida.
+
+| Id | Área | Prioridad | Evidencia | Estado |
+|---|---|---|---|---|
+| RR-08 | Correo de fallas: un aviso del servidor puede llegar tarde o incompleto | P3 | Reproducido en local | Corregido con test; despliegue sin verificar |
+| RR-09 | Avisos por equipo: siguen activos tras cambiar la contraseña o revocar sesiones. El aviso es genérico; amplía el riesgo ya aceptado para el cierre de sesión ([documento](../implementation/report-seals-push-alerts.md)) | P3 | Lectura de código | Abierto: decisión de Nico |
+
+**Corrección de RR-08.** Los errores del servidor y los avisos de página van en correos separados, cada uno con
+su límite de uno por hora ([documento](../implementation/report-seals-push-alerts.md)).
+
+**Qué cambia en los pendientes de §11.14.** Las filas que no figuran acá siguen igual.
+
+| Pendiente | Cambio |
+|---|---|
+| SEC-02 | Suma tres cupos por `request.ip` cada 15 minutos: 60 verificaciones de informe, 120 eventos de la guía y 10 reportes de página. Sin IP de cliente validada, los visitantes pueden compartirlos y un QR auténtico puede no verificarse por cupo agotado |
+| SEC-11 | La política CSP no cambió. `Permissions-Policy` pasó a `geolocation=(self)`. La repetición pendiente de la superficie pública debe incluir `/privacidad`, `/terminos`, `/verificar`, `/profesionales/ciudad/*` y el service worker nuevo |
+| SEC-18, alertas | Ya hay correo ante respuestas 5xx, pero `STORAGE_BUCKET_NOT_PRIVATE` sigue sin aviso: se registra al arrancar y no produce una respuesta |
+| SEC-13, schema 0033 y 0034 | Sigue BLOCKED. El arranque exige las tablas de 0035 y 0036; no comprueba las de 0033 ni las columnas de 0034 |
+
+**Control de disponibilidad.** `uptime-monitor.yml` está programado cada 30 minutos. Entre la fusión de
+#2141 (06:58Z) y las 18:31Z hubo una sola corrida programada, a las 15:13Z, exitosa. GitHub puede demorar
+u omitir corridas: hoy no sirve para detectar una caída en media hora.
+
+| Control de esta sección | Estado |
+|---|---|
+| Lectura de código, historial y corridas de GitHub | PASSED (sólo lectura) |
+| Reproducción de RR-08 con datos sintéticos | PASSED (local) |
+| Reproducción de RR-09 | NOT_RUN |
+| Tests dirigidos de RR-01 a RR-07, rutas nuevas, avisos, sello, CSP y service worker (25 archivos) | PASSED (local). El guard de CSP se corrió en una copia limpia: en el árbol de trabajo falla por archivos ajenos sin versionar |
+| `pnpm audit --prod` y `pnpm audit` sobre los manifiestos de `6e124094` | PASSED, sin vulnerabilidades conocidas |
+| Checks requeridos de #2141, #2145 y #2146 | PASSED (lectura) |
+| `typecheck`, `typecheck:test`, empaquetado del backend con `esbuild` y auditoría de superficie pública, con RR-08 corregido | PASSED (local) |
+| Suite del repositorio con RR-08 corregido | PASSED (local): 6.307 y 1 omitido, sin los 16 archivos de PostgreSQL |
+| 16 archivos de PostgreSQL | BLOCKED en local (sin la base aislada `portal_vetneb_ci`); los ejecuta el CI |
+| E2E | NOT_RUN (sin cambios de frontend) |
+| Despliegue de `6e124094` y evidencia runtime | NOT_RUN (requiere delegación R3) |
