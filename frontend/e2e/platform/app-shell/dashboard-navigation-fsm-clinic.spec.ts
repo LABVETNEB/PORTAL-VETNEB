@@ -696,7 +696,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_CLINIC", () => {
     await expectShown(page, "informes");
     await page.waitForLoadState("networkidle");
 
-    // The call `DashboardRefreshButton` and `UploadReportModal` make. The
+    // The call `DashboardRefreshButton` makes. The
     // machine never issues one (DT-2); it only has to survive it.
     payloads.hold();
     await page.evaluate(() => (window as WindowWithRouter).next?.router?.refresh());

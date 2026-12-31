@@ -6,7 +6,6 @@ import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts
 const SESSIONS_CARD_PATH = "frontend/src/app/dashboard/admin/AdminSessionsReadOnlyCard.tsx";
 const FAILED_LOGINS_CARD_PATH = "frontend/src/app/dashboard/admin/AdminFailedLoginAlertsReadOnlyCard.tsx";
 const USERS_ROLES_CARD_PATH = "frontend/src/app/dashboard/admin/AdminUsersRolesReadOnlyCard.tsx";
-const REPORT_WORKFLOW_CARD_PATH = "frontend/src/components/dashboard/AdminReportWorkflowViewerCard.tsx";
 const STATS_CARDS_PATH = "frontend/src/components/dashboard/StatsCards.tsx";
 const TABLE_COMPONENT_PATH = "frontend/src/components/ui/table.tsx";
 const CLINICS_CARD_PATH = "frontend/src/app/dashboard/admin/AdminClinicsManagementCard.tsx";
@@ -170,66 +169,6 @@ test("PR-7 AdminUsersRolesReadOnlyCard pagination uses dashboard-table-paginatio
     source.includes("dashboard-pagination-context"),
     false,
     "admin pagination paints Anterior/Siguiente only: no page context span",
-  );
-});
-
-// ── Report workflow card consistency ─────────────────────────────────────────
-
-test("PR-7 AdminReportWorkflowViewerCard has border-b on CardHeader", () => {
-  const source = read(REPORT_WORKFLOW_CARD_PATH);
-  assert.ok(
-    source.includes("border-b border-vetneb-line/70"),
-    "AdminReportWorkflowViewerCard CardHeader must have border-b border-vetneb-line/70",
-  );
-});
-
-test("PR-7 AdminReportWorkflowViewerCard uses lg flex breakpoint on CardHeader (consistent with other cards)", () => {
-  const source = read(REPORT_WORKFLOW_CARD_PATH);
-  assert.ok(
-    source.includes("lg:flex-row"),
-    "AdminReportWorkflowViewerCard CardHeader must use lg:flex-row breakpoint",
-  );
-  assert.equal(
-    source.includes("sm:flex-row sm:items-center sm:justify-between"),
-    false,
-    "AdminReportWorkflowViewerCard CardHeader must not use sm: breakpoints for flex (use lg: to match other cards)",
-  );
-});
-
-test("PR-7 AdminReportWorkflowViewerCard wraps Table in dashboard-table-responsive", () => {
-  const source = read(REPORT_WORKFLOW_CARD_PATH);
-  assert.ok(
-    source.includes("dashboard-table-responsive"),
-    "AdminReportWorkflowViewerCard must wrap Table in dashboard-table-responsive",
-  );
-});
-
-test("PR-7 AdminReportWorkflowViewerCard workflow select uses field-select class", () => {
-  const source = read(REPORT_WORKFLOW_CARD_PATH);
-  assert.ok(
-    source.includes("field-select"),
-    "AdminReportWorkflowViewerCard workflow stage select must use field-select class",
-  );
-  assert.equal(
-    source.includes("rounded-md border border-input bg-background px-2 py-1.5 text-xs"),
-    false,
-    "AdminReportWorkflowViewerCard must not use ad-hoc select classes — use field-select",
-  );
-});
-
-test("PR-7 AdminReportWorkflowViewerCard pagination uses dashboard-table-pagination classes and context span", () => {
-  const source = read(REPORT_WORKFLOW_CARD_PATH);
-  assert.ok(
-    source.includes("dashboard-table-pagination"),
-    "AdminReportWorkflowViewerCard must use dashboard-table-pagination class",
-  );
-  assert.ok(
-    source.includes("dashboard-table-pagination-controls"),
-    "AdminReportWorkflowViewerCard must use dashboard-table-pagination-controls class",
-  );
-  assert.ok(
-    source.includes("dashboard-pagination-context"),
-    "AdminReportWorkflowViewerCard must include dashboard-pagination-context span",
   );
 });
 

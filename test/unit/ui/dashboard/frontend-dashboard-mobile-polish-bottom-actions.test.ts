@@ -14,8 +14,6 @@ const INFORMES_LIST_PATH =
 const LOGISTICA_PAGE_PATH = "frontend/src/app/dashboard/logistica/page.tsx";
 const STICKY_ACTION_BAR_PATH =
   "frontend/src/components/dashboard/StickyActionBar.tsx";
-const ADMIN_SECTION_TABS_PATH =
-  "frontend/src/app/dashboard/admin/AdminSectionTabs.tsx";
 const PUBLIC_SEO_SCOPE_EXCEPTION = "frontend/src/lib/seo.ts";
 
 function assertNoForbiddenSurfaceImports(source: string, context: string): void {
@@ -84,17 +82,6 @@ test("PR-9 StickyActionBar keeps mobile bottom safe-area action contract", () =>
   assert.equal(source.includes('from "next/link"'), false);
   assert.equal(source.includes("<Link"), false);
   assert.equal(source.includes("<a"), false);
-});
-
-test("PR-9 AdminSectionTabs avoid horizontal page overflow", () => {
-  const tabsSource = read(ADMIN_SECTION_TABS_PATH);
-
-  assert.ok(tabsSource.includes("max-w-full min-w-0 space-y-4 overflow-x-hidden"));
-  assert.ok(tabsSource.includes("overflow-x-auto overscroll-x-contain"));
-  assert.ok(tabsSource.includes("whitespace-nowrap"));
-  assert.ok(tabsSource.includes('role="tablist"'));
-  assert.ok(tabsSource.includes("focus-visible:ring-2"));
-  assertNoForbiddenSurfaceImports(tabsSource, "AdminSectionTabs");
 });
 
 test("dashboard pages do not use mobile bottom spacers as layout compensation", () => {

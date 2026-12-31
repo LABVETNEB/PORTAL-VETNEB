@@ -1032,7 +1032,7 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     section: "§13.1",
     metric: "specs que leen filesystem sin normalizar CRLF",
     historical: 36,
-    baseline: 117,
+    baseline: 116,
     compute: () =>
       classification.specs.filter(
         (spec) => spec.readsFilesystemWithoutCrlfNormalization,
@@ -1040,7 +1040,7 @@ const CENSUS_LEDGER: readonly CensusEntry[] = [
     resolution: "RECLASSIFIED",
     guard: NON_INCREASING,
     motive:
-      "El tooling define 'lee filesystem' como importar node:fs (la señal de §7.1, 410 archivos); el scratchpad usaba un subconjunto no declarado. Con la definición escrita, la cifra vigente es mayor y recomputable. TEST-GLOBAL-05A: la señal la calcula el tooling sobre la lectura DIRECTA por node:fs; lo leído por el lector canónico ya sale normalizado y no es deuda, pero un spec que conserve una lectura directa sin normalizar sigue contando. NON_INCREASING. Vigente previo 131 (la banda ocultaba la deriva desde 136); lote 1 de 05A: 131 -> 130, porque file-scope leía sin normalizar. Cierre consolidado 05A: 130 -> 117, re-anclado al valor POST.",
+      "El tooling define 'lee filesystem' como importar node:fs (la señal de §7.1, 410 archivos); el scratchpad usaba un subconjunto no declarado. Con la definición escrita, la cifra vigente es mayor y recomputable. TEST-GLOBAL-05A: la señal la calcula el tooling sobre la lectura DIRECTA por node:fs; lo leído por el lector canónico ya sale normalizado y no es deuda, pero un spec que conserve una lectura directa sin normalizar sigue contando. NON_INCREASING. Vigente previo 131 (la banda ocultaba la deriva desde 136); lote 1 de 05A: 131 -> 130, porque file-scope leía sin normalizar. Cierre consolidado 05A: 130 -> 117, re-anclado al valor POST. Re-anclaje 117 -> 116 (2026-12-31): frontend-report-upload-modal dejó de importar node:fs al retirarse UploadReportModal.",
   },
   {
     row: "A0-13-READERS",

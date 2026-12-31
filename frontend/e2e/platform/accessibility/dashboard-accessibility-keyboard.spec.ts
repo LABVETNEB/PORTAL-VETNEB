@@ -82,9 +82,9 @@ test.describe("Informes compact filters — keyboard & a11y", () => {
   });
 });
 
-// ─── UploadReportModal ────────────────────────────────────────────────────────
-// UploadReportModal is rendered per-token inside AdminParticularTokensCard,
-// which lives in the admin-particular-tokens workspace (not admin-report-upload).
+// ─── Report upload ────────────────────────────────────────────────────────────
+// Report upload lives in admin-report-upload; AdminParticularTokensCard,
+// in the admin-particular-tokens workspace, must not offer it.
 // The tokens API is mocked so the test runs without a backend.
 
 test.describe("Admin token workspace — upload removed from token list", () => {

@@ -36,16 +36,11 @@ test("unknown values keep their own accents in uppercase and missing values shar
   }
 });
 
-test("catalog ids stay the stored values used by both upload forms", () => {
+test("catalog ids stay the stored values used by the upload form", () => {
   assert.deepEqual([...STUDY_TYPE_LABELS.keys()], ["histopatologia", "citologia", "hemoparasitos"]);
-  for (const formPath of [
-    "frontend/src/components/dashboard/UploadReportModal.tsx",
-    "frontend/src/app/dashboard/admin/AdminReportsUploadPanel.tsx",
-  ]) {
-    const source = read(formPath);
-    for (const [value, label] of STUDY_TYPE_LABELS) {
-      assert.ok(source.includes(`{ value: "${value}", label: "${label}" }`), `${formPath}: ${value}`);
-    }
+  const source = read("frontend/src/app/dashboard/admin/AdminReportsUploadPanel.tsx");
+  for (const [value, label] of STUDY_TYPE_LABELS) {
+    assert.ok(source.includes(`{ value: "${value}", label: "${label}" }`), value);
   }
 });
 

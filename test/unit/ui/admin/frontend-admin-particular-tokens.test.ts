@@ -562,7 +562,6 @@ test("admin token card consume seguimiento por token desde study-tracking", () =
 
 test("admin token card removes report upload action from token workspace", () => {
   const card = read(ADMIN_CARD_PATH);
-  const uploadModal = read("frontend/src/components/dashboard/UploadReportModal.tsx");
 
   assert.equal(card.includes('import { UploadReportModal } from "@/components/dashboard/UploadReportModal";'), false);
   assert.equal(card.includes("triggerLabel={"), false);
@@ -571,8 +570,6 @@ test("admin token card removes report upload action from token workspace", () =>
   assert.equal(card.includes("presetClinic={buildTokenPresetClinic(clinicOptions, token)}"), false);
   assert.equal(card.includes("presetParticularToken={token}"), false);
   assert.equal(card.includes("onUploaded={loadTokens}"), false);
-  assert.ok(uploadModal.includes("presetParticularToken?: AdminParticularTokenSummary;"));
-  assert.ok(uploadModal.includes('formData.append("particularTokenId", String(presetParticularToken.id));'));
   assert.equal(card.includes("tokenHash"), false);
   assert.ok(card.includes("Token ****{selectedToken.tokenLast4}"));
 });

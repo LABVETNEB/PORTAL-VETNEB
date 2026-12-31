@@ -170,7 +170,7 @@ export function PublicRouteControl({
 
     // For same-page hash navigation, use window.location.hash so the browser
     // fires a native hashchange event. router.push uses history.pushState which
-    // does not fire hashchange, breaking hash-listening components (AdminSectionTabs).
+    // does not fire hashchange, breaking hash-listening components.
     if (typeof window !== "undefined" && href.includes("#")) {
       const target = new URL(href, window.location.origin);
       if (target.pathname === window.location.pathname) {
