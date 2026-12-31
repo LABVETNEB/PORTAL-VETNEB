@@ -370,15 +370,23 @@ Capacidad del directorio público (caché en `server/features/public-professiona
 
 Revisión de rutas RR-01 a RR-07 (`docs/implementation/PR-SEC-RR-backend-routes-review-fixes.md`) lleva `server/features` de 170/21.729 a 170/21.792 (Logistics 4.242 → 4.254, Particular Access 1.179 → 1.192, Reports 3.840 → 3.878), `server/routes` de 40/23.766 a 40/23.894 y `server/lib` de 40/6.713 a 40/6.768. Total 263/56.091 → 263/56.337.
 
+Búsqueda por cercanía (distancia en el repository de Public Professionals y lectura de `lat`/`lng` en `server/routes/public-professionals.fastify.ts`) lleva `server/features` de 170/21.729 a 170/21.780 (Public Professionals 9/1.249 → 9/1.300) y `server/routes` de 40/23.766 a 40/23.796. Total 263/56.091 → 263/56.172.
+
+Guía pública de clínicas (horarios, guardia, urgencias y equipo en `server/features/clinics`; ciudades, filtros y contadores anónimos en `server/features/public-professionals`; ruta nueva `server/routes/public-guide.fastify.ts` y su registro en `server/fastify-app.ts`) lleva `server/features` de 170/21.780 a 174/22.389 (Clinics 10/2.791 → 11/3.023; Public Professionals 9/1.300 → 12/1.677), `server/routes` de 40/23.796 a 41/23.991 y la raíz `server/*.ts` de 10/3.454 a 10/3.464. Total 263/56.172 → 268/56.986.
+
+Autenticidad de informes, avisos y alertas (sello con QR en `server/features/reports`; feature nueva `server/features/push-notifications`; rutas nuevas `public-report-seals`, `push-subscriptions` y `public-page-errors`; correo de fallas en `server/lib/error-alerts.ts`) lleva `server/features` de 174/22.389 a 185/23.168 (Reports 28/3.840 → 32/4.198; Push Notifications 0/0 → 7/421), `server/routes` de 41/23.991 a 44/24.354, `server/lib` de 40/6.713 a 41/6.882 y la raíz `server/*.ts` de 10/3.464 a 10/3.555. Total 268/56.986 → 283/58.388.
+
+Integración con `main` (revisión de rutas RR-01 a RR-07, #2145) suma ambos cambios: `server/features` queda en 185/23.231 (Logistics 4.254, Particular Access 1.192, Reports 4.236), `server/routes` en 44/24.482 y `server/lib` en 41/6.937. Total 283/58.634.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
-| `server/features` | 170 | 21.792 |
-| `server/routes` | 40 | 23.894 |
-| `server/lib` | 40 | 6.768 |
+| `server/features` | 185 | 23.231 |
+| `server/routes` | 44 | 24.482 |
+| `server/lib` | 41 | 6.937 |
 | `server/middlewares` | 3 | 429 |
 | raíz/entrypoints `server/*.ts` | 10 | 3.555 |
 | otros | 0 | 0 |
-| **Total `server`** | **263** | **56.337** |
+| **Total `server`** | **283** | **58.634** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
@@ -408,7 +416,7 @@ porque ésa es su topología proporcional documentada.
 | Public Professionals | 12 | 1.677 | domain, infrastructure | sí | Clinics (4) | ninguna | M24 |
 | Push Notifications | 7 | 421 | domain, infrastructure, servicio directo | sí | Reports (1) | ninguna | PUSH-1 |
 | Report Access | 12 | 804 | domain, application, infrastructure, composition | sí | ninguna | Reports (1) | M34/M35b |
-| Reports | 28 | 3.878 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/ST (3) | M41 |
+| Reports | 32 | 4.236 | domain, application, infrastructure, composition | sí | Particular/Report Access (4) | Particular/Push/ST (4) | M41 |
 | Study Tracking | 21 | 3.001 | domain, application, infrastructure | sí | Particular/Reports (6) | ninguna | M35 |
 | Users/Roles | 9 | 705 | domain, application, infrastructure, composition feature-level | no requerido | ninguna | Clinics (2) | M43 |
 
