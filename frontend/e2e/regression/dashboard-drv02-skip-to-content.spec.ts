@@ -20,6 +20,34 @@ const SURFACES: ReadonlyArray<{ name: string; role: SessionRole; path: string }>
   { name: "Clínica ruta completa Informes", role: "clinic", path: "/dashboard/informes" },
 ];
 
+// The skip control hydrates before the module streamed into main. Tabbing in
+// that window reads a tab order and an active module that are still changing, so
+// wait until nothing is pending and two reads in a row see the same live content.
+async function waitForLiveContent(page: Page) {
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const current = await page.evaluate((mainSelector) => {
+          const comments = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+          while (comments.nextNode()) {
+            // React marks a streamed boundary "$?" while pending and "$~" while queued.
+            if (["$?", "$~"].includes((comments.currentNode as Comment).data)) return "";
+          }
+          const controls = Array.from(document.querySelectorAll(`${mainSelector} :is(button, a[href], input, select, textarea)`));
+          const active = Array.from(document.querySelectorAll('[aria-current="page"]'));
+          const live = [...controls, ...active].every((el) => Object.keys(el).some((key) => key.startsWith("__reactFiber$")));
+          return live && controls.length > 0 ? `${controls.length}|${active.map((el) => el.textContent).join("|")}` : "";
+        }, MAIN);
+        const settled = current !== "" && current === previous;
+        previous = current;
+        return settled;
+      },
+      { message: "the module inside main is live and settled", timeout: 15_000, intervals: [150] },
+    )
+    .toBe(true);
+}
+
 async function openSurface(page: Page, role: SessionRole, path: string) {
   await setSession(page, role, "populated");
   await page.goto(path);
@@ -29,6 +57,7 @@ async function openSurface(page: Page, role: SessionRole, path: string) {
   await expect
     .poll(() => skip.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactFiber$"))), { timeout: 15_000 })
     .toBe(true);
+  await waitForLiveContent(page);
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   return { main, skip };
 }
