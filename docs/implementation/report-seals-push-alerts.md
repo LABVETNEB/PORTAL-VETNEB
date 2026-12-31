@@ -28,7 +28,8 @@ Perfil de Empresa de Google, notificaciones de la app instalada y QR de autentic
    cifrada; el texto («Hay un informe nuevo») vive en `sw.js`. No nombra pacientes, clínicas ni resultados. Hasta 10
    equipos por cuenta; los que dejan de existir se borran solos. En iPhone requiere la app en la pantalla de inicio.
 4. **Errores.** Toda respuesta 5xx y toda página que se rompe en el navegador se junta y se manda por correo: el primero
-   al minuto, después como mucho uno por hora. Lleva plantilla de ruta, cantidad y `requestId`; nunca la dirección
+   al minuto, después como mucho uno por hora. El servidor y las páginas van en correos separados, cada uno con su propio
+   límite (RR-08). Lleva plantilla de ruta, cantidad y `requestId`; nunca la dirección
    pedida, el mensaje ni datos de personas. Una página rota avisa a partir de la tercera vez.
 5. **Caídas.** `.github/workflows/uptime-monitor.yml` consulta cada 30 minutos el sitio y `/health`. Si falla, GitHub le
    escribe a quien editó por última vez el horario. No usa secretos ni `GITHUB_TOKEN`.
