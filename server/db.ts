@@ -542,7 +542,8 @@ function toPasswordChangeRevocationResult(
 
 // One statement with data-modifying CTEs: PostgreSQL applies the credential
 // write and the revocation of every other session of that identity atomically,
-// so a new password never coexists with sessions opened under the old one.
+// so a new password never coexists with sessions opened under the old one. The
+// device notices of that user end with them (RR-09).
 export async function changeClinicUserPasswordAndRevokeOtherSessions(input: {
   clinicUserId: number;
   passwordHash: string;
@@ -560,6 +561,10 @@ export async function changeClinicUserPasswordAndRevokeOtherSessions(input: {
       where "clinic_user_id" in (select "id" from updated)
         and "token_hash" <> ${input.keepSessionTokenHash}
       returning "id"
+    ),
+    silenced as (
+      delete from "push_subscriptions"
+      where "clinic_user_id" in (select "id" from updated)
     )
     select
       (select count(*) from updated)::int as "updated",

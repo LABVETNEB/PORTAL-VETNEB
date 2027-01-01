@@ -41,6 +41,7 @@ const {
   clinics,
   clinicUsers,
   particularTokens,
+  pushSubscriptions,
 } = await import("../../../drizzle/schema.ts");
 const { createAccountDisableService } = await import(
   "../../../server/features/account-disable/application/account-disable-service.ts"
@@ -155,6 +156,21 @@ test("SEC-13-DB: deshabilitar y reactivar cuentas contra PostgreSQL real", async
     return rows.length;
   }
 
+  let devices = 0;
+  async function createDevice(clinicUserId: number) {
+    devices += 1;
+    await db.insert(pushSubscriptions).values({
+      endpoint: `https://fcm.googleapis.com/sec13-${suffix}/${devices}`,
+      p256dh: "p",
+      auth: "a",
+      clinicUserId,
+    });
+  }
+
+  async function countDevices(clinicUserId: number) {
+    return db.$count(pushSubscriptions, eq(pushSubscriptions.clinicUserId, clinicUserId));
+  }
+
   async function countAdminSessions(adminUserId: number) {
     const rows = await db
       .select({ id: adminSessions.id })
@@ -180,6 +196,7 @@ test("SEC-13-DB: deshabilitar y reactivar cuentas contra PostgreSQL real", async
   const foreign = await createClinicUser(clinicB, "foreign");
   for (const id of [target.id, target.id, peer.id, foreign.id]) {
     await createClinicSession(id);
+    await createDevice(id);
   }
   const base = { actorAdminUserId: actor.id, auditContext, now: new Date() };
 
@@ -221,13 +238,18 @@ test("SEC-13-DB: deshabilitar y reactivar cuentas contra PostgreSQL real", async
       { status: "enabled" },
     );
     assert.ok(await getClinicUserByUsername(target.username));
-    // Reactivar no restaura sesiones.
+    // Reactivar no restaura sesiones ni avisos por equipo (RR-09).
     assert.equal(await countClinicSessions(target.id), 0);
+    assert.deepEqual(
+      [await countDevices(target.id), await countDevices(peer.id), await countDevices(foreign.id)],
+      [0, 1, 1],
+    );
     assert.deepEqual(await auditEvents(target.id), ["clinic_user.disabled", "clinic_user.enabled"]);
   });
 
   await t.test("clínica: estado derivado, revoca a todos sus usuarios y no toca a otra clínica", async () => {
     await createClinicSession(target.id);
+    await createDevice(target.id);
     const result = await service.disable({
       ...base,
       kind: "clinic",
@@ -235,6 +257,10 @@ test("SEC-13-DB: deshabilitar y reactivar cuentas contra PostgreSQL real", async
       reasonCode: "billing",
     });
     assert.equal(result.status, "disabled");
+    assert.deepEqual(
+      [await countDevices(target.id), await countDevices(peer.id), await countDevices(foreign.id)],
+      [0, 0, 1],
+    );
     assert.equal(await countClinicSessions(target.id), 0);
     assert.equal(await countClinicSessions(peer.id), 0);
     assert.equal(await countClinicSessions(foreign.id), 1);

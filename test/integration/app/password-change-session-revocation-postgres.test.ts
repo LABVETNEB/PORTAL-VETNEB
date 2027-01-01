@@ -32,8 +32,9 @@ const {
   changeAdminPasswordAndRevokeOtherSessions,
   changeClinicUserPasswordAndRevokeOtherSessions,
 } = await import("../../../server/db.ts");
-const { activeSessions, adminSessions, adminUsers, clinics, clinicUsers } =
+const { activeSessions, adminSessions, adminUsers, clinics, clinicUsers, pushSubscriptions } =
   await import("../../../drizzle/schema.ts");
+const { revokeAdminSessionById } = await import("../../../server/db-admin-sessions.ts");
 const { updateAdminClinicUserCredentials } = await import(
   "../../../server/features/clinics/infrastructure/admin-clinics-repository.ts"
 );
@@ -116,6 +117,21 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
     return rows.map((row) => row.tokenHash).sort();
   }
 
+  let devices = 0;
+  async function createDevice(clinicUserId: number) {
+    devices += 1;
+    await db.insert(pushSubscriptions).values({
+      endpoint: `https://fcm.googleapis.com/sec01-${suffix}/${devices}`,
+      p256dh: "p",
+      auth: "a",
+      clinicUserId,
+    });
+  }
+
+  async function countDevices(clinicUserId: number) {
+    return db.$count(pushSubscriptions, eq(pushSubscriptions.clinicUserId, clinicUserId));
+  }
+
   async function clinicUserHash(clinicUserId: number) {
     const [row] = await db
       .select({ passwordHash: clinicUsers.passwordHash })
@@ -147,6 +163,7 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
     const peerSession = await createClinicSession(peer);
     const foreignSession = await createClinicSession(foreign);
     const adminSession = await createAdminSession(admin);
+    for (const id of [target, target, peer, foreign]) await createDevice(id);
 
     const result = await changeClinicUserPasswordAndRevokeOtherSessions({
       clinicUserId: target,
@@ -161,6 +178,11 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
     assert.deepEqual(await clinicSessionHashes(foreign), [foreignSession]);
     assert.ok((await adminSessionHashes(admin)).includes(adminSession));
     assert.equal(await clinicUserHash(peer), ORIGINAL_HASH);
+    // RR-09: los avisos por equipo del usuario se apagan; los ajenos siguen.
+    assert.deepEqual(
+      [await countDevices(target), await countDevices(peer), await countDevices(foreign)],
+      [0, 1, 1],
+    );
   });
 
   await t.test("clínica: usuario inexistente devuelve null sin tocar sesiones", async () => {
@@ -178,6 +200,7 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
   await t.test("clínica: si la escritura falla no se revoca nada ni cambia la credencial", async () => {
     const current = await createClinicSession(target);
     await createClinicSession(target);
+    await createDevice(target);
     const before = await clinicSessionHashes(target);
     const hashBefore = await clinicUserHash(target);
 
@@ -191,6 +214,7 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
 
     assert.deepEqual(await clinicSessionHashes(target), before);
     assert.equal(await clinicUserHash(target), hashBefore);
+    assert.equal(await countDevices(target), 1);
   });
 
   await t.test("admin: conserva la sesión iniciadora, revoca sus otras sesiones y no toca a otro admin", async () => {
@@ -249,6 +273,10 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
     assert.equal(result.ok && result.revokedSessionCount, targetBefore.length);
     assert.equal(await clinicUserHash(target), "v".repeat(60));
     assert.deepEqual(await clinicSessionHashes(target), []);
+    assert.deepEqual(
+      [await countDevices(target), await countDevices(peer), await countDevices(foreign)],
+      [0, 1, 1],
+    );
     assert.deepEqual(await clinicSessionHashes(peer), peerBefore);
     assert.deepEqual(await clinicSessionHashes(foreign), foreignBefore);
     assert.deepEqual(await adminSessionHashes(admin), adminBefore);
@@ -256,6 +284,7 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
 
   await t.test("admin → clínica: cambiar sólo el usuario no revoca sesiones", async () => {
     const session = await createClinicSession(target);
+    await createDevice(target);
 
     const result = await updateAdminClinicUserCredentials({
       clinicUserId: target,
@@ -266,6 +295,7 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
     assert.equal(result.ok && result.credentialUpdated, false);
     assert.equal(result.ok && result.revokedSessionCount, 0);
     assert.deepEqual(await clinicSessionHashes(target), [session]);
+    assert.equal(await countDevices(target), 1);
   });
 
   await t.test("admin → clínica: si la escritura falla no se revoca nada ni cambia la credencial", async () => {
@@ -282,5 +312,28 @@ test("SEC-01-DB: cambio de contraseña y revocación de sesiones atómicos y aco
 
     assert.deepEqual(await clinicSessionHashes(target), before);
     assert.equal(await clinicUserHash(target), hashBefore);
+    assert.equal(await countDevices(target), 1);
+  });
+
+  await t.test("admin → clínica: revocar una sesión apaga los avisos de ese usuario y de nadie más", async () => {
+    const hash = await createClinicSession(target);
+    const [session] = await db
+      .select({ id: activeSessions.id })
+      .from(activeSessions)
+      .where(eq(activeSessions.tokenHash, hash));
+    const others = (await clinicSessionHashes(target)).filter((value) => value !== hash);
+
+    // Una sesión que no existe no toca nada.
+    assert.equal(await revokeAdminSessionById({ sessionType: "clinic", sessionId: 2_147_483_000 }), null);
+    assert.equal(await countDevices(target), 1);
+
+    const revoked = await revokeAdminSessionById({ sessionType: "clinic", sessionId: session.id });
+
+    assert.equal(revoked?.actorId, target);
+    assert.deepEqual(await clinicSessionHashes(target), others);
+    assert.deepEqual(
+      [await countDevices(target), await countDevices(peer), await countDevices(foreign)],
+      [0, 1, 1],
+    );
   });
 });

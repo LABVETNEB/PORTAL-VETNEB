@@ -5,6 +5,7 @@ import {
   activeSessions,
   adminSessions,
   particularSessions,
+  pushSubscriptions,
 } from "../drizzle/schema.ts";
 import { normalizeListPagination } from "./lib/list-pagination.ts";
 import { isSessionExpired } from "./lib/session-expiry.ts";
@@ -224,18 +225,27 @@ export async function revokeAdminSessionById(
   }
 
   if (target.sessionType === "clinic") {
-    const result = await db
-      .delete(activeSessions)
-      .where(eq(activeSessions.id, target.sessionId))
-      .returning({
-        sessionId: activeSessions.id,
-        actorId: activeSessions.clinicUserId,
-        createdAt: activeSessions.createdAt,
-        lastAccess: activeSessions.lastAccess,
-        expiresAt: activeSessions.expiresAt,
-      });
+    // Device notices are not tied to one session, so all of that user's end (RR-09).
+    const row = await db.transaction(async (tx) => {
+      const [revoked] = await tx
+        .delete(activeSessions)
+        .where(eq(activeSessions.id, target.sessionId))
+        .returning({
+          sessionId: activeSessions.id,
+          actorId: activeSessions.clinicUserId,
+          createdAt: activeSessions.createdAt,
+          lastAccess: activeSessions.lastAccess,
+          expiresAt: activeSessions.expiresAt,
+        });
 
-    const row = result[0];
+      if (revoked) {
+        await tx
+          .delete(pushSubscriptions)
+          .where(eq(pushSubscriptions.clinicUserId, revoked.actorId));
+      }
+
+      return revoked;
+    });
 
     if (!row) return null;
 
