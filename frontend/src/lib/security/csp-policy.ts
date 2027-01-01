@@ -4,7 +4,8 @@
 //
 // INVARIANTS (do not break without explicit PR):
 // - Without options, returned policy MUST stay byte-equivalent (directive set
-//   and order) to the baseline from PRs #746/#747.
+//   and order) to the baseline from PRs #746/#747, except `connect-src`, which
+//   PR-SEC-15d narrowed to CONNECT_SOURCES.
 // - Adding only `reportUri` appends `report-uri <uri>` as the LAST directive,
 //   preserving the rest of the order. If `reportTo` is present, it follows
 //   `report-uri` and MUST match a Reporting-Endpoints header.
@@ -14,6 +15,20 @@
 // - `'unsafe-inline'` stays in `script-src` for documents that carry the static
 //   policy without a nonce; browsers that honour a nonce ignore it.
 // - `'unsafe-eval'` is emitted only when the caller asks (development tooling).
+
+/**
+ * Every host the browser reads data from, besides this origin. A new one must be
+ * added here or the browser blocks it.
+ */
+const CONNECT_SOURCES = [
+  "'self'",
+  // Signed report files: the viewer downloads the PDF. The project host is
+  // only known to the backend.
+  "https://*.supabase.co",
+  // Clinic location map: map data and address search.
+  "https://tiles.openfreemap.org",
+  "https://apis.datos.gob.ar",
+] as const;
 
 export type BuildCspOptions = {
   /**
@@ -64,7 +79,7 @@ function buildDirectives(options: BuildCspOptions): readonly string[] {
     "font-src 'self' data:",
     `style-src ${styleSrc.join(" ")}`,
     `script-src ${scriptSrc.join(" ")}`,
-    "connect-src 'self' https:",
+    `connect-src ${CONNECT_SOURCES.join(" ")}`,
     "frame-src https://www.google.com https://maps.google.com",
     "manifest-src 'self'",
     "worker-src 'self' blob:",
