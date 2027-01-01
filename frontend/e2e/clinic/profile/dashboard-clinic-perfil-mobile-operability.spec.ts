@@ -109,6 +109,14 @@ async function mockMapServices(page: Page) {
   await page.route(/^https:\/\/tile\.openstreetmap\.org\//, (route) =>
     route.fulfill({ contentType: "image/png", body: BLANK_TILE }),
   );
+  await page.route(/^https:\/\/tiles\.openfreemap\.org\//, (route) =>
+    route.request().url().endsWith("/planet")
+      ? route.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/{z}/{x}/{y}.pbf"], maxzoom: 14 },
+        })
+      : route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } }),
+  );
   await page.route(/^https:\/\/apis\.datos\.gob\.ar\//, (route) => {
     searches.push(Object.fromEntries(new URL(route.request().url()).searchParams));
     return route.fulfill({
@@ -460,6 +468,39 @@ for (const viewport of VIEWPORTS) {
     await expect(editor.getByText("Mantenimiento")).toHaveCount(0);
   });
 }
+
+test("the clinic can still mark its point when the vector map is not available", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("vetneb-theme-mode", "dark-gray"));
+  await setClinicSession(page, "default");
+  await mockClinicProfile(page);
+  await mockMapServices(page);
+  await page.route(/^https:\/\/tiles\.openfreemap\.org\//, (route) => route.abort());
+
+  await page.goto("/dashboard?module=perfil");
+  const editor = page.locator('[data-clinic-profile-editor="true"]');
+  await expect(async () => {
+    await editor.getByRole("tab", { name: "Contacto", exact: true }).click();
+    await expect(page.locator("#clinic-profile-map-link")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 12_000 });
+
+  // The map follows the theme of the portal.
+  const styleRequest = page.waitForRequest("**/map/style-dark.json");
+  await editor.getByRole("button", { name: "Marcar en el mapa" }).click();
+  await styleRequest;
+
+  const dialog = page.getByRole("dialog", { name: "Marcar la clínica en el mapa" });
+  const locationMap = dialog.locator('[data-clinic-location-map="true"]');
+  await expect(locationMap).toHaveAttribute("data-map-engine", "raster", { timeout: 12_000 });
+  await expect(locationMap.locator("img").first()).toBeVisible();
+
+  await dialog.getByRole("textbox", { name: "Localidad" }).fill("Villa María, Córdoba");
+  await dialog.getByRole("button", { name: "Buscar dirección" }).click();
+  await dialog.getByRole("button", { name: "Usar este punto" }).click();
+  await expect(page.locator("#clinic-profile-map-link")).toHaveValue(
+    "https://www.google.com/maps?q=-32.415911,-63.239315",
+  );
+});
 
 // C25 F-T6 · equal-width chips truncated "Cambiar contraseña" to 65-78 px of
 // 118 at 360-430 (HEAD 25cd6e50; "Contenido" too at 360), and the password

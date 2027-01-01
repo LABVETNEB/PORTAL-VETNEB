@@ -91,8 +91,8 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         Usamos sólo las cookies necesarias para mantener abierta su sesión cuando ingresa como clínica, laboratorio o
-        particular. Además, su navegador guarda preferencias como el tema claro u oscuro. Los mapas son de Google y
-        OpenStreetMap: al mostrarlos, esos servicios reciben su dirección IP según sus propias políticas.
+        particular. Además, su navegador guarda preferencias como el tema claro u oscuro. Los mapas son de Google,
+        OpenFreeMap y OpenStreetMap: al mostrarlos, esos servicios reciben su dirección IP según sus propias políticas.
       </p>
     ),
   },

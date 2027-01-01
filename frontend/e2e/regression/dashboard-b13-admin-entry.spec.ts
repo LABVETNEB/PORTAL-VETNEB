@@ -140,7 +140,8 @@ test.describe("B13 · durable admin entry with the hub retired", () => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await open(page, "/dashboard/admin?hub=1", "admin-clinics");
     await expectModule(page, "admin-clinics");
-    await page.locator(`${DRAWER} [data-dashboard-navigation-item="admin-sessions"]`).click();
+    // While React reveals the streamed band, a hidden copy of the drawer is also in the DOM.
+    await page.locator(`${DRAWER} [data-dashboard-navigation-item="admin-sessions"]:visible`).click();
     await expectModule(page, "admin-sessions");
     await page.goBack();
     await expectModule(page, "admin-clinics");

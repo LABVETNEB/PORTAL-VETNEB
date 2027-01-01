@@ -292,6 +292,30 @@ test("map helpers move the point, cover the view and search the street inside it
   }
 });
 
+test("the map styles keep street numbers and veterinary clinics, and only the tiles are external", () => {
+  for (const theme of ["light", "dark"]) {
+    const source = read(`frontend/public/map/style-${theme}.json`);
+    const style = JSON.parse(source) as {
+      sprite: string;
+      glyphs?: string;
+      layers: Array<{ id: string; layout?: Record<string, unknown> }>;
+    };
+    const ids = style.layers.map((layer) => layer.id);
+
+    assert.deepEqual(source.match(/https?:\/\/[^"\s]+/g), ["https://tiles.openfreemap.org/planet"]);
+    assert.equal(style.sprite, `/map/sprite-${theme}`);
+    // Without glyphs MapLibre writes with the font of the page.
+    assert.equal(style.glyphs, undefined);
+    for (const { id, layout } of style.layers) {
+      if (layout?.["text-field"]) assert.deepEqual(layout["text-font"], ["Inter", "sans-serif"], id);
+    }
+    // MapLibre gives room to the last layers first: a number never hides a street name.
+    assert.ok(ids.includes("house-number"));
+    assert.ok(ids.indexOf("house-number") < ids.indexOf("road-name-minor"));
+    assert.equal(ids.at(-1), "veterinary");
+  }
+});
+
 test("nearby helpers measure, label and build a point the server can read back", () => {
   const obelisco = { lat: -34.6037, lng: -58.3816 };
   const cordoba = { lat: -31.4201, lng: -64.1888 };
