@@ -2,7 +2,7 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 
 const primaryDestinations = [
   "Servicios",
-  "Veterinarias",
+  "Buscar clínica",
   "Clínicas",
   "Precios",
   "Particulares",
@@ -412,7 +412,7 @@ test("desktop navbar menu stays geometrically centered in the container", async 
 
   const expectedOrder = [
     "Servicios",
-    "Veterinarias",
+    "Buscar clínica",
     "Clínicas",
     "VETNEB",
     "Particulares",
