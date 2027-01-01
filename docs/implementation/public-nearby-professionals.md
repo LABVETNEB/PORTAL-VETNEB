@@ -22,8 +22,14 @@ reales de [public-crawlable-links.md](public-crawlable-links.md). El directorio 
    calle y localidad, con «Mi ubicación» o moviendo el mapa (arrastre, toque, rueda, pellizco o teclado). «Usar este
    punto» se habilita recién a nivel de calle y completa el enlace; se publica al guardar el perfil. Una posición con
    más de 100 m de error, típica de una computadora, sólo acerca el mapa a la zona.
-   - Sin dependencias nuevas: `map-location.ts` calcula la proyección y las imágenes que hacen falta.
-   - Imágenes: `tile.openstreetmap.org`. Exige atribución visible y cabecera `Referer`: con
+   - Mapa vectorial con `maplibre-gl`, que se descarga recién al abrir la ventana. El estilo claro u oscuro, según el
+     tema, está en `frontend/public/map/`: es una adaptación de `ayenz/osm-googlemaps-gl-style` (MIT) con nombres en
+     castellano, numeración y veterinarias. Los textos usan Inter, sin fuentes externas. Los datos son de
+     `tiles.openfreemap.org`, gratuito, sin clave y con uso comercial permitido.
+   - `ClinicLocationVectorMap` sólo dibuja: los gestos, el punto y el zoom siguen en `ClinicLocationDialog`.
+   - Respaldo: si no hay WebGL o falla cualquier descarga del mapa vectorial, la ventana usa las imágenes de
+     OpenStreetMap, que `map-location.ts` ubica sin dependencias.
+   - Imágenes de respaldo: `tile.openstreetmap.org`. Exige atribución visible y cabecera `Referer`: con
      `Referrer-Policy: no-referrer` devuelve una imagen de bloqueo.
    - Direcciones: Georef, el servicio oficial del Estado argentino. Recibe la calle y la localidad que escribe la
      clínica, sólo al tocar buscar. La localidad va en su propio campo: dentro de la dirección la ignora. Si no
@@ -56,16 +62,17 @@ supera ese orden, el paso siguiente es guardar latitud y longitud en columnas co
 - `public-professionals-cache.test.ts`: redondeo, clave de caché y ubicaciones inválidas.
 - `public-professionals-nearby.spec.ts`: flujo en el navegador, permiso negado y sin resultados a 320 px.
 - `dashboard-clinic-perfil-mobile-operability.spec.ts`: búsqueda, arrastre, posición imprecisa y precisa en el
-  mapa, con los servicios externos simulados. Las imágenes reales se comprobaron aparte, a mano.
+  mapa, con los servicios externos simulados, y el respaldo con imágenes sin mapa vectorial. Las imágenes reales se comprobaron aparte, a mano.
 
 ## Riesgo residual
 
 - Una clínica sin punto exacto no aparece en «Cerca de mí», pero sí en la búsqueda por texto.
 - La distancia es en línea recta.
-- OpenStreetMap y Georef son servicios gratuitos sin garantía. El mapa sólo se abre en el panel de la clínica, así que
+- OpenFreeMap, OpenStreetMap y Georef son servicios gratuitos sin garantía. El mapa sólo se abre en el panel de la clínica, así que
   el uso es bajo; si no responden, se puede pegar un enlace de Google Maps con el punto marcado.
 - Los registros de acceso de la plataforma de hosting pueden incluir la zona aproximada de la consulta.
 
 ## Rollback
 
-Revertir el commit. No hay datos, schema, dependencias ni variables involucradas.
+Revertir el commit. No hay datos, schema ni variables involucradas; el mapa vectorial suma la dependencia
+`maplibre-gl`, que se retira con su propio commit.

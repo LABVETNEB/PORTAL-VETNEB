@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
 import Image from "next/image";
 import { LocateFixed, MapPin, Minus, Plus, Search } from "lucide-react";
+import { ClinicLocationVectorMap } from "@/components/dashboard/ClinicLocationVectorMap";
 import { ModuleDialog } from "@/components/dashboard/ModuleDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +47,9 @@ function LocationMap({ view, onViewChange }: LocationMapProps) {
   const gesture = useRef({ moved: 0, spread: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [hasTileError, setHasTileError] = useState(false);
+  // Without WebGL, or without the vector map's server, the map is made of images.
+  const [isRaster, setIsRaster] = useState(false);
+  const showRaster = useCallback(() => setIsRaster(true), []);
 
   useEffect(() => {
     const element = surface.current;
@@ -138,6 +142,7 @@ function LocationMap({ view, onViewChange }: LocationMapProps) {
         aria-label="Mapa. Muévalo con las flechas y acérquelo con más y menos."
         data-clinic-location-map="true"
         data-map-zoom={view.zoom}
+        data-map-engine={isRaster ? "raster" : "vector"}
         className="absolute inset-0 cursor-grab touch-none overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -145,22 +150,26 @@ function LocationMap({ view, onViewChange }: LocationMapProps) {
         onPointerCancel={handlePointerEnd}
         onKeyDown={handleKeyDown}
       >
-        {getVisibleTiles(view, size.width, size.height).map((tile) => (
-          <Image
-            key={tile.url}
-            src={tile.url}
-            alt=""
-            width={256}
-            height={256}
-            unoptimized
-            loading="eager"
-            draggable={false}
-            className="pointer-events-none absolute max-w-none select-none"
-            style={{ left: tile.left, top: tile.top }}
-            onLoad={() => setHasTileError(false)}
-            onError={() => setHasTileError(true)}
-          />
-        ))}
+        {isRaster ? (
+          getVisibleTiles(view, size.width, size.height).map((tile) => (
+            <Image
+              key={tile.url}
+              src={tile.url}
+              alt=""
+              width={256}
+              height={256}
+              unoptimized
+              loading="eager"
+              draggable={false}
+              className="pointer-events-none absolute max-w-none select-none"
+              style={{ left: tile.left, top: tile.top }}
+              onLoad={() => setHasTileError(false)}
+              onError={() => setHasTileError(true)}
+            />
+          ))
+        ) : (
+          <ClinicLocationVectorMap view={view} onFail={showRaster} />
+        )}
       </div>
       <MapPin
         aria-hidden="true"
@@ -194,7 +203,7 @@ function LocationMap({ view, onViewChange }: LocationMapProps) {
         </p>
       ) : null}
       <span className="pointer-events-none absolute bottom-0 left-0 rounded-tr-md bg-card/90 px-1.5 py-0.5 text-xs text-foreground">
-        © openstreetmap.org/copyright
+        {isRaster ? "" : "OpenFreeMap © OpenMapTiles "}© openstreetmap.org/copyright
       </span>
     </div>
   );
