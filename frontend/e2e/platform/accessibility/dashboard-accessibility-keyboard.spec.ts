@@ -222,7 +222,7 @@ test.describe("Admin lateral navigation — keyboard & a11y (PR-8)", () => {
     page,
   }) => {
     await expect(page.locator('[data-dashboard-module-hub="true"]')).toHaveCount(0);
-    const items = page.locator('[data-dashboard-navigation-drawer="admin"] [data-dashboard-navigation-item]');
+    const items = page.locator('[data-dashboard-navigation-drawer="admin"] [data-dashboard-navigation-item]:visible');
     expect(await items.count()).toBeGreaterThanOrEqual(1);
     await expect(items.first()).toHaveAccessibleName(/\S/);
   });
@@ -230,7 +230,7 @@ test.describe("Admin lateral navigation — keyboard & a11y (PR-8)", () => {
   test("an admin navigation item activates its workspace via Enter key", async ({
     page,
   }) => {
-    const item = page.locator('[data-dashboard-navigation-drawer="admin"] [data-dashboard-navigation-item="audit-log"]');
+    const item = page.locator('[data-dashboard-navigation-drawer="admin"] [data-dashboard-navigation-item="audit-log"]:visible');
     await item.focus();
     await page.keyboard.press("Enter");
     await expect(

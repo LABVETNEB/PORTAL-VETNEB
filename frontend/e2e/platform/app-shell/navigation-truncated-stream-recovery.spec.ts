@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { clearDashboardModuleMemory, suppressNextDevChrome } from "../../helpers/dashboard-geometry-matrix";
+import { clearDashboardModuleMemory, suppressNextDevChrome, waitForStreamedReveal } from "../../helpers/dashboard-geometry-matrix";
 import { setAdminSession, setClinicSession } from "../../helpers/session";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -147,6 +147,7 @@ for (const surface of SURFACES) {
 
     await page.goto(surface.origin);
     await page.waitForLoadState("networkidle");
+    await waitForStreamedReveal(page);
 
     cutter.arm();
     documents.arm();

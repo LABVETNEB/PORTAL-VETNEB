@@ -4,6 +4,7 @@ import {
   clearDashboardModuleMemory,
   suppressNextDevChrome,
   waitForLayoutSettled,
+  waitForStreamedReveal,
 } from "../../helpers/dashboard-geometry-matrix";
 import { setAdminSession, setClinicSession } from "../../helpers/session";
 import {
@@ -325,6 +326,7 @@ for (const role of ["admin", "clinic"] as const) {
         await page.goto(base);
         await expectStage(page, landing);
         await expectCurrent(page, role, regime, landing);
+        await waitForStreamedReveal(page);
 
         const reloads = watchDocuments(page);
         reloads.arm();
@@ -339,6 +341,7 @@ for (const role of ["admin", "clinic"] as const) {
 
         await page.reload();
         await expectStage(page, a);
+        await waitForStreamedReveal(page);
         await pointerClick(navItem(page, role, regime, b));
         await expectCurrent(page, role, regime, b);
         await expectStage(page, b);
@@ -791,6 +794,7 @@ test.describe("DASHBOARD_REAL_POINTER_NAVIGATION · clinic burst that leaves the
       await expect(page.locator("[data-dashboard-module-workspace]")).toHaveCount(0);
       await page.locator("[data-public-route-control-hydrated]").first().waitFor({ state: "attached" });
       await page.waitForLoadState("networkidle");
+      await waitForStreamedReveal(page);
       const originLength = await page.evaluate(() => window.history.length);
 
       const reloads = watchDocuments(page);
