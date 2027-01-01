@@ -115,18 +115,18 @@ export const accountDisableRepository: AccountDisableRepository = {
             return rowsOf(deleted).length;
           }
 
-          const deleted =
+          const users =
             kind === "clinic_user"
-              ? await tx.execute(sql`
-                  delete from active_sessions
-                  where clinic_user_id = ${id} returning id
-                `)
-              : await tx.execute(sql`
-                  delete from active_sessions
-                  where clinic_user_id in (
-                    select id from clinic_users where clinic_id = ${id}
-                  ) returning id
-                `);
+              ? sql`(${id}::int)`
+              : sql`(select id from clinic_users where clinic_id = ${id})`;
+          const deleted = await tx.execute(sql`
+            delete from active_sessions where clinic_user_id in ${users} returning id
+          `);
+
+          // Reactivar la cuenta no devuelve los avisos por equipo (RR-09).
+          await tx.execute(sql`
+            delete from push_subscriptions where clinic_user_id in ${users}
+          `);
 
           return rowsOf(deleted).length;
         },

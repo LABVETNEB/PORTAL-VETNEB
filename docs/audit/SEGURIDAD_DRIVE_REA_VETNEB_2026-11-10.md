@@ -619,8 +619,8 @@ worker no guarda rutas privadas y los avisos no llevan datos.
 
 | Id | Área | Prioridad | Evidencia | Estado |
 |---|---|---|---|---|
-| RR-08 | Correo de fallas: un aviso del servidor puede llegar tarde o incompleto | P3 | Reproducido en local | Corregido con test; despliegue sin verificar |
-| RR-09 | Avisos por equipo: siguen activos tras cambiar la contraseña o revocar sesiones. El aviso es genérico; amplía el riesgo ya aceptado para el cierre de sesión ([documento](../implementation/report-seals-push-alerts.md)) | P3 | Lectura de código | Abierto: decisión de Nico |
+| RR-08 | Correo de fallas: un aviso del servidor puede llegar tarde o incompleto | P3 | Reproducido en local | Corregido en `main` ([#2148](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2148)); despliegue sin verificar |
+| RR-09 | Avisos por equipo: siguen activos tras cambiar la contraseña o revocar sesiones. El aviso es genérico; amplía el riesgo ya aceptado para el cierre de sesión ([documento](../implementation/report-seals-push-alerts.md)) | P3 | Lectura de código | Corregido con test (§11.17); despliegue sin verificar |
 
 **Corrección de RR-08.** Los errores del servidor y los avisos de página van en correos separados, cada uno con
 su límite de uno por hora ([documento](../implementation/report-seals-push-alerts.md)).
@@ -651,3 +651,24 @@ u omitir corridas: hoy no sirve para detectar una caída en media hora.
 | 16 archivos de PostgreSQL | BLOCKED en local (sin la base aislada `portal_vetneb_ci`); los ejecuta el CI |
 | E2E | NOT_RUN (sin cambios de frontend) |
 | Despliegue de `6e124094` y evidencia runtime | NOT_RUN (requiere delegación R3) |
+
+### 11.17. RR-09 corregido (2026-12-31, `main@1a0010da`)
+
+RR-08 llegó a `main` con #2148. Nico decidió corregir RR-09 y no aceptarlo como riesgo.
+
+**Corrección.** Los avisos por equipo de un usuario de clínica se dan de baja en la misma transacción que corta su
+acceso: cambio de contraseña propio o desde administración, revocación de una sesión y deshabilitación del usuario o
+de la clínica. Abarca todos los equipos de ese usuario, incluido el que usa en ese momento, porque una suscripción no
+está atada a una sesión. Si la escritura falla, no se da de baja nada. No hay migración ni cambios de API.
+
+**Fuera de la corrección.** Cerrar sesión no apaga los avisos (riesgo ya aceptado). Revocar la sesión de un particular
+tampoco; sus avisos dependen de que el acceso siga vigente.
+
+| Control de esta sección | Estado |
+|---|---|
+| Reproducción de RR-09: los tests nuevos fallan con el código anterior | PASSED (local, PostgreSQL 16 vacío y descartable) |
+| Tests de contraseña, deshabilitación y avisos con la corrección | PASSED (local, misma base) |
+| Suite completa, incluidos los archivos de PostgreSQL | PASSED (local): 6.400 de 6.401, 1 omitido |
+| `typecheck`, `typecheck:test` y empaquetado del backend con `esbuild` | PASSED (local) |
+| E2E | NOT_RUN (sin cambios de frontend) |
+| Despliegue y evidencia runtime | NOT_RUN (requiere delegación R3) |
