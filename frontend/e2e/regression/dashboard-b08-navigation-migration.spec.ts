@@ -16,6 +16,7 @@ import {
   installSurfaceMocks,
   suppressNextDevChrome,
   waitForLayoutSettled,
+  waitForStreamedReveal,
   type DashboardGeometryShellType,
   type DashboardGeometrySurface,
 } from "../helpers/dashboard-geometry-matrix";
@@ -544,6 +545,7 @@ async function openSurface(
     page.locator(readinessSelector).first(),
     `${route}: surface ready`,
   ).toBeVisible({ timeout: 25_000 });
+  await waitForStreamedReveal(page);
   await waitForLayoutSettled(page);
 }
 

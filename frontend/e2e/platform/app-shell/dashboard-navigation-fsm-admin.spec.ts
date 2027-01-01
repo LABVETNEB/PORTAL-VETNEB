@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { suppressNextDevChrome, waitForLayoutSettled } from "../../helpers/dashboard-geometry-matrix";
+import { suppressNextDevChrome, waitForLayoutSettled, waitForStreamedReveal } from "../../helpers/dashboard-geometry-matrix";
 import { setAdminSession } from "../../helpers/session";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -310,6 +310,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_ADMIN", () => {
     payloads.hold();
     await page.goto(BASE);
     await expect.poll(() => payloads.requested()).toEqual(["admin-pricing"]);
+    await waitForStreamedReveal(page);
 
     // A click over the pending restore leaves at once (#10) and lands; the
     // restore is never released, so the bare entry stays behind it in history.
@@ -539,6 +540,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_ADMIN", () => {
     payloads.hold();
     await page.goto(BASE);
     await expect.poll(() => payloads.requested()).toEqual(["admin-pricing"]);
+    await waitForStreamedReveal(page);
 
     payloads.cut("admin-sessions");
     await navItem(page, "admin-sessions").click();
@@ -787,6 +789,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_ADMIN", () => {
       payloads.hold();
       await page.goto(BASE);
       await expect.poll(() => payloads.requested()).toEqual(["admin-pricing"]);
+      await waitForStreamedReveal(page);
       const length = await historyLength(page);
 
       reloads.arm();
@@ -820,6 +823,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_ADMIN", () => {
     payloads.hold();
     await page.goto(BASE);
     await expect.poll(() => payloads.requested()).toEqual(["admin-pricing"]);
+    await waitForStreamedReveal(page);
     const length = await historyLength(page);
 
     reloads.arm();

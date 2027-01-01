@@ -268,7 +268,7 @@ export default function HomePage() {
                 variant="bare"
                 className="public-pill"
               >
-                Buscar veterinarias
+                Buscar clínica
                 <PublicPillArrow />
               </PublicRouteControl>
             </div>

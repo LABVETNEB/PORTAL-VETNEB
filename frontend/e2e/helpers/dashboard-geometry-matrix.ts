@@ -878,6 +878,31 @@ export async function waitForLayoutSettled(page: Page): Promise<void> {
   );
 }
 
+/**
+ * Waits until React has revealed every boundary the server streamed. Until then
+ * the painted navigation is a Suspense fallback and the document also holds a
+ * hidden second copy, so a click can land on a band about to be replaced.
+ */
+export async function waitForStreamedReveal(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const comments = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+          // The streamed copies themselves: they outlive their marker when the client
+          // renders the boundary first, as the admin entry redirect does.
+          let waiting = document.querySelectorAll('div[hidden][id^="S:"]').length;
+          while (comments.nextNode()) {
+            // "$?" marks a pending boundary and "$~" one queued for its reveal.
+            if (["$?", "$~"].includes((comments.currentNode as Comment).data)) waiting += 1;
+          }
+          return waiting;
+        }),
+      { message: "every streamed boundary is revealed", timeout: 15_000 },
+    )
+    .toBe(0);
+}
+
 // ── Causal settlement (E2E-GLOBAL-09) ───────────────────────────────────────
 // One navigation per surface, then N viewports by resize. A resize re-runs the
 // adaptive engines in place (ResizeObserver → rAF → render → refetch → repaint),
