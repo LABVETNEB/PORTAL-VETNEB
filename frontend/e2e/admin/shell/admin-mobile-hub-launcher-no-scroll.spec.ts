@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForStreamedReveal } from "../../helpers/dashboard-geometry-matrix";
 import { setAdminSession } from "../../helpers/session";
 import { MAX_DOCUMENT_SCROLL_DELTA_PX } from "../../helpers/zero-scroll-contract";
 import { ADMIN_LAST_MODULE_STORAGE_KEY } from "../../../src/lib/dashboard-last-module";
@@ -153,6 +154,7 @@ for (const viewport of [
 
     await expect(page).toHaveURL(/\/dashboard\/admin\?module=admin$/, { timeout: 15_000 });
     await expect(page.locator('[data-dashboard-module-workspace="admin"]')).toBeVisible({ timeout: 15_000 });
+    await waitForStreamedReveal(page);
     await expect(page.locator('[data-dashboard-module-hub="true"]')).toHaveCount(0);
     await expect(
       page.locator('[data-dashboard-navigation-rail="admin"], [data-dashboard-navigation-drawer="admin"]').filter({ visible: true }),

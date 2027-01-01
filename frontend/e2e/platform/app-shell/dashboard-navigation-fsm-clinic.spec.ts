@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { suppressNextDevChrome, waitForLayoutSettled } from "../../helpers/dashboard-geometry-matrix";
+import { suppressNextDevChrome, waitForLayoutSettled, waitForStreamedReveal } from "../../helpers/dashboard-geometry-matrix";
 import { setClinicSession } from "../../helpers/session";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -977,6 +977,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_CLINIC", () => {
     payloads.hold();
     await page.goto(BASE);
     await expect.poll(() => payloads.requested()).toEqual(["logistica"]);
+    await waitForStreamedReveal(page);
 
     payloads.cut("tokens");
     await navItem(page, "tokens").click();
@@ -1176,6 +1177,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_CLINIC", () => {
       payloads.hold();
       await page.goto(BASE);
       await expect.poll(() => payloads.requested()).toEqual(["logistica"]);
+      await waitForStreamedReveal(page);
       const length = await historyLength(page);
 
       reloads.arm();
@@ -1243,6 +1245,7 @@ test.describe("DASHBOARD_NAVIGATION_FSM_CLINIC", () => {
     payloads.hold();
     await page.goto(BASE);
     await expect.poll(() => payloads.requested()).toEqual(["logistica"]);
+    await waitForStreamedReveal(page);
     const length = await historyLength(page);
 
     reloads.arm();
