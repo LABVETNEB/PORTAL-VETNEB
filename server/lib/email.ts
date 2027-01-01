@@ -1038,6 +1038,33 @@ export async function sendErrorAlertEmail(
   return delivery !== null;
 }
 
+/** SEC-18: el almacenamiento de informes quedó público. Sin nombre de bucket ni direcciones. */
+export async function sendPublicBucketAlertEmail(
+  dependencies: EmailDependencies = defaultEmailDependencies,
+): Promise<boolean> {
+  const recipients = normalizeRecipients(dependencies.config.alertTo ?? []);
+  if (recipients.length === 0) return false;
+
+  const delivery = await sendConfiguredEmailMessage(
+    {
+      to: recipients,
+      subject: "[VETNEB] URGENTE: el almacenamiento de informes está público",
+      text: [
+        "Al arrancar, el portal encontró público el almacenamiento donde se guardan los informes.",
+        "Quien tenga la dirección de un archivo puede abrirlo sin iniciar sesión.",
+        "",
+        "Qué hacer: en Supabase, Storage, editar el bucket de informes y desactivar «Public bucket».",
+        "El portal sigue funcionando y no cambia esa configuración por su cuenta.",
+        "",
+        "Este aviso se repite en cada arranque mientras siga público.",
+      ].join("\n"),
+    },
+    dependencies,
+  );
+
+  return delivery !== null;
+}
+
 export async function sendParticularTokenEmail(
   input: {
     to: string;

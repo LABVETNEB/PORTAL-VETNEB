@@ -91,6 +91,7 @@ function buildClinicAvatarStoragePath(clinicId: number, fileName: string): strin
  * Se usa al iniciar el servidor.
  */
 export async function ensureStorageBucketExists(
+  onPublicBucket: (() => void) | undefined = undefined,
   storage: StoragePort = supabase.storage,
 ) {
   const { data: existingBucket, error: getBucketError } =
@@ -100,6 +101,7 @@ export async function ensureStorageBucketExists(
     // SEC-18: solo aviso; no aborta el arranque ni modifica el bucket.
     if (existingBucket.public !== false) {
       logWarn("STORAGE_BUCKET_NOT_PRIVATE");
+      onPublicBucket?.();
     }
 
     return existingBucket;

@@ -92,6 +92,15 @@ export function createProductionErrorAlerts(): ErrorAlerts {
   });
 }
 
+/** SEC-18: no se espera ni lanza, así el correo no demora ni impide el arranque. */
+export function alertPublicBucket(
+  send: () => Promise<unknown> = async () => (await import("./email.ts")).sendPublicBucketAlertEmail(),
+): void {
+  send().catch((error) =>
+    logWarn("PUBLIC_BUCKET_ALERT_NOT_SENT", { errorName: serializeError(error).name }),
+  );
+}
+
 const PAGES = new Set([
   "servicios",
   "clinicas",

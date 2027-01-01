@@ -43,7 +43,7 @@ test("ensureStorageBucketExists crea bucket cuando getBucket devuelve error", as
     },
   });
 
-  const result = await ensureStorageBucketExists(storage);
+  const result = await ensureStorageBucketExists(undefined, storage);
 
   assert.deepEqual(result, createdBucket);
   assert.equal(capturedBucketName, "reports");

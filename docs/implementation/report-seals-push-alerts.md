@@ -31,6 +31,9 @@ Perfil de Empresa de Google, notificaciones de la app instalada y QR de autentic
    al minuto, después como mucho uno por hora. El servidor y las páginas van en correos separados, cada uno con su propio
    límite (RR-08). Lleva plantilla de ruta, cantidad y `requestId`; nunca la dirección
    pedida, el mensaje ni datos de personas. Una página rota avisa a partir de la tercera vez.
+   Aparte, si al arrancar en producción el almacenamiento de informes está público, sale un correo urgente que dice cómo
+   cerrarlo (SEC-18). No nombra el bucket, no demora ni impide el arranque y no cambia la configuración. Se repite en
+   cada arranque mientras siga público.
 5. **Caídas.** `.github/workflows/uptime-monitor.yml` consulta cada 30 minutos el sitio y `/health`. Si falla, GitHub le
    escribe a quien editó por última vez el horario. No usa secretos ni `GITHUB_TOKEN`.
 
@@ -40,7 +43,7 @@ Perfil de Empresa de Google, notificaciones de la app instalada y QR de autentic
 |---|---|---|
 | `PUBLIC_SITE_URL` | Dirección impresa en el QR | No hay QR: nunca se imprime una dirección supuesta |
 | `WEB_PUSH_PRIVATE_KEY` | Clave P-256 de 32 bytes en base64url. La pública se deriva de ella | Los avisos quedan apagados y el botón no aparece |
-| `ALERT_EMAIL_TO` | Destino de los correos de falla | Se usa `CONTACT_TO` |
+| `ALERT_EMAIL_TO` | Destino de los correos de falla y del aviso de almacenamiento público | Se usa `CONTACT_TO` |
 
 Generar la clave en una consola propia y cargarla en Render sin guardarla en el repositorio ni en un chat:
 

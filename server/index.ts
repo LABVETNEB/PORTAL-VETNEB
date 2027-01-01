@@ -2,7 +2,7 @@ import { bootstrapHttpServer, type HttpServerHandle } from "./bootstrap.ts";
 import { closeDbConnection } from "./db.ts";
 import { createFastifyApp } from "./fastify-app.ts";
 import { ENV } from "./lib/env.ts";
-import { createProductionErrorAlerts } from "./lib/error-alerts.ts";
+import { alertPublicBucket, createProductionErrorAlerts } from "./lib/error-alerts.ts";
 import { logInfo } from "./lib/logger.ts";
 import { preflight } from "./preflight.ts";
 
@@ -35,7 +35,8 @@ async function startFastifyServer(
 async function bootstrap() {
   await bootstrapHttpServer({
     port: ENV.port,
-    preflight,
+    preflight: () =>
+      preflight({ onPublicBucket: ENV.isProduction ? () => alertPublicBucket() : undefined }),
     closeResources,
     startServer: startFastifyServer,
   });

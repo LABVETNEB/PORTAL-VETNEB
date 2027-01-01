@@ -9,10 +9,10 @@ process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
 process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
 process.env.SUPABASE_DB_URL ??= process.env.DATABASE_URL;
 
-const { sendErrorAlertEmail } = await import(
+const { sendErrorAlertEmail, sendPublicBucketAlertEmail } = await import(
   "../../../server/lib/email.ts"
 );
-const { createErrorAlerts, describeFailedPage } = await import(
+const { alertPublicBucket, createErrorAlerts, describeFailedPage } = await import(
   "../../../server/lib/error-alerts.ts"
 );
 
@@ -122,7 +122,7 @@ test("la página que falló se describe sin códigos, nombres ni parámetros", (
   for (const [value, expected] of pages) assert.equal(describeFailedPage(value), expected);
 });
 
-test("el email del aviso dice qué falló, cuántas veces y el número de pedido", async () => {
+function createEmailHarness() {
   const messages: Array<{ to: string; subject: string; text: string }> = [];
   const dependencies = {
     config: {
@@ -142,6 +142,46 @@ test("el email del aviso dice qué falló, cuántas veces y el número de pedido
     }),
     fetch: () => Promise.reject(new Error("no debe usarse")),
   } as unknown as NonNullable<Parameters<typeof sendErrorAlertEmail>[1]>;
+
+  return { messages, dependencies };
+}
+
+test("SEC-18: el aviso de almacenamiento público llega a la guardia y dice qué hacer", async () => {
+  const { messages, dependencies } = createEmailHarness();
+
+  assert.equal(await sendPublicBucketAlertEmail(dependencies), true);
+  const [message, ...others] = messages;
+  assert.deepEqual(others, []);
+  assert.equal(message.to, "guardia@example.test");
+  assert.match(message.subject, /almacenamiento de informes está público/);
+  assert.match(message.text, /desactivar «Public bucket»/);
+  assert.equal(/https?:|supabase\.co/.test(message.text), false);
+
+  const withoutRecipients = { ...dependencies, config: { ...dependencies.config, alertTo: [] } };
+  assert.equal(await sendPublicBucketAlertEmail(withoutRecipients), false);
+  assert.deepEqual(messages, [message]);
+});
+
+test("SEC-18: si el correo falla, el arranque sigue y queda en los registros sin el detalle", async () => {
+  const warnings: string[] = [];
+  const originalWarn = console.warn;
+  console.warn = (line: unknown) => void warnings.push(String(line));
+
+  try {
+    assert.doesNotThrow(() => alertPublicBucket(() => Promise.reject(new TypeError("smtp.privado.test"))));
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /"event":"PUBLIC_BUCKET_ALERT_NOT_SENT"/);
+  assert.match(warnings[0], /"errorName":"TypeError"/);
+  assert.equal(warnings[0].includes("smtp.privado"), false);
+});
+
+test("el email del aviso dice qué falló, cuántas veces y el número de pedido", async () => {
+  const { messages, dependencies } = createEmailHarness();
   const alert = {
     since: new Date("2026-12-30T15:00:00.000Z"),
     lines: [

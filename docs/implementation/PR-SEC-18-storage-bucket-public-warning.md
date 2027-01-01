@@ -62,3 +62,8 @@ Revert del cambio. Sin migraciones, datos ni configuración.
 ## Estado final
 
 Implementado y validado localmente según la tabla; sin push ni deploy.
+
+## Actualización (2026-12-31)
+
+El aviso ya no queda sólo en los registros: en producción también sale un correo a `ALERT_EMAIL_TO`
+([detalle](report-seals-push-alerts.md)). Sigue sin abortar el arranque ni modificar el bucket.

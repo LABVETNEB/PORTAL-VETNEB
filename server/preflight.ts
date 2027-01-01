@@ -73,7 +73,9 @@ export function assertRequiredTables(existing: Iterable<string>): void {
   throw new Error("Database migration pending");
 }
 
-export async function preflight(): Promise<StartupCleanupSummary> {
+export async function preflight(options: {
+  onPublicBucket?: () => void;
+} = {}): Promise<StartupCleanupSummary> {
   const [
     dbModule,
     particularModule,
@@ -90,7 +92,7 @@ export async function preflight(): Promise<StartupCleanupSummary> {
     sql`select tablename as name from pg_catalog.pg_tables where schemaname = 'public'`,
   );
   assertRequiredTables(tables.map(({ name }) => name));
-  await supabaseModule.ensureStorageBucketExists();
+  await supabaseModule.ensureStorageBucketExists(options.onPublicBucket);
 
   const [
     deletedClinicSessions,
