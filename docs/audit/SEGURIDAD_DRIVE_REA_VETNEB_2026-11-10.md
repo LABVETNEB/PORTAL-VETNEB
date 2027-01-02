@@ -723,7 +723,7 @@ externo al repositorio. Decisión de Nico.
 |---|---|
 | SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | Cerrado en código (§11.18); falta ver la entrega real |
 | SEC-11: paneles en producción | Sumar la ventana del mapa de la ficha de clínica |
-| SEC-11: `connect-src` | Nuevo; decisión de Nico |
+| SEC-11: `connect-src` | Nuevo; decisión de Nico. Resuelto en `main` (§11.20) |
 | Control de disponibilidad | Nuevo; decisión de Nico |
 
 | Control de esta sección | Estado |
@@ -733,3 +733,50 @@ externo al repositorio. Decisión de Nico.
 | Checks requeridos de #2147, #2149, #2150, #2151 y #2152 | PASSED (lectura) |
 | E2E | NOT_RUN en local |
 | Despliegue de `389c6b33` y evidencia runtime | NOT_RUN (requiere delegación R3) |
+
+### 11.20. `connect-src` limitado y servidor del frontend (2027-01-01, `main@1efaee5f`)
+
+**`connect-src`.** Nico pidió limitarlo y llegó a `main` con
+[#2154](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2154)
+([detalle](../implementation/PR-SEC-15d-csp-connect-src.md)). Sólo quedan permitidos el portal, Supabase, los datos del
+mapa y el buscador de direcciones. Falta confirmar que `SUPABASE_URL` de producción termina en `.supabase.co`: con un
+dominio propio, el visor no podría abrir los PDF.
+
+**Revisión del servidor del frontend.** Cubre un área que §8.3 declaraba incompleta: los handlers de
+`frontend/src/app/api`, las dos acciones de servidor, `proxy.ts`, las lecturas del panel y de la guía pública en el
+servidor, las redirecciones y los enlaces externos.
+
+**Sin hallazgo.** Las acciones de servidor sólo leen y usan la sesión del navegador; el backend decide el acceso. La de
+auditoría no entrega IP, agente ni metadatos completos. El destino posterior al login no sale del portal. El enlace al
+mapa de una clínica sólo se guarda con `https:`. El proxy descarta la IP que envíe el navegador. En producción los
+errores de lectura no registran rutas ni parámetros.
+
+**Hallazgo.** Descrito sin detalle técnico, igual que en §11.15. La prioridad es sugerida.
+
+| Id | Área | Prioridad | Evidencia | Estado |
+|---|---|---|---|---|
+| RR-10 | Reportes de CSP: pueden generar registros sin un tope en el tiempo, lo que taparía violaciones reales. No expone datos | P3 | Reproducido en local | Abierto; decisión de Nico |
+
+**Observación: `img-src` más amplio de lo necesario (P3).** Permite imágenes de cualquier dirección `https:`, una vía de
+salida de datos que #2154 dejó abierta. En el código, las imágenes externas vienen de dos lugares: Supabase (fotos de
+clínicas e informes en imagen) y `tile.openstreetmap.org` (mapa de respaldo). Se puede cerrar con una lista, igual que
+`connect-src`. Decisión de Nico.
+
+**Qué cambia en los pendientes de §11.14.** Las filas que no figuran acá, en §11.16 ni en §11.19 siguen igual.
+
+| Pendiente | Cambio |
+|---|---|
+| SEC-11: `connect-src` | En `main` (#2154); despliegue sin verificar |
+| SEC-11: paneles en producción | Sumar la apertura de un PDF y la ventana del mapa con la política nueva |
+| SEC-11: `img-src` | Nuevo; decisión de Nico |
+| RR-10 | Nuevo; decisión de Nico |
+
+| Control de esta sección | Estado |
+|---|---|
+| Lectura de código e historial | PASSED (sólo lectura) |
+| Reproducción de RR-10 con datos sintéticos | PASSED (local) |
+| #2154: suite completa con PostgreSQL 16 local | PASSED: 6.401 de 6.402, 1 omitido |
+| #2154: Chromium sobre el build de producción, servicios externos simulados | PASSED (local): PDF, mapa, búsqueda, respaldo con imágenes y host ajeno bloqueado |
+| Checks requeridos de #2154 | PASSED (lectura) |
+| Firefox y Safari con la política nueva | NOT_RUN |
+| Despliegue de `1efaee5f` y evidencia runtime | NOT_RUN (requiere delegación R3) |
