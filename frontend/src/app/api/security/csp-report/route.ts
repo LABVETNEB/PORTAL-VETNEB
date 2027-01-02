@@ -14,16 +14,18 @@
 //   - Sanitization keeps a whitelist of fields, strips query/hash from URLs,
 //     truncates long strings, and replaces script-sample with "[redacted]".
 //   - Development: the sanitized report may be emitted via console.warn.
-//   - Production: only one aggregate single-line JSON event per violation is
-//     emitted via console.warn (directive, disposition, blocked origin). No
-//     document URL, path, query, fragment, source file, sample or raw body.
-//   - A Reporting API batch is capped; the excess is reported as a count only.
+//   - Production: only aggregate single-line JSON events are emitted via
+//     console.warn (directive, disposition, blocked origin). No document URL,
+//     path, query, fragment, source file, sample or raw body.
+//   - Production: each distinct event is logged once per time window, up to a
+//     fixed number of lines. What was left out is reported as counts only.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_REPORTS_PER_BATCH = 32;
+const LOG_WINDOW_MS = 10 * 60 * 1000;
+const MAX_EVENTS_PER_WINDOW = 32;
 const MAX_STRING_LEN = 1024;
 const MAX_DIRECTIVE_LEN = 128;
 const MAX_DISPOSITION_LEN = 32;
@@ -72,9 +74,6 @@ const DISPOSITION_PATTERN = /^(enforce|report)$/;
 const KEYWORD_PATTERN = /^[a-z]{1,16}$/;
 
 type AggregateEvent = {
-  timestamp: string;
-  level: "warn";
-  event: "csp-violation";
   directive: string;
   disposition: string;
   blockedOrigin: string;
@@ -105,9 +104,6 @@ function aggregateBlockedOrigin(value: string | null): string {
 function toAggregateEvent(report: SanitizedReport): AggregateEvent {
   const disposition = report.disposition?.toLowerCase() ?? "";
   return {
-    timestamp: new Date().toISOString(),
-    level: "warn",
-    event: "csp-violation",
     directive: aggregateDirective(report.violatedDirective),
     disposition: DISPOSITION_PATTERN.test(disposition) ? disposition : "other",
     blockedOrigin: aggregateBlockedOrigin(report.blockedUri),
@@ -188,20 +184,56 @@ function pickReportBodies(raw: unknown): UnknownRecord[] {
   return [];
 }
 
+function warnEvent(event: string, fields: object): void {
+  console.warn(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: "warn",
+      event,
+      ...fields,
+    }),
+  );
+}
+
+type LogWindow = { logged: Set<string>; repeated: number; dropped: number };
+
+// Per process. The endpoint is public, so its log volume must not depend on
+// how many reports arrive.
+let logWindow: LogWindow | null = null;
+
+function openLogWindow(): LogWindow {
+  const opened: LogWindow = { logged: new Set(), repeated: 0, dropped: 0 };
+  setTimeout(() => {
+    logWindow = null;
+    const { repeated, dropped } = opened;
+    if (repeated + dropped > 0) {
+      // dropped > 0: some distinct violations were never shown.
+      warnEvent("csp-violations-suppressed", { repeated, dropped });
+    }
+  }, LOG_WINDOW_MS).unref();
+  return opened;
+}
+
+function logAggregateEvent(event: AggregateEvent): void {
+  logWindow ??= openLogWindow();
+  const key = JSON.stringify(event);
+  if (logWindow.logged.has(key)) {
+    logWindow.repeated += 1;
+  } else if (logWindow.logged.size >= MAX_EVENTS_PER_WINDOW) {
+    logWindow.dropped += 1;
+  } else {
+    logWindow.logged.add(key);
+    warnEvent("csp-violation", event);
+  }
+}
+
 function logReport(body: UnknownRecord): void {
   const sanitized = sanitizeBody(body);
   if (process.env.NODE_ENV !== "production") {
     // Sanitized form only. Never log the raw payload.
-    console.warn(
-      JSON.stringify({
-        timestamp: new Date().toISOString(),
-        level: "warn",
-        event: "csp-report",
-        ...sanitized,
-      }),
-    );
+    warnEvent("csp-report", sanitized);
   } else {
-    console.warn(JSON.stringify(toAggregateEvent(sanitized)));
+    logAggregateEvent(toAggregateEvent(sanitized));
   }
 }
 
@@ -268,19 +300,8 @@ export async function POST(req: Request): Promise<Response> {
     return new Response(null, { status: 204 });
   }
 
-  const bodies = pickReportBodies(parsed);
-  for (const body of bodies.slice(0, MAX_REPORTS_PER_BATCH)) {
+  for (const body of pickReportBodies(parsed)) {
     logReport(body);
-  }
-  if (bodies.length > MAX_REPORTS_PER_BATCH) {
-    console.warn(
-      JSON.stringify({
-        timestamp: new Date().toISOString(),
-        level: "warn",
-        event: "csp-report-batch-truncated",
-        dropped: bodies.length - MAX_REPORTS_PER_BATCH,
-      }),
-    );
   }
 
   return new Response(null, { status: 204 });
