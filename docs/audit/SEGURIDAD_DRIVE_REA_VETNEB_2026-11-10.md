@@ -756,7 +756,7 @@ errores de lectura no registran rutas ni parámetros.
 
 | Id | Área | Prioridad | Evidencia | Estado |
 |---|---|---|---|---|
-| RR-10 | Reportes de CSP: pueden generar registros sin un tope en el tiempo, lo que taparía violaciones reales. No expone datos | P3 | Reproducido en local | Abierto; decisión de Nico |
+| RR-10 | Reportes de CSP: pueden generar registros sin un tope en el tiempo, lo que taparía violaciones reales. No expone datos | P3 | Reproducido en local | Corregido en rama (§11.21), sin fusionar ni desplegar |
 
 **Observación: `img-src` más amplio de lo necesario (P3).** Permite imágenes de cualquier dirección `https:`, una vía de
 salida de datos que #2154 dejó abierta. En el código, las imágenes externas vienen de dos lugares: Supabase (fotos de
@@ -770,7 +770,7 @@ clínicas e informes en imagen) y `tile.openstreetmap.org` (mapa de respaldo). S
 | SEC-11: `connect-src` | En `main` (#2154); despliegue sin verificar |
 | SEC-11: paneles en producción | Sumar la apertura de un PDF y la ventana del mapa con la política nueva |
 | SEC-11: `img-src` | Nuevo; decisión de Nico |
-| RR-10 | Nuevo; decisión de Nico |
+| RR-10 | Nuevo; decisión de Nico. Corregido en rama (§11.21) |
 
 | Control de esta sección | Estado |
 |---|---|
@@ -781,3 +781,29 @@ clínicas e informes en imagen) y `tile.openstreetmap.org` (mapa de respaldo). S
 | Checks requeridos de #2154 | PASSED (lectura) |
 | Firefox y Safari con la política nueva | NOT_RUN |
 | Despliegue de `1efaee5f` y evidencia runtime | NOT_RUN (requiere delegación R3) |
+
+### 11.21. RR-10 corregido (2027-01-02, `main@c4c7bd2a`)
+
+Nico pidió seguir con los cambios de esta auditoría. RR-10 está corregido en la rama `fix/csp-report-log-cap`, sin
+fusionar ni desplegar ([detalle](../implementation/PR-SEC-15e-csp-report-log-cap.md)).
+
+**Cambio.** En producción, cada violación distinta se registra una vez cada 10 minutos, con un máximo de 32 líneas. Si algo
+quedó afuera, un resumen indica cuántas eran repetidas y cuántas no se mostraron. Las respuestas del endpoint, los datos
+que se registran y la política CSP no cambian.
+
+**Límite.** Muchas violaciones inventadas y distintas todavía pueden dejar afuera una real; el resumen avisa que el
+registro de esa ventana está incompleto. El tope es por proceso.
+
+**Qué cambia en los pendientes.** Al leer los registros de CSP, sumar `csp-violations-suppressed`: la cantidad de líneas
+`csp-violation` ya no es la cantidad de violaciones. De los cambios de código anotados en §11.20 queda `img-src`, a
+decisión de Nico.
+
+| Control de esta sección | Estado |
+|---|---|
+| Los tests nuevos del tope fallan con el código anterior | PASSED (local) |
+| Tests de CSP, invariantes de seguridad y censo de tests | PASSED (local) |
+| Suite completa, incluidos los archivos de PostgreSQL | FAILED (local): 6.405 de 6.407, 1 omitido y 1 fallo ajeno al cambio, el límite de latencia del test del cupo del buscador. Ese archivo solo pasó 3 de 3 |
+| `lint`, `typecheck` y `build` del frontend, `typecheck:test` y auditoría de superficie pública | PASSED (local) |
+| `next start` con 600 reportes sintéticos y la ventana acortada a 6 segundos | PASSED (local): 32 líneas, un resumen y registro normal en la ventana siguiente |
+| E2E | NOT_RUN (sin cambios de interfaz) |
+| Despliegue y evidencia runtime | NOT_RUN (requiere delegación R3) |

@@ -24,7 +24,7 @@ record the earlier observation phase; section 9 keeps the pre-enforcement checkl
 | `'unsafe-inline'` | retenido: estilos, y scripts de documentos con la política estática sin nonce |
 | `'unsafe-eval'` | sólo en desarrollo |
 
-Production telemetry (PR-SEC-15a): the sink emits one aggregate single-line JSON event per violation via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`), including every `csp-violation` entry of a Reporting API batch, up to 32 per request; any excess is counted in a single `csp-report-batch-truncated` event (`dropped`). A request body over 16 KB is still rejected with 413 and logs nothing. It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
+Production telemetry (PR-SEC-15a): the sink emits aggregate single-line JSON events via `console.warn` (`event`, `directive`, `disposition`, `blockedOrigin`). Each distinct `csp-violation` is logged once per 10-minute window and process, up to 32 lines. If anything was left out, the window ends with one `csp-violations-suppressed` event: `repeated` counts copies of a violation already shown; `dropped` counts reports that were not shown because the window was full, so `dropped > 0` means the log is incomplete for that window. A request body over 16 KB is still rejected with 413 and logs nothing. It never includes the document URL or path, query, fragment, source file, script sample or raw body. Development keeps the sanitized detailed warning.
 
 A violation now blocks the resource in the browser and is still reported to the sink.
 
@@ -170,7 +170,7 @@ failures). No user-facing impact.
 - Enabling `Content-Security-Policy` enforcement (separate PR, after evidence).
 - Activating nonce runtime global (separate PR).
 - Adding HSTS preload (separate explicit decision).
-- Configuring CSP violation alert thresholds or rate limits on the report endpoint.
+- Configuring CSP violation alert thresholds or per-client rate limits on the report endpoint.
 - Defining report retention policy.
 - Any migration, schema, dependency, UI, or auth change.
 

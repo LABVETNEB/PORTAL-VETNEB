@@ -139,23 +139,11 @@ test("POST returns 204 for legacy { csp-report } payload", async () => {
   assert.equal(res.status, 204);
 
   // Production emits only one aggregate event: no document URL, query, sample.
-  const env = process.env as Record<string, string | undefined>;
-  const previousEnv = env.NODE_ENV;
-  const originalWarn = console.warn;
-  const lines: unknown[][] = [];
-  console.warn = (...args: unknown[]) => {
-    lines.push(args);
-  };
-  env.NODE_ENV = "production";
-  try {
-    const prod = await POST(makeRequest(body));
-    assert.equal(prod.status, 204);
-  } finally {
-    env.NODE_ENV = previousEnv;
-    console.warn = originalWarn;
-  }
-  assert.deepEqual(lines.map((args) => args.map(String).map((v) => v.startsWith("{"))), [[true]]);
-  const { timestamp, ...event } = JSON.parse(String(lines[0][0]));
+  const { status, lines } = await postInProduction(body);
+  assert.equal(status, 204);
+  const [line, ...others] = lines;
+  assert.deepEqual(others, []);
+  const { timestamp, ...event } = JSON.parse(line);
   assert.equal(new Date(timestamp).toISOString(), timestamp);
   assert.deepEqual(event, {
     level: "warn",
@@ -164,7 +152,7 @@ test("POST returns 204 for legacy { csp-report } payload", async () => {
     disposition: "other",
     blockedOrigin: "https://evil.test",
   });
-  assert.doesNotMatch(String(lines[0][0]), /secret|alert|example\.test/);
+  assert.doesNotMatch(line, /secret|alert|example\.test/);
 });
 
 test("POST returns 204 for Reporting API array payload", async () => {
@@ -186,7 +174,14 @@ test("POST returns 204 for Reporting API array payload", async () => {
   assert.equal(res.status, 204);
 });
 
-async function postInProduction(body: string, nodeEnv = "production") {
+const LOG_WINDOW_MS = 10 * 60 * 1000;
+
+// Holds the timers the route sets, so a test can end the log window on demand.
+// It is also closed on exit: no test inherits the events of another one.
+async function withCapturedLogs(
+  nodeEnv: string,
+  run: (lines: string[], endWindow: () => void) => Promise<void>,
+): Promise<void> {
   const env = process.env as Record<string, string | undefined>;
   const previousEnv = env.NODE_ENV;
   const originalWarn = console.warn;
@@ -195,13 +190,33 @@ async function postInProduction(body: string, nodeEnv = "production") {
     lines.push(args.map(String).join(" "));
   };
   env.NODE_ENV = nodeEnv;
+  const originalSetTimeout = globalThis.setTimeout;
+  const pending: Array<() => void> = [];
+  const endWindow = () => {
+    for (const callback of pending.splice(0)) callback();
+  };
+  globalThis.setTimeout = ((callback: () => void, delay: number) => {
+    assert.equal(delay, LOG_WINDOW_MS);
+    pending.push(callback);
+    return { unref() {} };
+  }) as unknown as typeof setTimeout;
   try {
-    const res = await POST(makeRequest(body, "application/reports+json"));
-    return { status: res.status, lines };
+    await run(lines, endWindow);
   } finally {
+    endWindow();
+    globalThis.setTimeout = originalSetTimeout;
     env.NODE_ENV = previousEnv;
     console.warn = originalWarn;
   }
+}
+
+async function postInProduction(body: string, nodeEnv = "production") {
+  let result = { status: 0, lines: [] as string[] };
+  await withCapturedLogs(nodeEnv, async (lines) => {
+    const res = await POST(makeRequest(body, "application/reports+json"));
+    result = { status: res.status, lines: [...lines] };
+  });
+  return result;
 }
 
 function violation(host: string) {
@@ -267,34 +282,58 @@ test("POST emits timestamped, sanitized JSON per violation outside production", 
   assert.doesNotMatch(lines.join("\n"), /secret|alert|frag/);
 });
 
-test("POST caps events per batch and reports only the dropped count", async () => {
-  const batch = (size: number) =>
-    JSON.stringify(
-      Array.from({ length: size }, () => ({
-        type: "csp-violation",
-        body: { blockedURL: "https://a.test/x.js?secret=1" },
-      })),
-    );
+const summarize = (lines: string[]) =>
+  lines.map((line) => {
+    const { timestamp, level, event, ...fields } = JSON.parse(line);
+    assert.equal(new Date(timestamp).toISOString(), timestamp);
+    assert.equal(level, "warn");
+    return event === "csp-violation" ? fields.blockedOrigin : { event, ...fields };
+  });
 
-  const eventNames = (lines: string[]) =>
-    lines.map((line) => JSON.parse(line).event);
-  const capped = Array<string>(32).fill("csp-violation");
+test("POST logs a repeated violation once per window and then reports the count", async () => {
+  await withCapturedLogs("production", async (lines, endWindow) => {
+    const post = () =>
+      POST(makeRequest(JSON.stringify([violation("a.test"), violation("a.test")])));
 
-  const atCap = await postInProduction(batch(32));
-  assert.deepEqual(eventNames(atCap.lines), capped);
+    for (let i = 0; i < 50; i += 1) assert.equal((await post()).status, 204);
+    assert.deepEqual(summarize(lines), ["https://a.test"]);
 
-  const overCap = await postInProduction(batch(40));
-  assert.equal(overCap.status, 204);
-  assert.deepEqual(eventNames(overCap.lines), [
-    ...capped,
-    "csp-report-batch-truncated",
-  ]);
-  const { timestamp, ...summary } = JSON.parse(overCap.lines[32]);
-  assert.equal(new Date(timestamp).toISOString(), timestamp);
-  assert.deepEqual(summary, {
-    level: "warn",
-    event: "csp-report-batch-truncated",
-    dropped: 8,
+    endWindow();
+    await post();
+    assert.deepEqual(summarize(lines), [
+      "https://a.test",
+      { event: "csp-violations-suppressed", repeated: 99, dropped: 0 },
+      "https://a.test",
+    ]);
+  });
+});
+
+test("POST caps distinct violations per window across requests and recovers afterwards", async () => {
+  await withCapturedLogs("production", async (lines, endWindow) => {
+    const hosts = Array.from({ length: 200 }, (_, i) => `h${i}.test`);
+    for (const host of hosts) {
+      const res = await POST(makeRequest(JSON.stringify([violation(host)])));
+      assert.equal(res.status, 204);
+    }
+    const shown = hosts.slice(0, 32).map((host) => `https://${host}`);
+    assert.deepEqual(summarize(lines), shown);
+
+    endWindow();
+    await POST(makeRequest(JSON.stringify([violation("real.test")])));
+    assert.deepEqual(summarize(lines), [
+      ...shown,
+      { event: "csp-violations-suppressed", repeated: 0, dropped: 168 },
+      "https://real.test",
+    ]);
+    assert.doesNotMatch(lines.join("\n"), /secret|alert|private|frag|example\.test/);
+  });
+});
+
+test("POST adds no summary when nothing was left out of the window", async () => {
+  await withCapturedLogs("production", async (lines, endWindow) => {
+    await POST(makeRequest(JSON.stringify([violation("a.test")])));
+    endWindow();
+    assert.deepEqual(summarize(lines), ["https://a.test"]);
   });
 });
 
