@@ -94,10 +94,13 @@ export function createProductionErrorAlerts(): ErrorAlerts {
 
 /** SEC-18: no se espera ni lanza, así el correo no demora ni impide el arranque. */
 export function alertPublicBucket(
-  send: () => Promise<unknown> = async () => (await import("./email.ts")).sendPublicBucketAlertEmail(),
+  send: () => Promise<boolean> = async () => (await import("./email.ts")).sendPublicBucketAlertEmail(),
 ): void {
-  send().catch((error) =>
-    logWarn("PUBLIC_BUCKET_ALERT_NOT_SENT", { errorName: serializeError(error).name }),
+  send().then(
+    (sent) => {
+      if (!sent) logWarn("PUBLIC_BUCKET_ALERT_NOT_SENT", { reason: "email_not_configured" });
+    },
+    (error) => logWarn("PUBLIC_BUCKET_ALERT_NOT_SENT", { errorName: serializeError(error).name }),
   );
 }
 

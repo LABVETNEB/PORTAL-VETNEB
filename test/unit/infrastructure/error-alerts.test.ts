@@ -162,17 +162,48 @@ test("SEC-18: el aviso de almacenamiento público llega a la guardia y dice qué
   assert.deepEqual(messages, [message]);
 });
 
-test("SEC-18: si el correo falla, el arranque sigue y queda en los registros sin el detalle", async () => {
+async function collectPublicBucketWarnings(send: () => Promise<boolean>) {
   const warnings: string[] = [];
   const originalWarn = console.warn;
   console.warn = (line: unknown) => void warnings.push(String(line));
 
   try {
-    assert.doesNotThrow(() => alertPublicBucket(() => Promise.reject(new TypeError("smtp.privado.test"))));
+    assert.doesNotThrow(() => alertPublicBucket(send));
     await new Promise((resolve) => setImmediate(resolve));
   } finally {
     console.warn = originalWarn;
   }
+
+  return warnings;
+}
+
+test("SEC-18: sin destinatarios o sin correo configurado, queda en los registros que el aviso no salió", async () => {
+  const { messages, dependencies } = createEmailHarness();
+  const { config } = dependencies;
+  const withoutRecipients = { ...dependencies, config: { ...config, alertTo: [] } };
+  const withoutTransport = {
+    ...dependencies,
+    config: { ...config, smtp: { ...config.smtp, enabled: false } },
+  };
+
+  for (const unavailable of [withoutRecipients, withoutTransport]) {
+    const warnings = await collectPublicBucketWarnings(() => sendPublicBucketAlertEmail(unavailable));
+    const notSent = warnings
+      .map((line) => JSON.parse(line))
+      .filter(({ event }) => event === "PUBLIC_BUCKET_ALERT_NOT_SENT");
+
+    assert.deepEqual(notSent.map(({ context }) => context), [{ reason: "email_not_configured" }]);
+  }
+  assert.deepEqual(messages, []);
+
+  assert.deepEqual(await collectPublicBucketWarnings(() => sendPublicBucketAlertEmail(dependencies)), []);
+  assert.deepEqual(messages.map(({ to }) => to), ["guardia@example.test"]);
+});
+
+test("SEC-18: si el correo falla, el arranque sigue y queda en los registros sin el detalle", async () => {
+  const warnings = await collectPublicBucketWarnings(() =>
+    Promise.reject(new TypeError("smtp.privado.test")),
+  );
 
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /"event":"PUBLIC_BUCKET_ALERT_NOT_SENT"/);

@@ -679,7 +679,8 @@ RR-09 llegó a `main` con [#2150](https://github.com/LABVETNEB/PORTAL-VETNEB/pul
 `STORAGE_BUCKET_NOT_PRIVATE`»; los límites del bucket existente, la prueba de acceso anónimo y RLS siguen igual.
 
 **Cambio.** Al arrancar en producción con el bucket público sale un correo a `ALERT_EMAIL_TO`. No se espera su
-entrega, no aborta el arranque y no modifica el bucket. Si el correo falla queda `PUBLIC_BUCKET_ALERT_NOT_SENT`.
+entrega, no aborta el arranque y no modifica el bucket. Si el correo falla,
+no hay destinatarios o no está configurado, queda `PUBLIC_BUCKET_ALERT_NOT_SENT`.
 
 **Límite.** Se comprueba sólo al arrancar: si el bucket se hace público con el servidor en marcha, el aviso llega en
 el próximo arranque.
@@ -688,7 +689,7 @@ el próximo arranque.
 |---|---|
 | Tests del aviso, del correo y del inicializador del bucket | PASSED (local) |
 | Servidor real en modo producción contra Storage y SMTP simulados: público, un correo; privado, ninguno; desarrollo, ninguno; SMTP caído o sin responder, arranca igual | PASSED (local) |
-| Suite completa, incluidos los archivos de PostgreSQL | PASSED (local): 6.403 de 6.404, 1 omitido |
+| Suite completa, incluidos los archivos de PostgreSQL | PASSED (local): 6.404 de 6.405, 1 omitido |
 | `typecheck`, `typecheck:test`, empaquetado del backend con `esbuild` y auditoría de superficie pública | PASSED (local) |
 | Entrega real del correo y estado actual del bucket productivo | NOT_RUN (requiere delegación R3) |
 
