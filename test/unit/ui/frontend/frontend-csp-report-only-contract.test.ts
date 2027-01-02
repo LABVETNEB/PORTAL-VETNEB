@@ -93,7 +93,7 @@ test("CSP Report-Only: includes required directives", () => {
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     "script-src 'self' 'unsafe-inline'",
-    "connect-src 'self' https:",
+    "connect-src 'self' https://*.supabase.co https://tiles.openfreemap.org https://apis.datos.gob.ar",
     "manifest-src 'self'",
     "worker-src 'self' blob:",
     "upgrade-insecure-requests",

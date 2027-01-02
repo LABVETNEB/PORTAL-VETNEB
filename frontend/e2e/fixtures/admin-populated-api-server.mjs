@@ -1236,7 +1236,7 @@ function handlePopulatedRequest(request, response, url) {
     sendJson(response, 200, {
       success: true,
       previewUrl: `https://example.supabase.co/storage/v1/object/sign/e2e-${reportId}?token=synthetic`,
-      mimeType: "image/png",
+      mimeType: readCookieValue(request, "e2e_c17_pdf") === "1" ? "application/pdf" : "image/png",
       trustedOrigin: "https://example.supabase.co",
       expiresInSeconds: 60,
     });
