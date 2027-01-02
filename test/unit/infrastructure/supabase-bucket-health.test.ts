@@ -49,7 +49,10 @@ test("ensureStorageBucketExists devuelve bucket existente sin crear uno nuevo", 
     },
   });
 
-  const result = await ensureStorageBucketExists(storage);
+  const result = await ensureStorageBucketExists(
+    () => assert.fail("un bucket privado no avisa"),
+    storage,
+  );
 
   assert.deepEqual(result, existingBucket);
   assert.equal(capturedBucket, "reports");
@@ -77,14 +80,18 @@ test("ensureStorageBucketExists avisa si el bucket existente es público y no ab
   };
 
   let result: unknown;
+  let alerts = 0;
 
   try {
-    result = await ensureStorageBucketExists(storage);
+    result = await ensureStorageBucketExists(() => {
+      alerts += 1;
+    }, storage);
   } finally {
     console.warn = originalWarn;
   }
 
   assert.deepEqual(result, publicBucket);
+  assert.equal(alerts, 1);
   assert.deepEqual(
     warnings.map((line) => {
       const { level, event } = JSON.parse(line);
@@ -117,7 +124,7 @@ test("ensureStorageBucketExists crea bucket cuando no existe", async () => {
     },
   });
 
-  const result = await ensureStorageBucketExists(storage);
+  const result = await ensureStorageBucketExists(undefined, storage);
 
   assert.deepEqual(result, createdBucket);
   assert.equal(capturedCreateBucketName, "reports");
@@ -146,7 +153,7 @@ test("ensureStorageBucketExists propaga error de createBucket", async () => {
   });
 
   await assert.rejects(
-    ensureStorageBucketExists(storage),
+    ensureStorageBucketExists(undefined, storage),
     (error: unknown) => error === expectedError,
   );
 });

@@ -620,7 +620,7 @@ worker no guarda rutas privadas y los avisos no llevan datos.
 | Id | Área | Prioridad | Evidencia | Estado |
 |---|---|---|---|---|
 | RR-08 | Correo de fallas: un aviso del servidor puede llegar tarde o incompleto | P3 | Reproducido en local | Corregido en `main` ([#2148](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2148)); despliegue sin verificar |
-| RR-09 | Avisos por equipo: siguen activos tras cambiar la contraseña o revocar sesiones. El aviso es genérico; amplía el riesgo ya aceptado para el cierre de sesión ([documento](../implementation/report-seals-push-alerts.md)) | P3 | Lectura de código | Corregido con test (§11.17); despliegue sin verificar |
+| RR-09 | Avisos por equipo: siguen activos tras cambiar la contraseña o revocar sesiones. El aviso es genérico; amplía el riesgo ya aceptado para el cierre de sesión ([documento](../implementation/report-seals-push-alerts.md)) | P3 | Lectura de código | Corregido en `main` (#2150, §11.17); despliegue sin verificar |
 
 **Corrección de RR-08.** Los errores del servidor y los avisos de página van en correos separados, cada uno con
 su límite de uno por hora ([documento](../implementation/report-seals-push-alerts.md)).
@@ -631,7 +631,7 @@ su límite de uno por hora ([documento](../implementation/report-seals-push-aler
 |---|---|
 | SEC-02 | Suma tres cupos por `request.ip` cada 15 minutos: 60 verificaciones de informe, 120 eventos de la guía y 10 reportes de página. Sin IP de cliente validada, los visitantes pueden compartirlos y un QR auténtico puede no verificarse por cupo agotado |
 | SEC-11 | La política CSP no cambió. `Permissions-Policy` pasó a `geolocation=(self)`. La repetición pendiente de la superficie pública debe incluir `/privacidad`, `/terminos`, `/verificar`, `/profesionales/ciudad/*` y el service worker nuevo |
-| SEC-18, alertas | Ya hay correo ante respuestas 5xx, pero `STORAGE_BUCKET_NOT_PRIVATE` sigue sin aviso: se registra al arrancar y no produce una respuesta |
+| SEC-18, alertas | Ya hay correo ante respuestas 5xx, pero `STORAGE_BUCKET_NOT_PRIVATE` seguía sin aviso: se registra al arrancar y no produce una respuesta. Resuelto en §11.18 |
 | SEC-13, schema 0033 y 0034 | Sigue BLOCKED. El arranque exige las tablas de 0035 y 0036; no comprueba las de 0033 ni las columnas de 0034 |
 
 **Control de disponibilidad.** `uptime-monitor.yml` está programado cada 30 minutos. Entre la fusión de
@@ -672,3 +672,112 @@ tampoco; sus avisos dependen de que el acceso siga vigente.
 | `typecheck`, `typecheck:test` y empaquetado del backend con `esbuild` | PASSED (local) |
 | E2E | NOT_RUN (sin cambios de frontend) |
 | Despliegue y evidencia runtime | NOT_RUN (requiere delegación R3) |
+
+### 11.18. Correo si el bucket de informes es público (SEC-18, 2027-01-01, `main@389c6b33`)
+
+RR-09 llegó a `main` con [#2150](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2150). Nico decidió agregar el aviso que §11.5, §11.11 y §11.14 dejaban pendiente. Cierra sólo la fila «alerta sobre
+`STORAGE_BUCKET_NOT_PRIVATE`»; los límites del bucket existente, la prueba de acceso anónimo y RLS siguen igual.
+
+**Cambio.** Al arrancar en producción con el bucket público sale un correo a `ALERT_EMAIL_TO`. No se espera su
+entrega, no aborta el arranque y no modifica el bucket. Si el correo falla,
+no hay destinatarios o no está configurado, queda `PUBLIC_BUCKET_ALERT_NOT_SENT`.
+
+**Límite.** Se comprueba sólo al arrancar: si el bucket se hace público con el servidor en marcha, el aviso llega en
+el próximo arranque.
+
+| Control de esta sección | Estado |
+|---|---|
+| Tests del aviso, del correo y del inicializador del bucket | PASSED (local) |
+| Servidor real en modo producción contra Storage y SMTP simulados: público, un correo; privado, ninguno; desarrollo, ninguno; SMTP caído o sin responder, arranca igual | PASSED (local) |
+| Suite completa, incluidos los archivos de PostgreSQL | PASSED (local): 6.404 de 6.405, 1 omitido |
+| `typecheck`, `typecheck:test`, empaquetado del backend con `esbuild` y auditoría de superficie pública | PASSED (local) |
+| Entrega real del correo y estado actual del bucket productivo | NOT_RUN (requiere delegación R3) |
+
+### 11.19. Relectura de `main` (2027-01-01, `main@389c6b33`)
+
+Cubre lo que entró después de §11.16: el mapa nuevo de la ficha de clínica
+([#2149](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2149)), textos públicos (#2147), esperas de E2E (#2151) y
+dependencias (#2152). No se consultó producción ni staging.
+
+**Mapa de la ficha de clínica: sin hallazgo.** Se carga sólo al abrir la ventana, dentro del panel. El estilo y los
+íconos se sirven desde el portal; sólo los datos del mapa vienen de `tiles.openfreemap.org`, sin clave ni cuenta. Ese
+servicio recibe la dirección IP, el origen del portal y la zona que se mira, no el nombre de la clínica ni la ruta del
+panel (`Referrer-Policy`). No se muestra HTML del tercero. `/privacidad` lo nombra. La CSP no cambió.
+
+**Dependencias: sin hallazgo.** Los 13 cambios de #2152 son versiones menores o parches. Los scripts de instalación
+declarados siguen deshabilitados en `pnpm-workspace.yaml`.
+
+**Observación: `connect-src` más amplio de lo necesario (P3, previa a #2149).** La CSP permite que el navegador se
+conecte a cualquier dirección `https:`. En el código, los destinos externos son tres: los datos del mapa, el buscador de
+direcciones (`apis.datos.gob.ar`) y el almacenamiento de informes. Limitarlo a esa lista agrega una barrera si alguna vez
+se ejecuta código ajeno en la página; no corrige una falla conocida. Exige probar la vista previa de informes y la
+ventana del mapa. Decisión de Nico.
+
+**Control de disponibilidad: no cumple su horario.** Está programado cada 30 minutos. Entre las 06:58Z del 2026-12-31 y
+las 18:05Z del 2027-01-01 hubo cinco corridas programadas, todas exitosas, separadas por entre 4,5 y 8,5 horas; se esperaban
+unas 70. Una caída corta puede pasar inadvertida. Para detectarla en minutos hace falta un servicio de monitoreo
+externo al repositorio. Decisión de Nico.
+
+**Qué cambia en los pendientes de §11.14.** Las filas que no figuran acá ni en §11.16 siguen igual.
+
+| Pendiente | Cambio |
+|---|---|
+| SEC-18: alerta sobre `STORAGE_BUCKET_NOT_PRIVATE` | Cerrado en código (§11.18); falta ver la entrega real |
+| SEC-11: paneles en producción | Sumar la ventana del mapa de la ficha de clínica |
+| SEC-11: `connect-src` | Nuevo; decisión de Nico. Resuelto en `main` (§11.20) |
+| Control de disponibilidad | Nuevo; decisión de Nico |
+
+| Control de esta sección | Estado |
+|---|---|
+| Lectura de código, historial y corridas de GitHub | PASSED (sólo lectura) |
+| `pnpm audit --prod` y `pnpm audit` sobre `389c6b33` | PASSED, sin vulnerabilidades conocidas |
+| Checks requeridos de #2147, #2149, #2150, #2151 y #2152 | PASSED (lectura) |
+| E2E | NOT_RUN en local |
+| Despliegue de `389c6b33` y evidencia runtime | NOT_RUN (requiere delegación R3) |
+
+### 11.20. `connect-src` limitado y servidor del frontend (2027-01-01, `main@1efaee5f`)
+
+**`connect-src`.** Nico pidió limitarlo y llegó a `main` con
+[#2154](https://github.com/LABVETNEB/PORTAL-VETNEB/pull/2154)
+([detalle](../implementation/PR-SEC-15d-csp-connect-src.md)). Sólo quedan permitidos el portal, Supabase, los datos del
+mapa y el buscador de direcciones. Falta confirmar que `SUPABASE_URL` de producción termina en `.supabase.co`: con un
+dominio propio, el visor no podría abrir los PDF.
+
+**Revisión del servidor del frontend.** Cubre un área que §8.3 declaraba incompleta: los handlers de
+`frontend/src/app/api`, las dos acciones de servidor, `proxy.ts`, las lecturas del panel y de la guía pública en el
+servidor, las redirecciones y los enlaces externos.
+
+**Sin hallazgo.** Las acciones de servidor sólo leen y usan la sesión del navegador; el backend decide el acceso. La de
+auditoría no entrega IP, agente ni metadatos completos. El destino posterior al login no sale del portal. El enlace al
+mapa de una clínica sólo se guarda con `https:`. El proxy descarta la IP que envíe el navegador. En producción los
+errores de lectura no registran rutas ni parámetros.
+
+**Hallazgo.** Descrito sin detalle técnico, igual que en §11.15. La prioridad es sugerida.
+
+| Id | Área | Prioridad | Evidencia | Estado |
+|---|---|---|---|---|
+| RR-10 | Reportes de CSP: pueden generar registros sin un tope en el tiempo, lo que taparía violaciones reales. No expone datos | P3 | Reproducido en local | Abierto; decisión de Nico |
+
+**Observación: `img-src` más amplio de lo necesario (P3).** Permite imágenes de cualquier dirección `https:`, una vía de
+salida de datos que #2154 dejó abierta. En el código, las imágenes externas vienen de dos lugares: Supabase (fotos de
+clínicas e informes en imagen) y `tile.openstreetmap.org` (mapa de respaldo). Se puede cerrar con una lista, igual que
+`connect-src`. Decisión de Nico.
+
+**Qué cambia en los pendientes de §11.14.** Las filas que no figuran acá, en §11.16 ni en §11.19 siguen igual.
+
+| Pendiente | Cambio |
+|---|---|
+| SEC-11: `connect-src` | En `main` (#2154); despliegue sin verificar |
+| SEC-11: paneles en producción | Sumar la apertura de un PDF y la ventana del mapa con la política nueva |
+| SEC-11: `img-src` | Nuevo; decisión de Nico |
+| RR-10 | Nuevo; decisión de Nico |
+
+| Control de esta sección | Estado |
+|---|---|
+| Lectura de código e historial | PASSED (sólo lectura) |
+| Reproducción de RR-10 con datos sintéticos | PASSED (local) |
+| #2154: suite completa con PostgreSQL 16 local | PASSED: 6.401 de 6.402, 1 omitido |
+| #2154: Chromium sobre el build de producción, servicios externos simulados | PASSED (local): PDF, mapa, búsqueda, respaldo con imágenes y host ajeno bloqueado |
+| Checks requeridos de #2154 | PASSED (lectura) |
+| Firefox y Safari con la política nueva | NOT_RUN |
+| Despliegue de `1efaee5f` y evidencia runtime | NOT_RUN (requiere delegación R3) |

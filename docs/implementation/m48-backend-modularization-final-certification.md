@@ -382,15 +382,17 @@ Correos de falla separados por origen (RR-08, `server/lib/error-alerts.ts`) llev
 
 Avisos por equipo dados de baja al cortar el acceso (RR-09: `server/db.ts`, `server/db-admin-sessions.ts` y los repositorios de Clinics y Account Disable) lleva `server/features` de 185/23.231 a 185/23.236 (Clinics 3.028; Account Disable no cambia) y la raíz de 10/3.555 a 10/3.570. Total 283/58.640 → 283/58.660.
 
+Correo si el bucket de informes es público (SEC-18: `server/lib/error-alerts.ts`, `email.ts` y `supabase.ts`; `server/index.ts` y `server/preflight.ts`) lleva `server/lib` de 41/6.943 a 41/6.984 y la raíz de 10/3.570 a 10/3.573. Total 283/58.660 → 283/58.704.
+
 | Área | Archivos TypeScript | LOC |
 | --- | ---: | ---: |
 | `server/features` | 185 | 23.236 |
 | `server/routes` | 44 | 24.482 |
-| `server/lib` | 41 | 6.943 |
+| `server/lib` | 41 | 6.984 |
 | `server/middlewares` | 3 | 429 |
-| raíz/entrypoints `server/*.ts` | 10 | 3.570 |
+| raíz/entrypoints `server/*.ts` | 10 | 3.573 |
 | otros | 0 | 0 |
-| **Total `server`** | **283** | **58.660** |
+| **Total `server`** | **283** | **58.704** |
 
 El review P2 de M48 detectó que la primera metodología aplicaba una semántica
 equivalente a `source.split("\n").length`, que sumaba un segmento vacío por
