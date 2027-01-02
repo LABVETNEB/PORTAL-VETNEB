@@ -34,8 +34,9 @@ reales de [public-crawlable-links.md](public-crawlable-links.md). El directorio 
    - Direcciones: Georef, el servicio oficial del Estado argentino. Recibe la calle y la localidad que escribe la
      clínica, sólo al tocar buscar. La localidad va en su propio campo: dentro de la dirección la ignora. Si no
      encuentra la calle, ofrece las localidades con ese nombre.
-   - CSP: las imágenes entran por `img-src https:`. `tiles.openfreemap.org` y `apis.datos.gob.ar` están en la lista de
-     `connect-src` ([detalle](PR-SEC-15d-csp-connect-src.md)); cambiar de proveedor exige actualizarla.
+   - CSP: `tile.openstreetmap.org` está en la lista de `img-src` ([detalle](PR-SEC-15f-csp-img-src.md)).
+     `tiles.openfreemap.org` y `apis.datos.gob.ar` están en la de `connect-src`
+     ([detalle](PR-SEC-15d-csp-connect-src.md)). Cambiar de proveedor exige actualizarlas.
 3. **Búsqueda.** `GET /api/public/professionals/search?lat&lng` devuelve las clínicas a menos de 100 km, de la más
    cercana a la más lejana. Se combina con `q`. Una ubicación inválida o incompleta responde 400. Mantiene la
    habilitación, el límite por IP, el techo global y la caché de 60 s.

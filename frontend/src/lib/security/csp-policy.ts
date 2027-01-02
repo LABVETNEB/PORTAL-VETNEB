@@ -4,8 +4,8 @@
 //
 // INVARIANTS (do not break without explicit PR):
 // - Without options, returned policy MUST stay byte-equivalent (directive set
-//   and order) to the baseline from PRs #746/#747, except `connect-src`, which
-//   PR-SEC-15d narrowed to CONNECT_SOURCES.
+//   and order) to the baseline from PRs #746/#747, except `connect-src` and
+//   `img-src`, which PR-SEC-15d and PR-SEC-15f narrowed to closed lists.
 // - Adding only `reportUri` appends `report-uri <uri>` as the LAST directive,
 //   preserving the rest of the order. If `reportTo` is present, it follows
 //   `report-uri` and MUST match a Reporting-Endpoints header.
@@ -16,18 +16,29 @@
 //   policy without a nonce; browsers that honour a nonce ignore it.
 // - `'unsafe-eval'` is emitted only when the caller asks (development tooling).
 
+/** Signed report and clinic photo files. Only the backend knows the project host. */
+const SUPABASE_FILES = "https://*.supabase.co";
+
 /**
  * Every host the browser reads data from, besides this origin. A new one must be
  * added here or the browser blocks it.
  */
 const CONNECT_SOURCES = [
   "'self'",
-  // Signed report files: the viewer downloads the PDF. The project host is
-  // only known to the backend.
-  "https://*.supabase.co",
+  SUPABASE_FILES,
   // Clinic location map: map data and address search.
   "https://tiles.openfreemap.org",
   "https://apis.datos.gob.ar",
+] as const;
+
+/** Every place the browser loads images from. Same rule as CONNECT_SOURCES. */
+const IMAGE_SOURCES = [
+  "'self'",
+  "data:",
+  "blob:",
+  SUPABASE_FILES,
+  // Clinic location map: fallback when the vector map cannot be drawn.
+  "https://tile.openstreetmap.org",
 ] as const;
 
 export type BuildCspOptions = {
@@ -75,7 +86,7 @@ function buildDirectives(options: BuildCspOptions): readonly string[] {
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "img-src 'self' data: blob: https:",
+    `img-src ${IMAGE_SOURCES.join(" ")}`,
     "font-src 'self' data:",
     `style-src ${styleSrc.join(" ")}`,
     `script-src ${scriptSrc.join(" ")}`,
