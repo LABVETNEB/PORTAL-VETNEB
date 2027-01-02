@@ -6,6 +6,11 @@ const INVALID_DETAIL_PATH = "/profesionales/no-valido";
 const MISSING_DETAIL_PATH = "/profesionales/999999";
 // The E2E fixture answers 500 for this id.
 const FAILING_DETAIL_PATH = "/profesionales/500";
+const PHOTO_DETAIL_PATH = "/profesionales/150";
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
 const DETAIL_API_PATH = `/api/public/professionals/${CLINIC_ID}`;
 const FAILING_DETAIL_API_PATH = "/api/public/professionals/500";
 const APP_VERSION_API_PATH = "/api/app-version";
@@ -162,6 +167,30 @@ test.describe("profesionales/[clinicId] — public professional detail", () => {
         ),
       ),
     );
+  });
+
+  // A blocked image keeps its box, so only its decoded size proves it loaded.
+  test("loads the clinic photo from signed storage and blocks images from any other host", async ({ page }) => {
+    await page.route(/^https:\/\/(example\.supabase\.co|blocked\.example\.test)\//, (route) =>
+      route.fulfill({ contentType: "image/png", body: PIXEL }),
+    );
+    await page.goto(PHOTO_DETAIL_PATH);
+
+    const photo = page.getByRole("img", { name: "Logo o avatar de Clínica Pública E2E" });
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
+
+    const outcome = await page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          document.addEventListener("securitypolicyviolation", (event) => resolve(event.effectiveDirective), {
+            once: true,
+          });
+          const image = new Image();
+          image.onload = () => resolve("loaded");
+          image.src = "https://blocked.example.test/pixel.png";
+        }),
+    );
+    expect(outcome).toBe("img-src");
   });
 
   test("renders the public error state when the detail endpoint fails", async ({ page }) => {

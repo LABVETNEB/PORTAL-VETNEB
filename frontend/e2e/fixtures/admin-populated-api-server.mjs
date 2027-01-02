@@ -1457,6 +1457,13 @@ const PUBLIC_PROFESSIONAL = {
   profileQualityScore: 0.9,
 };
 
+// Served only by id: the listings keep their clinics.
+const PUBLIC_PROFESSIONAL_WITH_PHOTO = {
+  ...PUBLIC_PROFESSIONAL,
+  clinicId: 150,
+  avatarUrl: "https://example.supabase.co/storage/v1/object/sign/e2e-photo?token=synthetic",
+};
+
 // Around the Obelisco, in an order the page has to correct with the exact position.
 const MANY_PROFESSIONALS = Array.from({ length: 25 }, (_, index) => ({
   ...PUBLIC_PROFESSIONAL,
@@ -1740,7 +1747,7 @@ const server = createServer((request, response) => {
       sendJson(response, 500, { success: false, error: "Error interno" });
       return;
     }
-    const professional = [PUBLIC_PROFESSIONAL, ...NEARBY_PROFESSIONALS].find(
+    const professional = [PUBLIC_PROFESSIONAL, PUBLIC_PROFESSIONAL_WITH_PHOTO, ...NEARBY_PROFESSIONALS].find(
       (candidate) => candidate.clinicId === clinicId,
     );
     if (!professional) {

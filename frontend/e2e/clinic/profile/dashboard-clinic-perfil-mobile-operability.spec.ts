@@ -492,7 +492,9 @@ test("the clinic can still mark its point when the vector map is not available",
   const dialog = page.getByRole("dialog", { name: "Marcar la clínica en el mapa" });
   const locationMap = dialog.locator('[data-clinic-location-map="true"]');
   await expect(locationMap).toHaveAttribute("data-map-engine", "raster", { timeout: 12_000 });
-  await expect(locationMap.locator("img").first()).toBeVisible();
+  // A blocked image keeps its box: its decoded size proves the page's policy lets it in.
+  const tile = locationMap.locator("img").first();
+  await expect.poll(() => tile.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
 
   await dialog.getByRole("textbox", { name: "Localidad" }).fill("Villa María, Córdoba");
   await dialog.getByRole("button", { name: "Buscar dirección" }).click();

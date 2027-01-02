@@ -29,8 +29,10 @@ import {
 import { buildCspDirectives } from "../../../../frontend/src/lib/security/csp-policy.ts";
 import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts";
 
-const CONNECT_SOURCES =
-  buildCspDirectives().find((directive) => directive.startsWith("connect-src "))?.split(" ") ?? [];
+const readSources = (name: string) =>
+  buildCspDirectives().find((directive) => directive.startsWith(`${name} `))?.split(" ") ?? [];
+const CONNECT_SOURCES = readSources("connect-src");
+const IMAGE_SOURCES = readSources("img-src");
 
 const PROFESIONALES_SEARCH_CONTENT_PATH =
   "frontend/src/components/public/ProfesionalesSearchContent.tsx";
@@ -265,6 +267,9 @@ test("map helpers move the point, cover the view and search the street inside it
   assert.ok(Math.max(...tiles.map((tile) => tile.left + 256)) >= 500);
   assert.ok(Math.min(...tiles.map((tile) => tile.top)) <= 0);
   assert.ok(Math.max(...tiles.map((tile) => tile.top + 256)) >= 300);
+  for (const { origin } of tiles.map((tile) => new URL(tile.url))) {
+    assert.ok(IMAGE_SOURCES.includes(origin), `${origin} is not in img-src`);
+  }
 
   const urls: URL[] = [];
   const originalFetch = globalThis.fetch;
