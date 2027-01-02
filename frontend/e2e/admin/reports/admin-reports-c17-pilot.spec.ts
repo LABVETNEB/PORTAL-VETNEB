@@ -5,6 +5,23 @@ import { addAppCookies } from "../../helpers/session";
 
 const workspace = '[data-dashboard-module-workspace="admin-report-upload"]';
 
+function onePagePdf(): Buffer {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 4\n0000000000 65535 f \n${offsets.join("")}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(pdf);
+}
+
 test.beforeEach(async ({ page }) => {
   await addAppCookies(page, [A03_ADMIN_SESSION_COOKIE, A03_ADAPTIVE_DATASET_COOKIE]);
 });
@@ -149,4 +166,37 @@ test("C17 fails closed when the server cannot verify a historical document", asy
   await detail.getByRole("button", { name: "Ver informe" }).click();
   await expect(detail.getByRole("alert")).toContainText("Documento no verificable");
   await expect(page.locator('[data-c15-viewer="true"]')).toHaveCount(0);
+});
+
+// The signed file is the only read the viewer makes outside this origin: the
+// app's own policy must allow it, and nothing else.
+test("C17 downloads a PDF into the viewer under the page's connect-src", async ({ page }) => {
+  await addAppCookies(page, [{ name: "e2e_c17_pdf", value: "1" }]);
+  await page.route(/^https:\/\/example\.supabase\.co\/storage\/v1\/object\/sign\//, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/pdf",
+    headers: { "access-control-allow-origin": "*" },
+    body: onePagePdf(),
+  }));
+  await page.route(/^https:\/\/blocked\.example\.test\//, (route) => route.fulfill({
+    status: 200,
+    headers: { "access-control-allow-origin": "*" },
+    body: "reached",
+  }));
+  await page.goto("/dashboard/admin?module=admin-report-upload");
+  await page.locator(workspace).locator("tbody tr").first().getByRole("button", { name: /Acciones del informe/ }).click();
+  await page.getByRole("menuitem", { name: "Ver detalle" }).click();
+  await page.getByRole("dialog", { name: /Informe #/ }).getByRole("button", { name: "Ver informe" }).click();
+  const viewer = page.locator('[data-c15-viewer="true"]');
+  await expect(viewer.locator("canvas").first()).toBeVisible();
+  await expect(viewer.getByText(/1 (de|\/) 1/).first()).toBeVisible();
+
+  const blocked = await page.evaluate(async () => {
+    const violation = new Promise<string>((resolve) =>
+      document.addEventListener("securitypolicyviolation", (event) => resolve(event.effectiveDirective), { once: true }),
+    );
+    const outcome = await fetch("https://blocked.example.test/").then(() => "reached", () => "blocked");
+    return outcome === "blocked" ? await violation : outcome;
+  });
+  expect(blocked).toBe("connect-src");
 });

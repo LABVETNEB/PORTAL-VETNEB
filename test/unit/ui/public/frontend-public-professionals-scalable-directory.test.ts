@@ -26,7 +26,11 @@ import {
   panView,
   zoomView,
 } from "../../../../frontend/src/lib/map-location.ts";
+import { buildCspDirectives } from "../../../../frontend/src/lib/security/csp-policy.ts";
 import { readSourceFile as read } from "../../../helpers/tracked-source-files.ts";
+
+const CONNECT_SOURCES =
+  buildCspDirectives().find((directive) => directive.startsWith("connect-src "))?.split(" ") ?? [];
 
 const PROFESIONALES_SEARCH_CONTENT_PATH =
   "frontend/src/components/public/ProfesionalesSearchContent.tsx";
@@ -287,6 +291,7 @@ test("map helpers move the point, cover the view and search the street inside it
       urls.map((url) => [url.searchParams.get("direccion"), url.searchParams.get("localidad")]),
       [["San Martín 500", "Villa María"], [null, null]],
     );
+    for (const { origin } of urls) assert.ok(CONNECT_SOURCES.includes(origin), `${origin} is not in connect-src`);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -303,6 +308,7 @@ test("the map styles keep street numbers and veterinary clinics, and only the ti
     const ids = style.layers.map((layer) => layer.id);
 
     assert.deepEqual(source.match(/https?:\/\/[^"\s]+/g), ["https://tiles.openfreemap.org/planet"]);
+    assert.ok(CONNECT_SOURCES.includes("https://tiles.openfreemap.org"));
     assert.equal(style.sprite, `/map/sprite-${theme}`);
     // Without glyphs MapLibre writes with the font of the page.
     assert.equal(style.glyphs, undefined);
